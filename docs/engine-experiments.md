@@ -411,3 +411,69 @@ decoders, their longest gap grows by 0.13 s with P6 and 0.09 s with C2, under th
 
 After the last run, the driver started `strata-q3` again, and `scripts/check-drift.sh` reported no drift
 (`results/restart-after-confirm-20261029.txt`).
+
+## Three upstream fixes on 0.1.45: plan and criteria
+
+A first version of this plan, with five patches, was written at 20:20 on 2026-12-07 and committed at 20:57. A first
+call of the driver started at 20:57 and was interrupted at 21:09, during bp-o-1's load, after a review of the patches;
+it wrote no record. This version was written at 21:15, before any measurement; its criteria are not changed after
+results are seen. What changed is at the end of this section.
+
+The tree `~/dev/strata-0.1.45-bp` is 0.1.45 (`477ac13cb`) with three upstream commits, applied as
+[`patches/README.md`](../patches/README.md) says, which gives the commit `58912b24b64837a9c67d48b565b00166ff1e0c1b`
+each time:
+
+| Patch | Upstream commit, first release | What it fixes |
+|---|---|---|
+| 0001 | `f8ff3420d` (#1503), 0.2.7 | With `--batch` and conversation parking, a park could reuse another conversation's K/V, and the restored conversation then continued from the other one's content |
+| 0002 | `adf7324fe` (#4274), 0.2.16 | On sm_60 the `vmad` fallback of `__dp4a` let the compiler give the accumulator the register of an input |
+| 0003 | `c08fd2ecc` (#4271 part 1), 0.2.11, without its test file | A streaming client that stopped reading held the engine until TCP gave up; now a write that has not finished after 60 s ends the request |
+
+The deployed service has the conditions of 0001: `"parallel": 4` makes `server.py` pass `--batch 4`, and parking is
+on. 0002 changes nothing in the deployed engine's code paths that run: in its sm_60 code no `vmad` of a
+`strata_dp4a` chain reads, as its a or b operand, the register that the `vmad` before it wrote
+(`bench/vmad_alias_check.py`, `results/vmad-alias-20261207.txt`). 0003 bears on decision 0008's case of a gateway
+that vanishes during a stream.
+
+Arms, in `bench/arms-bp.json`, both with the deployed config but for exe, cwd and log, written by
+`bench/make_engine_configs.py ~/dev/strata-0.1.45-bp cfg-bp-b: cfg-bp-o@engine-cuda12-o:`, and both under the
+backport tree's `serve/server.py` (0003 is the only change there, a socket timeout that the screen does not reach):
+
+| Arm | Engine |
+|---|---|
+| O | the deployed engine, copied with `libstrata_kq.so` and `BUILD.json` from `~/dev/strata/engine-cuda12/` to the tree's `engine-cuda12-o/` (sha256 of the copies and the originals: `results/vmad-alias-20261207.txt`) |
+| B | the backport tree's engine, built by `bench/build-engine.sh` (`results/vmad-alias-20261207.txt`) |
+
+The order is O, B, B, O with the tags bp-o-1, bp-b-1, bp-b-2 and bp-o-2, in one call of `bench/ab_engine.sh`, screen
+version 2026-10-19c, `ENGINE_SCREEN_PHASES=prefill,decode,four,decode4,eval4,admit,admit28,turns`. The gateway's
+socket and the watchdog's timer are stopped during the call, so that only the screen reaches the test engine, and
+started again after it. The numbers come from
+`python3 -B bench/ab_engine_summary.py --arms bench/arms-bp.json --baseline O bp-o-1 bp-b-1 bp-b-2 bp-o-2`.
+
+B is adopted when all of these hold:
+- every run is usable, and each run's arm record shows its arm's engine: sha256 `00869ac7…` for O, and for B the
+  sha256 that `results/vmad-alias-20261207.txt` gives for B's build;
+- B's engine has no `vmad` chain whose next instruction reads the register the one before it wrote, by
+  `bench/vmad_alias_check.py`;
+- on each metric of the screen, the mean of B's runs is not worse than the mean of O's by more than 5 percentage
+  points plus the spread between O's two runs, in percent (eval4 is reported only, and the decoders' longest gap counts
+  as in the IQ3_S screen above);
+- the requests of the prefill and decode phases get, in both B runs, the answers that both O runs give, where the two
+  O runs agree. The turns phase is left out: on IQ3_S, two runs of the same engine answered all four of its requests
+  differently (the IQ3_S screen above). 0001 and 0003 cannot change the answer of a request that runs alone, and
+  0002 changes no result of a `vmad` chain that shares no register, so a difference is a finding and stops B.
+
+The fixes are not adopted for speed, so no gain is asked for. If B is adopted, it is deployed by the upgrade runbook's
+step 6, with the backport commit as the pin.
+
+What changed from the first version:
+- It had two more patches: upstream `01e404c14` (#2526: an idle batch slot's conversation is parked before an
+  admission overwrites it), and the helper `checkpoint_failure_is_survivable()` of #3350, which `01e404c14` calls and
+  0.1.45 does not have. A review found that #2526 parks nothing on this service: `park_slot` returns when MTP is on and
+  batch MTP is off (the `use_mtp && !batch_mtp` test in `src/program/generate.cpp`), and here `--mtp` is set while
+  `STRATA_BATCH_MTP=0` and no `--batch-mtp` is given. Its other part, at an admission, only changes which parked
+  conversations the cache drops, and upstream corrected it later (`cea3ed40d`). Both are left out.
+- The patches no longer hold the authors' email addresses, and the committer is fixed without one, so the commit is
+  `58912b24…`, not the first version's.
+- The criteria now name each arm's engine and the summary command, say what "5% beyond the spread" means and why the
+  turns phase is left out, and the `vmad` check has a script and a result file.

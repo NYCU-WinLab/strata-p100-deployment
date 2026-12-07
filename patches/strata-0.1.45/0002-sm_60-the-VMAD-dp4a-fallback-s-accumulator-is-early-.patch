@@ -1,0 +1,92 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Joe Oghali <>
+Date: Mon, 16 Nov 2026 16:52:34 +0100
+Subject: [PATCH 2/3] sm_60: the VMAD dp4a fallback's accumulator is
+ early-clobber, so it never shares a register with an input (#4274)
+
+The four chained vmad instructions write the accumulator before the last three read a and b. With "+r" the compiler
+may give the accumulator the register of an equal-valued input; "+&r" forbids that. sm_61 and newer keep __dp4a.
+tools/sm60_dp4a_alias_check.cu forces the equal-valued cases: on the Tesla P100 (p1004, CUDA 12.9) the old header
+gives 62997 / 62238 / 61325 / 61324 mismatches of 65536 per arm, this one 0 / 0 / 0 / 0; the existing bit-exact check
+(tools/sm60_dp4a_check.cu, 1.07e9 cases) passes on both.
+
+From PR #4274 by Joe Oghali (the header and the check); the PR's docs/P100_DP4A_ALIAS.md is left out.
+
+(cherry picked from commit adf7324fe896bda43487ce9df6a891e895f5afa2)
+---
+ include/strata/kernels/dp4a.hpp |  4 ++-
+ tools/sm60_dp4a_alias_check.cu  | 50 +++++++++++++++++++++++++++++++++
+ 2 files changed, 53 insertions(+), 1 deletion(-)
+ create mode 100644 tools/sm60_dp4a_alias_check.cu
+
+diff --git a/include/strata/kernels/dp4a.hpp b/include/strata/kernels/dp4a.hpp
+index b9895ac6a..5ac6047f0 100644
+--- a/include/strata/kernels/dp4a.hpp
++++ b/include/strata/kernels/dp4a.hpp
+@@ -34,7 +34,9 @@ __device__ __forceinline__ int strata_dp4a(const int a, const int b, const int c
+         "vmad.s32.s32.s32 %0, %1.b1, %2.b1, %0;\n\t"
+         "vmad.s32.s32.s32 %0, %1.b2, %2.b2, %0;\n\t"
+         "vmad.s32.s32.s32 %0, %1.b3, %2.b3, %0;"
+-        : "+r"(r) : "r"(a), "r"(b));
++        // The first instruction writes r before the remaining instructions
++        // have read a/b. Equal-valued operands must not share its register.
++        : "+&r"(r) : "r"(a), "r"(b));
+     return r;
+ }
+ #define STRATA_DP4A(a, b, c) strata_dp4a((a), (b), (c))
+diff --git a/tools/sm60_dp4a_alias_check.cu b/tools/sm60_dp4a_alias_check.cu
+new file mode 100644
+index 000000000..3c51b7b82
+--- /dev/null
++++ b/tools/sm60_dp4a_alias_check.cu
+@@ -0,0 +1,50 @@
++// Focused regression for output/input register aliasing in the multi-instruction
++// SM60 VMAD fallback. Build with CUDA 12 for sm_60, sm_61 and a modern target.
++#include <cuda_runtime.h>
++#include <cstdint>
++#include <cstdio>
++#include "strata/kernels/dp4a.hpp"
++
++__host__ __device__ uint32_t oracle(uint32_t a, uint32_t b, uint32_t c) {
++    for (int lane = 0; lane < 4; ++lane) {
++        const int x = int((a >> (8 * lane)) & 255);
++        const int y = int((b >> (8 * lane)) & 255);
++        c += uint32_t((x < 128 ? x : x - 256) * (y < 128 ? y : y - 256));
++    }
++    return c;
++}
++
++__global__ void probe(uint32_t* results) {
++    const uint32_t t = blockIdx.x * blockDim.x + threadIdx.x;
++    const int a = int(t * 0x9e3779b9u);
++    const int b = int((t ^ 0xdeadbeefu) * 0x85ebca6bu);
++    // These source operands intentionally have equal values. Without an
++    // early-clobber constraint nvcc may share the accumulator's register.
++    results[4 * t + 0] = uint32_t(STRATA_DP4A(a, b, a));
++    results[4 * t + 1] = uint32_t(STRATA_DP4A(a, b, b));
++    results[4 * t + 2] = uint32_t(STRATA_DP4A(a, a, a));
++    results[4 * t + 3] = uint32_t(STRATA_DP4A(b, b, b));
++}
++
++int main() {
++    constexpr int N = 65536;
++    uint32_t *device = nullptr, *host = new uint32_t[4 * N];
++    cudaDeviceProp prop{};
++    cudaError_t err = cudaGetDeviceProperties(&prop, 0);
++    if (err == cudaSuccess) err = cudaMalloc(&device, 4 * N * sizeof(uint32_t));
++    if (err != cudaSuccess) { std::fprintf(stderr, "%s\n", cudaGetErrorString(err)); return 2; }
++    probe<<<N / 256, 256>>>(device);
++    err = cudaMemcpy(host, device, 4 * N * sizeof(uint32_t), cudaMemcpyDeviceToHost);
++    if (err != cudaSuccess) { std::fprintf(stderr, "%s\n", cudaGetErrorString(err)); return 2; }
++    unsigned bad[4]{};
++    for (uint32_t t = 0; t < N; ++t) {
++        const uint32_t a = t * 0x9e3779b9u, b = (t ^ 0xdeadbeefu) * 0x85ebca6bu;
++        const uint32_t want[] = {oracle(a, b, a), oracle(a, b, b), oracle(a, a, a), oracle(b, b, b)};
++        for (int i = 0; i < 4; ++i) bad[i] += host[4 * t + i] != want[i];
++    }
++    std::printf("%s sm_%d%d cases=%d mismatches=%u,%u,%u,%u\n", prop.name, prop.major, prop.minor,
++                4 * N, bad[0], bad[1], bad[2], bad[3]);
++    cudaFree(device);
++    delete[] host;
++    return (bad[0] || bad[1] || bad[2] || bad[3]) ? 1 : 0;
++}

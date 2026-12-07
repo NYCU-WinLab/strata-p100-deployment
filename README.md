@@ -61,6 +61,7 @@ On Strata 0.1.45, deployed on 2026-10-19:
 | `tests/` | Unit tests, and the stub harnesses of the `bench/` drivers |
 | `bench/` | Load, latency and robustness tests, A/B tests of engine versions, switches and models, tracing, and the engine build script |
 | `results/` | Raw test results ([index](results/README.md)) |
+| `patches/` | Upstream Strata commits applied to the deployed release ([list](patches/README.md)) |
 | `examples/requests/` | Example API requests |
 | `docs/` | Documentation, listed below. `docs/images/`: this page's figures and `readme_figures.py`, which draws them from measured runs |
 | `.github/workflows/` | CI: `test.yml` runs `scripts/test.sh --repo-only --harnesses --jobs 6` |
@@ -105,6 +106,6 @@ sudo systemctl restart strata-q3   # the service is ready after about 9 minutes 
 
 ## License
 
-Apache-2.0, see [`LICENSE`](LICENSE). Some files in `results/` contain excerpts of Strata's documentation and code, which are under the MIT License: see [`results/LICENSE-strata.txt`](results/LICENSE-strata.txt).
+Apache-2.0, see [`LICENSE`](LICENSE). Some files in `results/` contain excerpts of Strata's documentation and code, and `patches/` holds commits of Strata, which are under the MIT License: see [`results/LICENSE-strata.txt`](results/LICENSE-strata.txt).
 
 Maintainer: [thc1006](https://github.com/thc1006).

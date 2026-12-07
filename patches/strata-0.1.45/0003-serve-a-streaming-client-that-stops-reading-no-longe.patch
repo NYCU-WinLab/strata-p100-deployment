@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Niko1221 <>
+Date: Wed, 4 Nov 2026 11:26:30 +0100
+Subject: [PATCH 3/3] serve: a streaming client that stops reading no longer
+ holds the engine's turn (#4271, part 1)
+
+The thread that writes the SSE stream to a client also holds the engine's turn (the one-request path). A client that
+stops reading without closing (a hung process, a dropped network) filled the socket buffers and the write blocked until
+the OS gave the connection up: the engine idle, every other request waiting. A write that makes no progress for
+STREAM_WRITE_TIMEOUT_S (60 s; STRATA_STREAM_WRITE_TIMEOUT_S, 0 = off) now ends as a disconnect: the engine is
+stopped and the turn given back. No text changes.
+
+Test: a client that never reads a 400k-token stream; on the base the turn is still held after 20 s, with the fix it is
+given back at once. Part 2 of #4271 (arrival order of the one-request path: the turn is a plain Lock) is not done here.
+
+(Backported to 0.1.45 without serve/test_serve_robustness.py, whose other tests need a later server.py.)
+(cherry picked from commit c08fd2ecc87327125dfb76de57f64a5377707242)
+---
+ serve/server.py | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/serve/server.py b/serve/server.py
+index 2e805773d..466797efc 100644
+--- a/serve/server.py
++++ b/serve/server.py
+@@ -223,6 +223,10 @@ RATE_MIN_SPAN_S = 0.25      # younger than this there is no rate yet: the mean s
+ # server (the engine's main thread waits, untimed, for its next command): the engine is ended and the request fails;
+ # the next request starts it again.  The config's "engine_silence_s" sets it (0: wait forever, as before).
+ ENGINE_SILENCE_S = 300.0
++# #4271: a streaming client that stops reading (a hung process, a network that dropped) leaves the thread that writes to
++# it blocked once the socket buffers are full - and that thread holds the engine's turn.  A write that makes no progress
++# for this long ends the request as a disconnect (the engine is stopped, the turn given back).  0: no limit, as before.
++STREAM_WRITE_TIMEOUT_S = float(os.environ.get("STRATA_STREAM_WRITE_TIMEOUT_S", "60") or 0)
+ # Disk sessions: the longest allowance an engine may announce (`SWAIT <phase> <s>`) for one step that blocks in a
+ # single call (a file flush, the host->device transfer); the engine's own bound is the same (session_phase_limit_s).
+ SESSION_WAIT_MAX_S = 3600
+@@ -5887,6 +5891,11 @@ def make_handler(svc: Service):
+             self.send_header("X-Accel-Buffering", "no")   # nginx and similar proxies pass each event at once
+             self._cors()
+             self.end_headers()
++            if STREAM_WRITE_TIMEOUT_S > 0:
++                try:
++                    self.connection.settimeout(STREAM_WRITE_TIMEOUT_S)     # (#4271) a stuck write ends as OSError: disconnected
++                except OSError:
++                    pass
+ 
+         def _capture(self, items, api):
+             """Retain bounded input/output for the monitor without changing the API response (the items as they

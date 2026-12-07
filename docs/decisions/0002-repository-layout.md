@@ -68,3 +68,4 @@ Option 3, the full golang-standards/project-layout:
 - [MADR 4.0.0](https://adr.github.io/madr/)
 - [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
 - [ngc-shj/inference-deploy](https://github.com/ngc-shj/inference-deploy): a repository for a self-hosted inference engine with systemd, which keeps the units and the install scripts together
+- Note of 2026-12-07: a tenth top-level directory, `patches/`, holds upstream Strata commits that are applied to the deployed release ([patches/README.md](../../patches/README.md)). They are build input, not results, scripts or configuration, so none of the other directories fits them.
