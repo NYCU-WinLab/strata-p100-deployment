@@ -5,8 +5,8 @@
 # connections: so the wrapper first waits, up to AB_QUIET_IDLE_WAIT_S (900 s), for strata-q3's /metrics to say it
 # serves nothing, and refuses if it does not get there.  A request that comes in between that check and the stop, a
 # second or two, is cut.  The units it stopped are given to bench/ab_engine.sh as AB_ENGINE_START_AFTER: it starts them
-# once strata-q3 is active again, at its end or by its rescue timer if it is killed.  This wrapper starts them too at
-# its end, but only when strata-q3 is active and no test engine runs.  On SIGTERM or SIGINT the signal is passed to
+# once its test unit is stopped, at its end or by its rescue timer if it is killed.  This wrapper starts them too at its
+# end, but only when no test engine runs.  On SIGTERM or SIGINT the signal is passed to
 # bench/ab_engine.sh as SIGTERM, and the wrapper waits for it to end.  Same arguments as bench/ab_engine.sh;
 # ENGINE_SCREEN_PHASES passes through.
 # The call stops strata-q3 for hours: start it apart from any session that could end before it (on 2026-12-07 a
@@ -47,11 +47,11 @@ child=""; launching=0; pending=0
 restore() {
   trap '' INT TERM HUP            # a second signal must not stop the restore halfway
   [ ${#units[@]} -gt 0 ] || return 0
-  if systemctl is-active -q strata-q3.service && ! systemctl is-active -q strata-ab-engine.service; then
+  if ! systemctl is-active -q strata-ab-engine.service; then
     sudo -n systemctl start "${units[@]}" || { say "ERROR: could not start ${units[*]} again: start them by hand"; return 1; }
     say "started ${units[*]} again"
   else
-    say "strata-q3 is $(systemctl is-active strata-q3.service), the test unit $(systemctl is-active strata-ab-engine.service): ${units[*]} stay stopped; bench/ab_engine.sh's rescue timer starts them with strata-q3"
+    say "the test unit is $(systemctl is-active strata-ab-engine.service): ${units[*]} stay stopped; bench/ab_engine.sh's rescue timer starts them after it stops the test unit"
   fi
 }
 on_signal() {

@@ -238,8 +238,10 @@ Expected: drift on the two engine binaries only, and `no problems found` from `c
 Then screen the rebuilt engine on the GPUs. The arm R1 of `bench/arms-rebuild.json` is the deployed configuration (K1 of `bench/arms-iq3s.json`) run from the rebuilt engine in `~/dev/strata-0.1.45-bp`; the baseline is B's two runs of 2026-12-07 with the deployed binary (`bp-b-1` and `bp-b-2`, [Engine experiments](../engine-experiments.md)). `bench/ab_engine.sh` stops the service before the first run and starts it again after the last. Each run takes about 26 minutes and the restart after the last about 9 more, so the service is down for about an hour (`results/ab_engine-confirm-20261029.log`: cf-k1-1 15:51:07–16:18:03, the restart 19:20:23–19:29:34). It refuses tags it has used before, so a second attempt needs new ones (`bench/ab_engine.sh:174-184`). This screen has not been run.
 ```bash
 bench/make_engine_configs.py ~/dev/strata-0.1.45-bp cfg-s-k1
-ENGINE_SCREEN_PHASES=prefill,decode,four,decode4,eval4,admit,admit28,turns setsid nohup bench/ab_engine_quiet.sh bench/arms-rebuild.json rb-1:R1 rb-2:R1 \
-  > results/ab_engine-rebuild-$(date +%Y%m%d).log 2>&1 < /dev/null; tail -3 results/ab_engine-rebuild-*.log
+LOG=results/ab_engine-rebuild-$(date +%Y%m%d).log
+ENGINE_SCREEN_PHASES=prefill,decode,four,decode4,eval4,admit,admit28,turns setsid -f nohup bench/ab_engine_quiet.sh \
+  bench/arms-rebuild.json rb-1:R1 rb-2:R1 > "$LOG" 2>&1 < /dev/null
+until grep -q 'ab_engine.sh exit' "$LOG"; do sleep 60; done; tail -3 "$LOG"     # about an hour
 python3 -B bench/ab_engine_summary.py --arms bench/arms-rebuild.json --baseline B bp-b-1 bp-b-2 rb-1 rb-2 \
   > results/SCREEN-rebuild-$(date +%Y%m%d).md; echo "summary exit $?"
 ```

@@ -618,14 +618,14 @@ up
 : > "$SB/actions"
 AB_ENGINE_START_AFTER="strata-q3-health.timer strata-gateway-proxy.socket" drive after "$SB/arms.json" c0-32:C0; rc=$?
 last_q3=$(grep -n '^start strata-q3.service' "$SB/actions" | tail -1 | cut -d: -f1)
-after=$(grep -n '^start strata-q3-health.timer' "$SB/actions" | tail -1 | cut -d: -f1)
+after=$(grep -n '^start strata-q3-health.timer$' "$SB/actions" | tail -1 | cut -d: -f1)
 [ $rc = 0 ] && [ -n "$last_q3" ] && [ -n "$after" ] && [ "$after" -gt "$last_q3" ] &&
-  grep -q '^timer strata-ab-rescue .*systemctl start strata-q3.service && systemctl start strata-q3-health.timer strata-gateway-proxy.socket' "$SB/actions" &&
+  grep -q '^timer strata-ab-rescue .*systemctl stop strata-ab-engine; systemctl start strata-q3.service; systemctl start strata-q3-health.timer strata-gateway-proxy.socket$' "$SB/actions" &&
   pass "AB_ENGINE_START_AFTER's units are started after strata-q3, and by the rescue after it" ||
   fail "start after: exit $rc, $(grep -E '^(start|timer)' "$SB/actions" | tail -3)"
 up
 before=$(prod_pid)
-AB_ENGINE_START_AFTER="strata-q3-health.timer;reboot" drive afterbad "$SB/arms.json" c0-32b:C0; rc=$?
+AB_ENGINE_START_AFTER="-strata-q3-health.timer" drive afterbad "$SB/arms.json" c0-32b:C0; rc=$?
 [ $rc = 2 ] && grep -q "is not a unit name" "$SB/afterbad.out" && [ "$(prod_pid)" = "$before" ] &&
   pass "an AB_ENGINE_START_AFTER that is not a unit name is refused, strata-q3 untouched" || fail "start after, bad name: exit $rc"
 up
