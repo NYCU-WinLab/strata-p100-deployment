@@ -1,0 +1,23 @@
+[02:27:08] stopping strata-q3-health.timer strata-gateway-proxy.socket (the gateway's forwarder stops with its socket)
+[02:27:11] ab_engine: === v28-n-1 (N: /home/thc1006/dev/strata-0.2.28/terminal/cfg-n.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[02:36:23] ab_engine: strata-ab-engine loaded after 534 s
+[02:36:23] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[02:41:35] ab_engine: measuring v28-n-1
+[02:53:28] ab_engine: done v28-n-1: screen exit 0, same engine yes
+[02:53:28] ab_engine: === v28-nd-1 (ND: /home/thc1006/dev/strata-0.2.28/terminal/cfg-nd.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[03:02:42] signal: passing it on to ab_engine.sh and waiting for it
+[03:02:43] ab_engine: interrupted
+[03:02:43] ab_engine: finishing (exit 130): stopping the test unit, starting strata-q3
+[03:02:43] ab_engine: the test unit does not answer (still loading, or stuck): stopping it
+[03:11:58] ab_engine: strata-q3.service loaded after 2 s
+[03:11:58] ab_engine: strata-q3: active
+[03:11:58] ab_engine.sh exit 130
+[03:11:58] started strata-q3-health.timer strata-gateway-proxy.socket again

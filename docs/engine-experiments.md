@@ -579,3 +579,57 @@ Criteria, as in the IQ3_S screen of 2026-10-20 (`python3 -B bench/ab_engine_summ
   difference stops it. For the others, the differences are reported.
 - **0.2.28 itself** (N2 against B's runs bp-b-1 and bp-b-2 of 2026-12-07): reported with the rule of the first plan
   above (10 % on a target metric, no metric worse by more than 5 points beyond B's spread), across calls.
+
+### The second 0.2.28 screen, 03:26-06:28
+
+All seven runs are usable (`results/SCREEN-0228b.md`, driver log `results/ab_engine-0228b-20261208.log`). In each,
+the arm check passed, the engine read 31 prompts on a thread of its own, and `/metrics` counted the 69 requests sent.
+The service was back at 06:37 and `scripts/check-drift.sh` reported no drift.
+
+Against N2 (mean of v28b-n2-1 and v28b-n2-2; each candidate has one run):
+
+| metric | N2 | X1 | X2 | X3 | X4 | X5 |
+|---|---:|---:|---:|---:|---:|---:|
+| 1.2K prompt, engine read tok/s | 204.65 | +0.2% | +0.3% | +0.0% | -0.1% | -0.1% |
+| 16K prompt, engine read tok/s | 683.30 | -0.2% | +1.4% | -0.1% | -0.2% | -0.4% |
+| 1 user, engine decode tok/s | 44.00 | +3.0% | +0.2% | +20.0% | +35.2% | -7.5% |
+| 4 users, total tok/s | 32.82 | +5.0% | +0.5% | +19.5% | +5.6% | +6.5% |
+| decode4, summed engine decode tok/s | 112.97 | +0.6% | -0.2% | +10.1% | -2.9% | -5.6% |
+| decode4, tokens per wall second | 100.09 | +3.4% | +1.1% | +6.3% | -2.5% | -9.5% |
+| decode8, summed engine decode tok/s | 226.40 | +0.2% | +0.5% | +10.2% | +0.0% | -21.6% |
+| decode8, tokens per wall second | 103.97 | +0.7% | -0.2% | +9.5% | -0.1% | +49.4% |
+| eval4, tokens per wall second | 98.37 | +0.5% | +0.7% | +18.6% | -1.3% | -1.5% |
+| 16K joining 3 decoders, TTFT s | 27.76 | -0.1% | -1.4% | +1.5% | -3.7% | -0.2% |
+| ... the decoders' longest gap s | 0.49 | +2.5% | -0.5% | +32.0% | +16.8% | +4.6% |
+| 28K joining 3 decoders, TTFT s | 43.22 | +0.2% | -0.9% | - | -2.9% | +0.3% |
+| ... the decoders' longest gap s | 0.47 | +13.7% | +6.3% | - | +44.2% | +10.5% |
+
+N2's own spread was 0.3% on four users' total, 0.5% on one user's decode, 3.6% on decode4's wall rate, 29.4% on the
+16K gap and 12.6% on the 28K gap. eval4's summed engine rate is missing for every 0.2.28 run: its server gives no
+`predicted_per_second` for those sampled thinking requests, so the records have no engine decode rate; the wall rate
+is there.
+
+The plan's criteria say "as in the IQ3_S screen of 2026-10-20" and then state the 5-point rule without that screen's
+floor of 0.25 s on the decoders' gap. Where a plan can be read two ways, the strictest reading for the candidate is
+taken, as on 2026-10-29. Verdicts:
+- **X1** goes on: four users' total +5.0% (34.47 against 32.82 tok/s). Nothing moves against it by more than 5 points
+  beyond its spread (the 28K gap: +13.7% against a spread of 12.6%).
+- **X2** does not go on: its largest gain is +1.4%. Its prefill and decode answers are N2's on every request both N2
+  runs answer alike.
+- **X3** goes on: four users' total +19.5%, decode4 +10.1% (summed) and +6.3% (wall), eval4's wall rate +18.6%. The
+  16K gap is +32.0% against a spread of 29.4%. Both of its admit28 rounds were not as designed: the decoders finished
+  their essays before the 28K joiner's first token. Its 28K metrics are measured in the next call.
+- **X4** does not go on. One user decodes at 59.50 tok/s (+35.2%), but the decoders' longest gap while a 28K prompt
+  joins grows from 0.475 to 0.685 s (+44.2%, 31.6 points beyond the spread). With the IQ3_S screen's floor it would
+  go on, since the gap grows by 0.21 s.
+- **X5** is the maintainer's: eight users get +49.4% tokens per wall second (155.32 against 103.97), one user -7.5%,
+  decode4's wall rate -9.5%.
+
+**0.2.28 itself** (`results/SCREEN-0228b-vs-b.md`: N2 against the deployed engine's runs bp-b-1 and bp-b-2, on the
+phases both calls ran) does not go on under the rule of the first plan. Four users' total gains 14.2% (32.82 against
+28.73 tok/s), which meets the 10% bar, but a 16K prompt joining three decoders waits 10.9% longer for its first
+token (27.76 against 25.03 s) and a 28K prompt 9.8% longer (43.22 against 39.38 s), more than 5 points beyond B's
+spreads (0.3% and 0.1%). The decoders get more of the time: their longest gap falls 29.4% and 37.7%, they stream 72%
+and 74% more chunks while the joiner is read (16K: 657.5 against 382.8 per round; 28K: 884.0 against 506.8, from the
+records' `decoder_chunks_during`), and the four requests end 4.8% and 4.9% sooner. Prompt reads are 0.5-2.6% faster
+and one user's decode is the same (-0.2%). Whether that trade suits this service is the maintainer's decision.

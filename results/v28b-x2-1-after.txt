@@ -1,0 +1,9 @@
+tag v28b-x2-1  ended at 2026-12-08 04:36:28  engine_screen exit 0
+same engine as before: yes
+idle before the count: yes
+requests counted by /metrics: 69  sent: 69
+load average: 5.88 6.29 4.52
+beside CPU-s after the screen: 0
+engine log error lines: 0
+--- the test unit's journal lines
+--- kernel lines

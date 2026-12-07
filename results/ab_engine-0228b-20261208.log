@@ -1,0 +1,77 @@
+[03:11:59] stopping strata-q3-health.timer strata-gateway-proxy.socket (the gateway's forwarder stops with its socket)
+[03:12:05] ab_engine: === v28b-n2-1 (N2: /home/thc1006/dev/strata-0.2.28/terminal/cfg-n2.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[03:21:21] ab_engine: strata-ab-engine loaded after 534 s
+[03:21:21] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[03:26:33] ab_engine: measuring v28b-n2-1
+[03:40:16] ab_engine: done v28b-n2-1: screen exit 0, same engine yes
+[03:40:16] ab_engine: === v28b-x1-1 (X1: /home/thc1006/dev/strata-0.2.28/terminal/cfg-x1.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[03:49:25] ab_engine: strata-ab-engine loaded after 526 s
+[03:49:25] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[03:54:37] ab_engine: measuring v28b-x1-1
+[04:08:19] ab_engine: done v28b-x1-1: screen exit 0, same engine yes
+[04:08:19] ab_engine: === v28b-x2-1 (X2: /home/thc1006/dev/strata-0.2.28/terminal/cfg-x2.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[04:17:39] ab_engine: strata-ab-engine loaded after 536 s
+[04:17:39] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[04:22:51] ab_engine: measuring v28b-x2-1
+[04:36:31] ab_engine: done v28b-x2-1: screen exit 0, same engine yes
+[04:36:31] ab_engine: === v28b-x3-1 (X3: /home/thc1006/dev/strata-0.2.28/terminal/cfg-x3.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[04:45:46] ab_engine: strata-ab-engine loaded after 532 s
+[04:45:46] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[04:50:58] ab_engine: measuring v28b-x3-1
+[05:03:47] ab_engine: done v28b-x3-1: screen exit 0, same engine yes
+[05:03:47] ab_engine: === v28b-x4-1 (X4: /home/thc1006/dev/strata-0.2.28/terminal/cfg-x4.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[05:12:58] ab_engine: strata-ab-engine loaded after 528 s
+[05:12:58] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[05:18:10] ab_engine: measuring v28b-x4-1
+[05:31:58] ab_engine: done v28b-x4-1: screen exit 0, same engine yes
+[05:31:58] ab_engine: === v28b-x5-1 (X5: /home/thc1006/dev/strata-0.2.28/terminal/cfg-x5.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[05:41:09] ab_engine: strata-ab-engine loaded after 528 s
+[05:41:09] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[05:46:21] ab_engine: measuring v28b-x5-1
+[05:59:40] ab_engine: done v28b-x5-1: screen exit 0, same engine yes
+[05:59:41] ab_engine: === v28b-n2-2 (N2: /home/thc1006/dev/strata-0.2.28/terminal/cfg-n2.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[06:09:01] ab_engine: strata-ab-engine loaded after 536 s
+[06:09:01] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[06:14:13] ab_engine: measuring v28b-n2-2
+[06:28:04] ab_engine: done v28b-n2-2: screen exit 0, same engine yes
+[06:28:04] ab_engine: all steps done
+[06:28:04] ab_engine: finishing (exit 0): stopping the test unit, starting strata-q3
+[06:37:20] ab_engine: strata-q3.service loaded after 2 s
+[06:37:20] ab_engine: strata-q3: active
+[06:37:20] ab_engine.sh exit 0
+[06:37:20] started strata-q3-health.timer strata-gateway-proxy.socket again
