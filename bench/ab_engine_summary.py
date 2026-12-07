@@ -12,8 +12,11 @@ the engine's log after the warm-up, in the test unit's journal or in the kernel 
 that fails any of these is listed and left out of the numbers.  With --arms, a run must also show its arm's switch at
 work: every "engaged" pattern matches one of its engine lines (<tag>-engine-lines.txt) and no "never" pattern does (a
 switch that acts only on some requests can only be seen there).  All runs must have cut their prompts from the same
-corpus.  An admission round counts only if it ran as designed (every decoder decoding before and while the joiner
-was read); the report gives each run's invalid rounds.
+corpus and run the same screen: the same phases, the same screen version and the same delay before the admission
+phases' joiner.  With --phases only the named phases are compared, for runs of two calls whose screens differ in other
+phases (a phase added); every run must have run them all, and the version and the delay must still be the same.  An
+admission round counts only if it ran as designed (every decoder decoding before and while the joiner was read); the
+report gives each run's invalid rounds.
 Numbers per arm: each run's median of a metric's records, then the arms' means of those; the change of each other arm
 against the --baseline arm, of its mean and of each run; the baseline's own runs' spread (the first and the last run
 of the baseline bracket the others: their difference is the drift and the noise a change has to clear), and a change
@@ -165,7 +168,8 @@ def label(r: dict) -> list:
     return []
 
 
-def evaluate(tags: list, baseline: str, results: Path, arms: dict | None = None) -> tuple[int, list]:
+def evaluate(tags: list, baseline: str, results: Path, arms: dict | None = None,
+             phases: list | None = None) -> tuple[int, list]:
     recs_all = []
     path = results / "engine-screen.jsonl"
     if path.exists():
@@ -200,19 +204,35 @@ def evaluate(tags: list, baseline: str, results: Path, arms: dict | None = None)
     corpora = {r.get("corpus_sha") for t in usable for r in recs[t]}
     if len(corpora) != 1 or None in corpora:
         return 2, o + ["", f"Cannot be evaluated: the usable runs cut their prompts from different corpora ({sorted(map(str, corpora))})."]
-    screens = {(r.get("phases"), r.get("screen")) for t in usable for r in recs[t]}
-    if len(screens) > 1:
-        return 2, o + ["", f"Cannot be evaluated: the usable runs ran different screens ({sorted(map(str, screens))})."]
+    only = ""
+    if phases:
+        lacking = sorted(t for t in usable
+                         if not recs[t] or any(not set(phases) <= set(str(r.get("phases") or "").split(",")) for r in recs[t]))
+        if lacking:
+            return 2, o + ["", f"Cannot be evaluated: {', '.join(lacking)} did not run every phase of --phases ({','.join(phases)})."]
+        versions = {r.get("screen") for t in usable for r in recs[t]}
+        if len(versions) > 1:
+            return 2, o + ["", f"Cannot be evaluated: the usable runs ran different screen versions ({sorted(map(str, versions))})."]
+        recs = {t: [r for r in rs if r.get("phase") in phases] for t, rs in recs.items()}
+        only = f"  Only these phases are compared: {','.join(phases)}."
+    else:
+        screens = {(r.get("phases"), r.get("screen")) for t in usable for r in recs[t]}
+        if len(screens) > 1:
+            return 2, o + ["", f"Cannot be evaluated: the usable runs ran different screens ({sorted(map(str, screens))})."]
+    delays = {r.get("delay_s") for t in usable for r in recs[t] if r.get("phase") in ("admit", "admit28")}
+    if len(delays) > 1:                          # --admit-delay given to one call and not to another
+        return 2, o + ["", f"Cannot be evaluated: the admission phases' joiner came after different delays ({sorted(map(str, delays))})."]
     invalid = {t: sum(1 for r in recs[t] if r["phase"] in ("admit", "admit28") and r.get("valid") is not True)
                for t in usable}
     cached = {t: [r.get("second_cached") for r in recs[t] if r["phase"] == "turns"] for t in usable}
-    o += ["", f"Engines: {', '.join(sorted(x or '?' for x in exes))}.  Corpus {corpora.pop()}.",
+    o += ["", f"Engines: {', '.join(sorted(x or '?' for x in exes))}.  Corpus {corpora.pop()}.{only}",
           "Admission rounds not as designed (left out of the admission numbers): "
           + ", ".join(f"{t} {n}" for t, n in invalid.items()) + ".",
           "Second turns' cached prompt tokens: " + "; ".join(f"{t} {c}" for t, c in cached.items()) + ".", "",
           "## Numbers", "", "Each cell: the arm's mean of its runs' medians (each run's median in brackets); the change "
           "against the baseline's mean, with each run's change in brackets.", "",
           "| metric | " + " | ".join(arms) + " |", "|---|" + "---:|" * len(arms)]
+    rows = []
     for key, lab, higher, f in METRICS:
         per = {}
         for a in arms:
@@ -242,9 +262,13 @@ def evaluate(tags: list, baseline: str, results: Path, arms: dict | None = None)
                 within = (" within the baseline's spread" if bspread is not None and abs(mean - bmean) / bmean <= bspread
                           else "")
                 cells.append(f"{mean:.2f} ({each}): {(mean - bmean) / bmean:+.1%} ({ch}){within}")
-        if all(c == "-" for c in cells):          # a phase this screen did not run
-            continue
-        o.append(f"| {lab} ({'higher' if higher else 'lower'} is better) | " + " | ".join(cells) + " |")
+        rows.append((lab, higher, cells))
+    keep = [any(c != "-" for c in cells) for _, _, cells in rows]      # a row of "-": a phase this screen did not run,
+    for i in range(len(rows) - 2, -1, -1):                              # or a figure no run reported; it stays when its
+        if rows[i + 1][0].startswith("...") and keep[i + 1]:           # "..." rows have numbers, which would otherwise
+            keep[i] = True                                              # read as the row above's
+    o += [f"| {lab} ({'higher' if higher else 'lower'} is better) | " + " | ".join(cells) + " |"
+          for (lab, higher, cells), k in zip(rows, keep) if k]
     # answers, request by request
     o += ["", "## Answers", ""]
     by_label: dict = {}
@@ -284,10 +308,12 @@ def main(argv=None) -> int:
     ap.add_argument("--baseline", required=True)
     ap.add_argument("--results", type=Path, default=RESULTS)
     ap.add_argument("--arms", type=Path, help="the arms file: each run must show its arm's engaged patterns, not its never ones")
+    ap.add_argument("--phases", help="compare only these phases (comma-separated), which every run must have run")
     a = ap.parse_args(argv)
     try:
         arms = json.loads(a.arms.read_text())["arms"] if a.arms else None
-        status, lines = evaluate(a.tags, a.baseline, a.results, arms)
+        phases = [p for p in (a.phases or "").split(",") if p]
+        status, lines = evaluate(a.tags, a.baseline, a.results, arms, phases or None)
     except Exception as e:                       # a crash is "cannot be evaluated", never a verdict
         status, lines = 2, [f"Cannot be evaluated: {type(e).__name__}: {e}"]
     print("\n".join(lines))

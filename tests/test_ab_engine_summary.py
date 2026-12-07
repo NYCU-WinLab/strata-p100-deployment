@@ -55,13 +55,13 @@ def write(r: Path, tag: str, arm: str, at: str, *, speed=1.0, sha_salt="", check
             f.write(json.dumps({"tag": tag, **x}) + "\n")
 
 
-def run(build, tags=tuple(t for t, _, _ in RUNS)):
+def run(build, tags=tuple(t for t, _, _ in RUNS), extra=()):
     with tempfile.TemporaryDirectory() as tmp:
         r = Path(tmp)
         build(r)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            status = S.main(list(tags) + ["--baseline", "C0", "--results", str(r)])
+            status = S.main(list(tags) + ["--baseline", "C0", "--results", str(r), *extra])
         return status, out.getvalue()
 
 
@@ -160,6 +160,63 @@ class Summary(unittest.TestCase):
         status, out = run(b)
         self.assertEqual(status, 2)
         self.assertIn("different screens", out)
+
+    def test_only_the_named_phases_are_compared(self):
+        def b(r, version_of_c1="2026-10-19c"):
+            three(r)
+            with open(r / "engine-screen.jsonl", "a") as f:                    # a phase only C1's call ran
+                f.write(json.dumps({"tag": "c1-1", "phase": "decode4", "round": 0, "corpus_sha": "c0rpus",
+                                    "sum_engine_decode_tok_s": 500.0, "tokens": 100, "wall_s": 1.0,
+                                    "requests": [{"text_sha": "q"}]}) + "\n")
+            out = []
+            for l in (r / "engine-screen.jsonl").read_text().splitlines():
+                x = json.loads(l)
+                c1 = x["tag"] == "c1-1"
+                x["phases"] = "prefill,decode,four,decode4,admit,turns" if c1 else "prefill,decode,four,admit,turns"
+                x["screen"] = version_of_c1 if c1 else "2026-10-19c"
+                out.append(json.dumps(x))
+            (r / "engine-screen.jsonl").write_text("\n".join(out) + "\n")
+        status, out = run(b, extra=["--phases", "prefill,decode,four,admit,turns"])
+        self.assertEqual(status, 0, out)
+        self.assertIn("Only these phases are compared: prefill,decode,four,admit,turns.", out)
+        self.assertNotIn("500.00", out)
+        self.assertNotIn("4 users decoding", out)
+        status, out = run(b, extra=["--phases", "prefill,decode4"])
+        self.assertEqual(status, 2)
+        self.assertIn("Cannot be evaluated: c0-1, c0-2 did not run every phase of --phases (prefill,decode4).", out)
+        status, out = run(lambda r: b(r, "2026-10-20a"), extra=["--phases", "prefill,decode"])
+        self.assertEqual(status, 2)
+        self.assertIn("different screen versions", out)
+
+    def test_runs_whose_joiner_came_after_other_delays_are_not_compared(self):
+        def b(r):
+            three(r)
+            out = []
+            for l in (r / "engine-screen.jsonl").read_text().splitlines():
+                x = json.loads(l)
+                if x["phase"] == "admit":
+                    x["delay_s"] = 20.0 if x["tag"] == "c1-1" else 8.0
+                out.append(json.dumps(x))
+            (r / "engine-screen.jsonl").write_text("\n".join(out) + "\n")
+        status, out = run(b)
+        self.assertEqual(status, 2)
+        self.assertIn("the admission phases' joiner came after different delays (['20.0', '8.0'])", out)
+
+    def test_a_row_without_figures_stays_above_its_dotted_rows(self):
+        def b(r):
+            for tag, arm, at in RUNS:
+                write(r, tag, arm, at)
+                with open(r / "engine-screen.jsonl", "a") as f:       # an engine that gives no decode rate for eval4
+                    for phase in ("decode8", "eval4"):
+                        f.write(json.dumps({"tag": tag, "phase": phase, "round": 0, "corpus_sha": "c0rpus",
+                                            "sum_engine_decode_tok_s": 200.0 if phase == "decode8" else None,
+                                            "tokens": 6000, "wall_s": 60.0,
+                                            "requests": [{"text_sha": f"{phase}{j}"} for j in range(4)]}) + "\n")
+        status, out = run(b)
+        self.assertEqual(status, 0, out)
+        self.assertIn("| 4 users, thinking, sampled: each user's engine decode tok/s, summed (higher is better) | - | - |\n"
+                      "| ... all four's tokens per wall second (higher is better) | 100.00", out)
+        self.assertNotIn("4 users decoding", out)                  # a phase no run ran still has no row
 
     def test_runs_from_different_corpora_are_not_compared(self):
         status, out = run(lambda r: three(r, corpus="other"))
