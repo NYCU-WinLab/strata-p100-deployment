@@ -27,15 +27,19 @@ cp -r "$W/bench" "$SB/repo/bench"; mkdir -p "$SB/repo/tests"; cp "$W/tests/fake_
 printf '#include <unistd.h>\nint main(void) { for (;;) pause(); }\n' > "$SB/engine.c"
 gcc -O2 -o "$SB/tree/engine-cuda12/strata" "$SB/engine.c" || exit 1
 cp "$SB/tree/engine-cuda12/strata" "$SB/prod/engine-cuda12/strata"
-for t in tree prod; do       # server.py: the fake server, with the tree's engine as its child
+for t in tree prod; do       # server.py: the fake server, with the config's engine as its child
   cat > "$SB/$t/serve/server.py" <<EOF
-import os, sys
+import json, os, sys
 a = sys.argv[1:]
 cfg, port = a[a.index("--config") + 1], a[a.index("--port") + 1]
 os.execv(sys.executable, [sys.executable, "$SB/repo/tests/fake_strata.py", "--port", port, "--config", cfg,
-                          "--engine", "$SB/$t/engine-cuda12/strata"])
+                          "--engine", json.load(open(cfg))["exe"]])
 EOF
 done
+# a second build in the tree (an arm may run it), and one outside the tree's engine directories (refused)
+mkdir -p "$SB/tree/engine-cuda12-x" "$SB/tree/other"
+cp "$SB/tree/engine-cuda12/strata" "$SB/tree/engine-cuda12-x/strata"
+cp "$SB/tree/engine-cuda12/strata" "$SB/tree/other/strata"
 python3 - "$SB" <<'EOF'
 import json, sys
 sb = sys.argv[1]
@@ -47,6 +51,8 @@ cfg("prod", "prod", {"STRATA_X": "0"})
 cfg("strata-iq3_xxs", "prod", {"STRATA_X": "0"})        # the deployed config, whose first key the driver sends
 cfg("cfg-gs0", "tree", {"STRATA_MMQ_GROUP_SORT": "0", "STRATA_MMQ_RESIDENT_SORT_NE": "0"})
 cfg("cfg-gs1", "tree", {"STRATA_MMQ_GROUP_SORT": "1", "STRATA_MMQ_RESIDENT_SORT_NE": "0"})
+cfg("cfg-gs1second", "tree", {"STRATA_MMQ_GROUP_SORT": "1", "STRATA_MMQ_RESIDENT_SORT_NE": "0"}, "engine-cuda12-x")
+cfg("cfg-gs1other", "tree", {"STRATA_MMQ_GROUP_SORT": "1", "STRATA_MMQ_RESIDENT_SORT_NE": "0"}, "other")
 arms = json.load(open(f"{sb}/repo/bench/arms-group-sort.json"))
 arms.update(tree=f"{sb}/tree", settle_s=1, screen_n=1)
 arms["arms"]["C0"]["must"] = arms["arms"]["C1"]["must"] = [m.replace("0\\.1\\.45", "0\\.1\\.45") for m in arms["arms"]["C1"]["must"]][:1]
@@ -458,8 +464,10 @@ variant("nomust", lambda c: c.pop("must"))
 variant("noenv", lambda c: c.pop("env"))
 variant("typo", lambda c: c.__setitem__("must-not", c.pop("must_not")))
 variant("nomustnot", lambda c: c.pop("must_not"))
+variant("exeother", lambda c: c.__setitem__("config", "cfg-gs1other.json"))
+variant("exesecond", lambda c: c.__setitem__("config", "cfg-gs1second.json"))
 PYEOF
-for v in nomust noenv typo; do
+for v in nomust noenv typo exeother; do
   before=$(prod_pid)
   drive "spec-$v" "$SB/arms-$v.json" c1-26:C1; rc=$?
   [ $rc = 2 ] && grep -q "does not check out: C1: " "$SB/spec-$v.out" && [ "$(prod_pid)" = "$before" ] &&
@@ -497,6 +505,12 @@ drive wrongkey "$SB/arms-k9.json" c1-26w:C1; rc=$?
   pass "a deployed key that strata-q3 refuses is refused, strata-q3 untouched" || fail "wrong key: exit $rc, $(tail -2 "$SB/wrongkey.out")"
 cp "$SB/deployed.saved" "$SB/prod/strata-iq3_xxs.json"
 grep -rq "stub-key" "$R" && fail "a key is in results/" || pass "no key in results/"
+# an arm may run a second build of the tree, engine-cuda12-<name>/strata: the step runs it and records it
+drive exesecond "$SB/arms-exesecond.json" c1-26x:C1; rc=$?
+[ $rc = 0 ] && grep -q "^arm check: ok" "$R/c1-26x-arm.txt" && grep -q "exe $SB/tree/engine-cuda12-x/strata " "$R/c1-26x-arm.txt" &&
+  grep -q "^same engine as before: yes" "$R/c1-26x-after.txt" &&
+  pass "an arm runs a second build in the tree, and its record names it" || fail "second build: exit $rc, $(tail -2 "$SB/exesecond.out")"
+up
 
 # 27. an interrupt while the test unit is still loading (not listening): it is stopped at once, with no error output,
 # and strata-q3 comes back (it once waited 60 s for a reply that could not exist, printing a traceback per poll:

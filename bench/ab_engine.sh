@@ -2,7 +2,8 @@
 # Engine experiments (the scheduling work, before decision 0004's A/B): each arm is a config of a Strata tree, run in a
 # transient unit with the deployed unit's limits instead of strata-q3, measured with bench/engine_screen.py.
 #   bench/ab_engine.sh ARMS.json TAG:ARM [TAG:ARM ...]        e.g.  ... c0-1:C0 c1-1:C1 c0-2:C0
-# ARMS.json: {"tree": "<Strata tree>", "settle_s": 300, "screen_n": 3,
+# ARMS.json: {"tree": "<Strata tree>", "settle_s": 300, "screen_n": 3,          (an arm's config runs the tree's
+#             engine-cuda12/strata, or engine-cuda12-<name>/strata, a second build in the same tree, to compare two engines)
 #             "arms": {"C0": {"config": "<config.json in the tree>", "env": {"STRATA_X": "0"},
 #                             "args_add": ["--flag", "value"],      (optional: engine arguments only this arm has)
 #                             "args_set": {"--flag": "value"},      (optional: this arm's value of a flag every config
@@ -83,7 +84,7 @@ mark() {
 
 # the spec, checked whole before anything is stopped
 spec() { python3 - "$SPEC" "$@" <<'EOF'
-import json, os, sys
+import json, os, re, sys
 s = json.load(open(sys.argv[1]))
 what = sys.argv[2:]
 tree = s["tree"]
@@ -110,7 +111,9 @@ if what == ["check"]:
     unset_vals = {}                           # flag -> the values of the arms that do not set it
     for name, a in s["arms"].items():
         c = json.load(open(os.path.join(tree, a["config"])))
-        assert c["exe"] == os.path.join(tree, "engine-cuda12", "strata"), f"{name}: the config's exe is not the tree's"
+        assert c["exe"] == os.path.join(tree, "engine-cuda12", "strata") or (
+            re.fullmatch(re.escape(os.path.join(tree, "engine-cuda12-")) + r"[A-Za-z0-9._]+/strata", c["exe"]) and
+            os.path.isfile(c["exe"])), f"{name}: the config's exe is not the tree's"
         for k, v in a.get("env", {}).items():
             assert str((c.get("env") or {}).get(k)) == str(v), f"{name}: the config's env {k} is not {v}"
         env = {k: v for k, v in (c.get("env") or {}).items() if k not in a.get("env", {})}
@@ -141,12 +144,16 @@ if what == ["check"]:
   print("ok")
 elif what[0] == "tree":
     print(tree)
-elif what[0] == "digest":               # the arms file and every arm's config, to see that none changed since the check
-    import hashlib
+elif what[0] == "digest":               # the arms file, every arm's config and its engine, to see that none changed
+    import hashlib                      # since the check (a rebuild between two steps of one call stops the call)
     h = hashlib.sha256(open(sys.argv[1], "rb").read())
     for name in sorted(s["arms"]):
         c = os.path.join(tree, s["arms"][name]["config"])
         h.update(c.encode() + b"\0" + open(c, "rb").read())
+        exe = json.load(open(c))["exe"]
+        with open(exe, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
     print(h.hexdigest()[:16])
 elif what[0] == "num":
     print(s.get(what[1], {"settle_s": 300, "screen_n": 3}[what[1]]))
@@ -217,7 +224,7 @@ EOF2
 # editor whose command line merely mentions it is not one (pgrep -f matches anywhere); any other process on a GPU
 # still shows in stop_all's VRAM check
 PROD_TREE=${AB_ENGINE_PROD_TREE:-$HOME/dev/strata}
-ENGINE_RE="^($(printf '%s' "$PROD_TREE" | sed 's/[.[\*^$/]/\\&/g')|$(printf '%s' "$TREE" | sed 's/[.[\*^$/]/\\&/g'))/engine-cuda12/strata --serve"
+ENGINE_RE="^($(printf '%s' "$PROD_TREE" | sed 's/[.[\*^$/]/\\&/g')|$(printf '%s' "$TREE" | sed 's/[.[\*^$/]/\\&/g'))/engine-cuda12(-[A-Za-z0-9._]+)?/strata --serve"
 engine_pid() { local m; m=$(systemctl show -p MainPID --value "$1"); [[ "$m" =~ ^[1-9][0-9]*$ ]] && pgrep -P "$m" -f "$ENGINE_RE" | head -1; }
 # strata-preflight.sh refuses to start strata-q3 while any command line holds "engine-cuda12/strata --serve" (its test
 # is an unanchored pgrep): a stray one - a test harness's fake engine, a shell or a watch that names it - would leave
@@ -303,7 +310,7 @@ finish() {
   fi
   sudo -n systemctl stop "$UNIT" 2>/dev/null
   if ! systemctl is-active -q strata-q3.service; then
-    stop_all || say "ERROR: not everything is free (above); starting strata-q3 anyway (its preflight refuses a second engine, and a failed start is retried by the rescue timer and the watchdog)"
+    stop_all || say "ERROR: not everything is free (above); starting strata-q3 anyway (its preflight refuses a second engine-cuda12/strata, not an engine-cuda12-<name>/strata; a failed start is retried by the rescue timer and the watchdog)"
     for _ in $(seq 1 $(( (STRAY_WAIT_S + 4) / 5 ))); do [ -z "$(strays)" ] && break; sleep 5; done
     odd=$(strays)
     [ -z "$odd" ] || { say "strata-preflight.sh will refuse to start strata-q3 while these run; stop them, then: sudo systemctl start strata-q3.service"; echo "$odd"; }
@@ -437,9 +444,10 @@ for step in "$@"; do
   done <<< "$(spec arm "$arm" must_not)"
   {
     echo "tag $tag  arm $arm  at $(date '+%F %T')  loaded $(date -d @"$loaded_at" '+%F %T')  settle $SETTLE s"
-    echo "tree $TREE  commit $(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo none)  src diff: $(git -C "$TREE" diff --stat HEAD -- src include 2>/dev/null | tail -1)"
+    echo "tree $TREE  commit $(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo none)  src diff: $(git -C "$TREE" diff --stat HEAD -- src include ../engine 2>/dev/null | tail -1)"
     # without "api_key": results/ is public, and the rest of the config can be rebuilt from config/
     echo "config $CFG sha256 without api_key $(python3 -I -c 'import json, sys; c = json.load(open(sys.argv[1])); c.pop("api_key", None); print(json.dumps(c, sort_keys=True))' "$CFG" | sha256sum | cut -c1-16)"
+    echo "engine build: $(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("src"))' "$(dirname "$(readlink -f /proc/$pid/exe)")/BUILD.json" 2>/dev/null || echo unreadable)"
     echo "engine pid $pid exe $(readlink -f /proc/$pid/exe) sha256 $(sha256sum < /proc/$pid/exe | cut -c1-16)  start ticks $ticks0"
     echo "engine args: $(tr '\0' ' ' < /proc/$pid/cmdline)"
     echo "engine env: $(tr '\0' '\n' < /proc/$pid/environ | grep -E '^(STRATA|CUDA)_' | grep -v '^STRATA_KEY=' | sort | tr '\n' ' ')"

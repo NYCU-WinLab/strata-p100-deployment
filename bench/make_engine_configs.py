@@ -3,8 +3,9 @@
 tree under test, the arm's environment added and, when given, engine arguments appended (the arms file names them
 as the arm's args_add).  Writes <tree>/<name>.json for each arm and prints each one's difference from the deployed
 config, so a reader sees that nothing else changed.
-Usage: bench/make_engine_configs.py TREE NAME:KEY=VALUE[,KEY=VALUE...][:ARGS TO ADD[:ARGS TO REMOVE]] ...
-  (NAME is letters, digits, '.', '_' and '-')
+Usage: bench/make_engine_configs.py TREE NAME[@ENGINE DIR]:KEY=VALUE[,KEY=VALUE...][:ARGS TO ADD[:ARGS TO REMOVE]] ...
+  (ENGINE DIR, engine-cuda12 when not given, is the directory of the tree whose strata the arm runs: engine-cuda12-<name>
+  holds a second build, for bench/ab_engine.sh to compare two engines; NAME is letters, digits, '.', '_' and '-')
   (the arguments to remove are one run of the deployed config's arguments, removed from every arm of an experiment
   alike, e.g. "--batch-groups auto" for #2985, which an explicit --batch-groups turns off)
   e.g. bench/make_engine_configs.py ~/dev/strata-0.1.45 \\
@@ -29,13 +30,17 @@ def main(argv):
     base = json.loads(DEPLOYED.read_text())
     for spec in argv[1:]:
         name, _, rest = spec.partition(":")
+        name, _, engine = name.partition("@")
+        engine = engine or "engine-cuda12"
         if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", name):
             sys.exit(f"{name!r}: a name is letters, digits, '.', '_' and '-', and starts with no '.' or '-'")
+        if not re.fullmatch(r"engine-cuda12(-[A-Za-z0-9._]+)?", engine) or not (tree / engine / "strata").is_file():
+            sys.exit(f"{name}: no engine {tree / engine / 'strata'}")
         kvs, _, extra = rest.partition(":")
         extra, _, drop = extra.partition(":")
         env = dict(kv.split("=", 1) for kv in kvs.split(",") if kv)
         c = json.loads(json.dumps(base))
-        c["exe"], c["cwd"], c["log"] = str(tree / "engine-cuda12/strata"), str(tree), str(tree / f"{name}.log")
+        c["exe"], c["cwd"], c["log"] = str(tree / engine / "strata"), str(tree), str(tree / f"{name}.log")
         c.setdefault("env", {}).update(env)
         args, gone = list(c.get("args") or []), drop.split()
         if gone:
