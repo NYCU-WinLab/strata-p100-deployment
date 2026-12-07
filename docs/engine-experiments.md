@@ -502,7 +502,7 @@ runs are usable, and each ran its arm's engine: `00869ac7…` for O, `89482452�
 
 ## Strata 0.2.28 on this machine: plan and criteria
 
-Written 2026-12-08 at 02:35, before any of these runs. The criteria are not changed after results are seen.
+Written 2026-12-08 at 02:26, before any of these runs. The criteria are not changed after results are seen.
 
 0.2.28 (`e654c3151`, engine 0.1.75.0) is built here from source by `bench/build-engine.sh` in `~/dev/strata-0.2.28`
 (engine sha256 `53a42c67…`), with CUDA 12.9 for sm_60 and `-DSTRATA_EXPERIMENTAL_SM60=ON`, under an account limit lifted
