@@ -39,8 +39,9 @@ more than its limit, and the same answers to the 12 requests of the prefill and 
 (`docs/engine-experiments.md`, `results/AB-backports-0.1.45.md`).
 
 - The A/B looked for regressions only: none of its requests restored a conversation, so no park reused K/V
-  (`results/park-reuse-scan-bp-20261208.txt`), no stream stalled, and neither engine has an aliased `vmad` chain. That the fixes work rests on upstream's tests and on the conversation
-  cache's unit test, which passes with 0001's new cases (`results/conversation-cache-test-20261208.txt`).
+  (`results/park-reuse-scan-bp-20261208.txt`), no stream stalled, and neither engine has an aliased `vmad` chain.
+  That the fixes work rests on upstream's tests and on the conversation cache's unit test, which passes with 0001's
+  new cases (`results/conversation-cache-test-20261208.txt`).
 - `patches/strata-0.1.45/` holds the three commits without the authors' email addresses. Applied on `477ac13cb` with
   the committer `patches/README.md` names, they give `58912b24b64837a9c67d48b565b00166ff1e0c1b`, which
   `config/deployed-artifacts.sha256` pins. The deployed engine is the build the A/B ran, an incremental build in
