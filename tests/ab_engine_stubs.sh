@@ -613,7 +613,8 @@ wait
 cp "$SB/cfg-gs1b.saved" "$SB/tree/cfg-gs1b.json"
 up
 
-# 32. AB_ENGINE_START_AFTER: the units are started once strata-q3 is back, and the rescue timer starts them after it;
+# 32. AB_ENGINE_START_AFTER: the units are started once the test unit is stopped, after strata-q3's start, and the rescue
+# timer starts them after it;
 # a name that is not a unit's is refused before anything is stopped
 : > "$SB/actions"
 AB_ENGINE_START_AFTER="strata-q3-health.timer strata-gateway-proxy.socket" drive after "$SB/arms.json" c0-32:C0; rc=$?

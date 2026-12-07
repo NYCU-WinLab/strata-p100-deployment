@@ -241,7 +241,7 @@ bench/make_engine_configs.py ~/dev/strata-0.1.45-bp cfg-s-k1
 LOG=results/ab_engine-rebuild-$(date +%Y%m%d).log
 ENGINE_SCREEN_PHASES=prefill,decode,four,decode4,eval4,admit,admit28,turns setsid -f nohup bench/ab_engine_quiet.sh \
   bench/arms-rebuild.json rb-1:R1 rb-2:R1 > "$LOG" 2>&1 < /dev/null
-until grep -q 'ab_engine.sh exit' "$LOG"; do sleep 60; done; tail -3 "$LOG"     # about an hour
+until grep -qE 'ab_engine.sh exit|\] refusing' "$LOG"; do sleep 60; done; tail -3 "$LOG"     # about an hour
 python3 -B bench/ab_engine_summary.py --arms bench/arms-rebuild.json --baseline B bp-b-1 bp-b-2 rb-1 rb-2 \
   > results/SCREEN-rebuild-$(date +%Y%m%d).md; echo "summary exit $?"
 ```
