@@ -1,0 +1,11 @@
+# bench/park_reuse_scan.py on the engine logs of the backport A/B's two arms. cfg-bp-o.log has four starts: the
+# five-patch call interrupted at 21:09 (20:57:45), bp-o-1 (21:40:42), bp-o-2's start that the session's end cut at 23:05
+# (22:59:10) and bp-o-2 (23:40:29); cfg-bp-b.log has bp-b-1 and bp-b-2. 2026-12-08 00:54:19, on <host>.
+$ python3 bench/park_reuse_scan.py ~/dev/strata-0.1.45-bp/cfg-bp-o.log
+restores 0, give-backs 24, parks 74, parks with reused K/V 0
+parks after a restore and a give-back, with reused K/V (#1503's order): 0
+engine starts in the log: 4
+$ python3 bench/park_reuse_scan.py ~/dev/strata-0.1.45-bp/cfg-bp-b.log
+restores 0, give-backs 22, parks 73, parks with reused K/V 0
+parks after a restore and a give-back, with reused K/V (#1503's order): 0
+engine starts in the log: 2

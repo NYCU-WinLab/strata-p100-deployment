@@ -6,7 +6,7 @@
   - Steps 3 and 4 (the config for the new tree, `ab_versions.sh` and `ab_summary.py`): used on 2026-10-16 to evaluate 0.1.44.1 (the files were in `deploy/` at the time).
   - `bench/build-engine.sh`: run on 2026-10-18 against the 0.1.45 tree, which was already built; no files needed recompiling.
   - The 0.1.45 A/B on 2026-10-17 compared the hint on and off, the patch, `--ple-io mmap`, and the per-layer embedding (PLE) file on ext4. It had no 0.1.43.1 arm.
-  - Step 6: done on 2026-10-19 to switch from 0.1.43.1 to 0.1.45, with the commands below (`results/deploy-0.1.45-20261019.txt`).
+  - Step 6: done on 2026-10-19 to switch from 0.1.43.1 to 0.1.45 (`results/deploy-0.1.45-20261019.txt`); the old tree, a zip then, was moved with `mv`. The `git worktree move` of the old tree has not run on this machine yet.
 
 ## Steps
 
@@ -58,7 +58,7 @@ Since 2026-12-08 the deployed tree is 0.1.45 with the three commits of `patches/
      sudo systemctl stop strata-q3                                   # when /metrics says idle
      git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-<old version>   # a name no directory has
      git -C ~/dev/strata-git worktree move ~/dev/strata-<version>-prod ~/dev/strata
-     cp -a ~/dev/strata-<old version>/.venv ~/dev/strata/.venv       # the same path as before
+     cp -a ~/dev/strata-<old version>/.venv ~/dev/strata/.venv       # the same path as before; once (again, it makes .venv/.venv)
      cp -p ~/dev/strata-<old version>/strata-iq3_xxs.json ~/dev/strata/
      cd ~/dev/p100-q3-deployment && python3 tools/configure_strata_q3.py ~/dev/strata/strata-iq3_xxs.json $(sed -e 's/#.*//' config/profile.conf)
      scripts/check-drift.sh && sudo systemctl start strata-q3 && sudo systemctl start strata-q3-health.timer

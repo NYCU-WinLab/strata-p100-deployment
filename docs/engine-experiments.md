@@ -494,7 +494,8 @@ runs are usable, and each ran its arm's engine: `00869ac7â€¦` for O, `89482452â€
 - The 12 requests of the prefill and decode phases get the same answers in all four runs. Of the 20 requests on which
   O's two runs agree, B's answers differ from O's on 3, all in the four phase; on one of them (`f03`) B's two runs
   agree with each other. O's two runs differ from each other on 32 of the 52 requests.
-- No request of the screen reaches what the three fixes change: no park follows a slot's give-back, no stream stalls,
+- No request of the screen reaches what the three fixes change: no conversation was restored, so no park reused K/V
+  (`results/park-reuse-scan-bp-20261208.txt`: 0 restores, 22 give-backs and 73 parks in B's runs), no stream stalled,
   and neither engine has an aliased `vmad` chain. The A/B shows only that the patches change nothing else it
   measures; the conversation cache's unit test passes with 0001's new cases
   (`results/conversation-cache-test-20261208.txt`).

@@ -1,0 +1,10 @@
+# sha256 of the engine directory to deploy (decision 0009): the tree the backport A/B built and ran it in, and the
+# worktree that the switch moves to ~/dev/strata. 2026-12-08 00:55:08, on <host>.
+$ git -C ~/dev/strata-0.1.45-bp-prod rev-parse HEAD; sha256sum ~/dev/strata-0.1.45-bp{,-prod}/engine-cuda12/{strata,libstrata_kq.so,BUILD.json}
+58912b24b64837a9c67d48b565b00166ff1e0c1b
+89482452cafd34604d2b825d29efe39983c507b5c9968ef422cf2818ea06d22b  ~/dev/strata-0.1.45-bp/engine-cuda12/strata
+f858321889a01dfef481e9f2142b063f3ba5bb744034c4431fbc7b4e1bd754e3  ~/dev/strata-0.1.45-bp/engine-cuda12/libstrata_kq.so
+5955efcbea10b095f6b446815a9a4fa08d476947f35c58f90359e28caabb751b  ~/dev/strata-0.1.45-bp/engine-cuda12/BUILD.json
+89482452cafd34604d2b825d29efe39983c507b5c9968ef422cf2818ea06d22b  ~/dev/strata-0.1.45-bp-prod/engine-cuda12/strata
+f858321889a01dfef481e9f2142b063f3ba5bb744034c4431fbc7b4e1bd754e3  ~/dev/strata-0.1.45-bp-prod/engine-cuda12/libstrata_kq.so
+5955efcbea10b095f6b446815a9a4fa08d476947f35c58f90359e28caabb751b  ~/dev/strata-0.1.45-bp-prod/engine-cuda12/BUILD.json

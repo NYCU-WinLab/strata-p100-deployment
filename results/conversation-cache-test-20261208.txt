@@ -1,8 +1,10 @@
 # The conversation cache's unit test of 0.1.45, without and with patches/strata-0.1.45/ (0001 adds its #1503 cases),
-# built with the host's g++ (CPU only, as STRATA_BUILD_CONVERSATION_TESTS builds it), 2026-12-08 00:35:00, on <host>.
-$ g++ -std=c++20 -O1 -Iinclude src/core/conversation_cache_test.cpp   # at 477ac13cb
+# built with the host's g++ (CPU only), each from `git archive` of its commit, 2026-12-08 00:55:17, on <host>.
+$ git -C ~/dev/strata-0.1.45-bp archive 477ac13cb include src/core/conversation_cache_test.cpp | tar -x -C DIR; cd DIR
+$ g++ -std=c++20 -O1 -Iinclude src/core/conversation_cache_test.cpp -o cct && ./cct
 conversation_cache_test: 4772 checks passed
 exit status 0
-$ g++ -std=c++20 -O1 -Iinclude src/core/conversation_cache_test.cpp   # at 58912b24b
+$ git -C ~/dev/strata-0.1.45-bp archive 58912b24b include src/core/conversation_cache_test.cpp | tar -x -C DIR; cd DIR
+$ g++ -std=c++20 -O1 -Iinclude src/core/conversation_cache_test.cpp -o cct && ./cct
 conversation_cache_test: 4782 checks passed
 exit status 0
