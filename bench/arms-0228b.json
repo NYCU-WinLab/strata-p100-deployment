@@ -1,0 +1,135 @@
+{
+  "tree": "/home/thc1006/dev/strata-0.2.28/terminal",
+  "settle_s": 300,
+  "screen_n": 3,
+  "arms": {
+    "N2": {
+      "config": "cfg-n2.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0"
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "X1": {
+      "config": "cfg-x1.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "1",
+        "STRATA_IO_PREFETCH": "0"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0"
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "X2": {
+      "config": "cfg-x2.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_DOWN_WS": "1",
+        "STRATA_PATTN_SM60": "1"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PATTN_SM60=1"
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "X3": {
+      "config": "cfg-x3.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "1",
+        "STRATA_BATCH_SELF_COMMIT": "0"
+      },
+      "args_add": [
+        "--batch-mtp"
+      ],
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined group"
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "X4": {
+      "config": "cfg-x4.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PW_WITH_BATCH": "1"
+      },
+      "args_add": [
+        "--pipeline-windows",
+        "2"
+      ],
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "--pipeline-windows 2 stays on for the solo path"
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "--pipeline-windows 2 is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "X5": {
+      "config": "cfg-x5.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0"
+      },
+      "config_set": {
+        "parallel": 8
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 8 slot sessions on CUDA0"
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    }
+  }
+}
