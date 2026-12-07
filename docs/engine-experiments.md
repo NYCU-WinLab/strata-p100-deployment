@@ -540,3 +540,42 @@ below follows the precedent, not those numbers. From 02:50 to 02:52, two unit te
 `tests/test_ab_engine_summary.py`, about 40 s of CPU at nice 19) ran on the machine during v28-n-1's screen. As with
 the first IQ3_S screen of 2026-10-20, that run is not used: N's two runs are v28-n-2 and v28-n-3, the latter in a
 second call after this one. The criteria do not change.
+
+### The first 0.2.28 call is stopped; a second screen
+
+Written 2026-12-08 at 03:05, before any run of this second screen; its criteria are not changed after results are seen.
+
+The call of 02:27 was stopped at 03:02, during v28-nd-1's load. In v28-n-1, `STRATA_PIPED_CONCURRENT=1` did not act:
+0.2.x turns the file tier's io prefetch on by default on Linux, and the concurrent read refuses to run beside an expert
+source that stages its blobs (`results/v28-n-1-arm.txt`, line 131; `engine/src/program/generate.cpp:9093-9120` and
+`engine/include/strata/program/batch_read.hpp:50-51` at v0.2.28). While a 16K or 28K prompt joined three decoders,
+they stopped for 23.1 and 36.4 s (`results/v28-n-1-screen.txt`), as without the switch on 0.1.45. The arms of
+`bench/arms-0228.json` did not test what is deployed, so none of their runs is used.
+
+The second screen runs in one call of `bench/ab_engine_quiet.sh`, in `~/dev/strata-0.2.28/terminal`, with the arms of
+`bench/arms-0228b.json`. Every arm has `STRATA_IO_PREFETCH=0`, must not print "STRATA_PIPED_CONCURRENT is off beside"
+and must show a read on a thread of its own:
+
+| Arm | Change against N2 | Targets |
+|---|---|---|
+| N2 | none: the deployed config, `STRATA_IO_PREFETCH=0` | the baseline, first and last |
+| X1 | `STRATA_ADAPT_NOWAIT=1` (0.2.28's sm_60 default, not exact) | one user's decode, four users' total |
+| X2 | `STRATA_DOWN_WS=1`, `STRATA_PATTN_SM60=1` (exact by their sources) | one user's decode, prompt read rates |
+| X3 | `--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0` (drafts for the batch slots) | decode4 and eval4, both rates, four users' total |
+| X4 | `--pipeline-windows 2`, `STRATA_PW_WITH_BATCH=1` (the stages overlap for a lone request; not exact) | one user's decode |
+| X5 | `"parallel": 8` (8 slots, 4 groups of 2) | decode8, both rates |
+
+The order is N2, X1, X2, X3, X4, X5, N2 with the tags v28b-n2-1, v28b-x1-1, v28b-x2-1, v28b-x3-1, v28b-x4-1,
+v28b-x5-1 and v28b-n2-2, screen version 2026-10-19c, with the phases of the backport A/B and `decode8`
+(eight users at once, two rounds of the eight essays of decode4). `decode8` is new; B's runs do not have it.
+
+Criteria, as in the IQ3_S screen of 2026-10-20 (`python3 -B bench/ab_engine_summary.py --arms bench/arms-0228b.json
+--baseline N2 v28b-n2-1 ... v28b-n2-2`):
+- **A candidate goes on** to a confirmation when on a target metric its change against N2 is larger than N2's spread
+  and at least 5 % in its favour, and no other metric moves against it by more than 5 points beyond that metric's
+  spread. For X5, one user's decode and the 4-user metrics are reported and may be worse, since 8 slots take VRAM from
+  the expert cache; the maintainer decides on X5 with those numbers.
+- **Answers:** X2 must give the prefill and decode requests that both N2 runs answer alike the same answers; a
+  difference stops it. For the others, the differences are reported.
+- **0.2.28 itself** (N2 against B's runs bp-b-1 and bp-b-2 of 2026-12-07): reported with the rule of the first plan
+  above (10 % on a target metric, no metric worse by more than 5 points beyond B's spread), across calls.
