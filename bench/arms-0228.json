@@ -1,0 +1,39 @@
+{
+  "tree": "/home/thc1006/dev/strata-0.2.28/terminal",
+  "settle_s": 300,
+  "screen_n": 3,
+  "arms": {
+    "N": {
+      "config": "cfg-n.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ],
+      "never": [
+        "STRATA_PIPED_CONCURRENT is off beside"
+      ]
+    },
+    "ND": {
+      "config": "cfg-nd.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "1"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ],
+      "never": [
+        "STRATA_PIPED_CONCURRENT is off beside"
+      ]
+    }
+  }
+}

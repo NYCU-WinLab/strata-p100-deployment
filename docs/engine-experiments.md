@@ -499,3 +499,37 @@ runs are usable, and each ran its arm's engine: `00869ac7…` for O, `89482452�
   and neither engine has an aliased `vmad` chain. The A/B shows only that the patches change nothing else it
   measures; the conversation cache's unit test passes with 0001's new cases
   (`results/conversation-cache-test-20261208.txt`).
+
+## Strata 0.2.28 on this machine: plan and criteria
+
+Written 2026-12-08 at 02:35, before any of these runs. The criteria are not changed after results are seen.
+
+0.2.28 (`e654c3151`, engine 0.1.75.0) is built here from source by `bench/build-engine.sh` in `~/dev/strata-0.2.28`
+(engine sha256 `53a42c67…`), with CUDA 12.9 for sm_60 and `-DSTRATA_EXPERIMENTAL_SM60=ON`, under an account limit lifted
+to 12 GiB (twice the build was killed at 6 GiB in `native_mmvq.cu`). Its server and venv are the release's
+(`terminal/serve/server.py`, `terminal/.venv` from `terminal/requirements.txt`). Upstream ships no package for this
+driver (535.230.02; its CUDA 12 package needs 575.51), has no 4×P100 numbers of its own, and changed the P100 prompt
+path in 0.2.14 and removed llama.cpp's MMQ in 0.2.16, so `STRATA_MMQ_GROUP_SORT` does nothing there.
+
+Arms, in `bench/arms-0228.json`, with the deployed config but for exe, cwd and log
+(`bench/make_engine_configs.py ~/dev/strata-0.2.28/terminal cfg-n: cfg-nd:STRATA_ADAPT_NOWAIT=1`), in the tree
+`~/dev/strata-0.2.28/terminal`, with `AB_ENGINE_PY` its venv's python:
+
+| Arm | Change |
+|---|---|
+| N | none: the deployed config and environment, `STRATA_ADAPT_NOWAIT=0` as deployed |
+| ND | `STRATA_ADAPT_NOWAIT=1`, the value of 0.2.28's sm_60 defaults, which a set variable overrides (`engine/src/core/nv_defaults.cpp`) |
+
+The order is N, ND, ND, N with the tags v28-n-1, v28-nd-1, v28-nd-2 and v28-n-2, in one call of
+`bench/ab_engine_quiet.sh`, started apart from the session, screen version 2026-10-19c and the same phases as the
+backport A/B. The baseline is B's two runs of 2026-12-07 (bp-b-1, bp-b-2), the engine that is deployed since 02:16 with
+the same config: one tree per call, so the deployed engine cannot alternate with 0.2.28 in one call. The numbers come
+from `python3 -B bench/ab_engine_summary.py --baseline B bp-b-1 bp-b-2 v28-n-1 v28-nd-1 v28-nd-2 v28-n-2`.
+
+This screen decides only whether an upgrade to 0.2.28 is worth its work (the new layout breaks the unit, the preflight,
+the config tool and the rebuild runbook). A 0.2.28 arm goes on when:
+- its runs are usable and loaded on this driver;
+- on one user's engine decode rate, four users' total rate, or a prompt read rate, its mean beats B's by at least 10 %;
+- and no metric is worse than B's by more than 5 points plus the spread of B's two runs.
+Answers are reported, not judged: 0.2.28's kernels differ, so the same tokens are not expected. If an arm goes on, a
+quality check and a plan for the upgrade come before any decision.
