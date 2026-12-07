@@ -202,6 +202,12 @@ def phase_decode4(seed, out):
                                                                STAGGER * j) for j in range(4)], out)
 
 
+def phase_decode8(seed, out):
+    """Eight users at once, the eight essays of decode4: with 4 slots four of them queue, with 8 all decode."""
+    phase_concurrent("decode8", 2, lambda rd: [lambda j=j: ask(seed, f"y{rd}{j}", ZH_ESSAY.format(ZH_TOPICS[j]), 1024,
+                                                               STAGGER * j) for j in range(8)], out)
+
+
 def phase_eval4(seed, out):
     phase_concurrent("eval4", 1, lambda rd: [lambda j=j: ask_sampled(seed, f"e{rd}{j}", EVAL_QUESTIONS[j], 1536, 1000 * j + 7,
                                                                      delay=STAGGER * j) for j in range(4)], out)
@@ -300,7 +306,7 @@ def main(argv=None) -> int:
     phases = {"prefill": lambda: phase_prefill(a.seed, text, a.n, out), "decode": lambda: phase_decode(a.seed, text, a.n, out),
               "four": lambda: phase_four(a.seed, text, out), "admit": lambda: phase_admit(a.seed, text, out, a.admit_delay),
               "turns": lambda: phase_turns(a.seed, text, out), "decode4": lambda: phase_decode4(a.seed, out),
-              "eval4": lambda: phase_eval4(a.seed, out),
+              "eval4": lambda: phase_eval4(a.seed, out), "decode8": lambda: phase_decode8(a.seed, out),
               "admit28": lambda: phase_admit(a.seed, text, out, a.admit_delay, 28000, "admit28")}
     unknown = [ph for ph in a.phases.split(",") if ph not in phases]
     if unknown:

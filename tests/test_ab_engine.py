@@ -92,6 +92,10 @@ EXPECTED = [
     'a config changed during an earlier step stops the next step, strata-q3 comes back',
     "AB_ENGINE_START_AFTER's units are started after strata-q3, and by the rescue after it",
     'an AB_ENGINE_START_AFTER that is not a unit name is refused, strata-q3 untouched',
+    'an arm with its own slot count (config_set) runs',
+    'a config_set with value is refused, strata-q3 untouched',
+    'a config_set with key is refused, strata-q3 untouched',
+    'a config_set with unsetdiffer is refused, strata-q3 untouched',
 ]
 
 

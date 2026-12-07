@@ -631,5 +631,37 @@ AB_ENGINE_START_AFTER="-strata-q3-health.timer" drive afterbad "$SB/arms.json" c
   pass "an AB_ENGINE_START_AFTER that is not a unit name is refused, strata-q3 untouched" || fail "start after, bad name: exit $rc"
 up
 
+# 33. an arm that gives the slot count of its own (config_set {"parallel": N}): accepted when its config holds that
+# value; refused before anything is stopped when the config holds another, when the key is not one config_set may set,
+# and when two arms that do not set it hold it with different values
+python3 - "$SB" <<'PYEOF'
+import json, sys
+sb = sys.argv[1]
+def cfg(name, base, parallel):
+    c = json.load(open(f"{sb}/tree/{base}.json")); c["parallel"] = parallel; json.dump(c, open(f"{sb}/tree/{name}.json", "w"))
+cfg("cfg-gs1p8", "cfg-gs1", 8)
+cfg("cfg-gs0p2", "cfg-gs0", 2)
+a = json.load(open(f"{sb}/arms.json"))
+def variant(name, cset, config="cfg-gs1p8.json", edit=None):
+    b = json.loads(json.dumps(a)); b["arms"]["C1"].update(config=config, config_set=cset)
+    if edit:
+        edit(b)
+    json.dump(b, open(f"{sb}/arms-cset-{name}.json", "w"))
+variant("ok", {"parallel": 8})
+variant("value", {"parallel": 6})
+variant("key", {"model_name": "other"})
+variant("unsetdiffer", {"parallel": 8}, edit=lambda b: b["arms"].__setitem__("C2", {**b["arms"]["C0"], "config": "cfg-gs0p2.json"}))
+PYEOF
+drive csetok "$SB/arms-cset-ok.json" c1-33:C1; rc=$?
+[ $rc = 0 ] && grep -q "^arm check: ok" "$R/c1-33-arm.txt" &&
+  pass "an arm with its own slot count (config_set) runs" || fail "config_set: exit $rc, $(tail -2 "$SB/csetok.out")"
+up
+for v in value key unsetdiffer; do
+  before=$(prod_pid)
+  drive "cset-$v" "$SB/arms-cset-$v.json" c1-33$v:C1; rc=$?
+  [ $rc = 2 ] && grep -q "does not check out" "$SB/cset-$v.out" && [ "$(prod_pid)" = "$before" ] &&
+    pass "a config_set with $v is refused, strata-q3 untouched" || fail "config_set $v: exit $rc, $(tail -2 "$SB/cset-$v.out")"
+done
+
 echo "$fails failed"
 exit $((fails > 0))

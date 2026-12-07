@@ -3,7 +3,8 @@
 tree under test, the arm's environment added and, when given, engine arguments appended (the arms file names them
 as the arm's args_add).  Writes <tree>/<name>.json for each arm and prints each one's difference from the deployed
 config, so a reader sees that nothing else changed.
-Usage: bench/make_engine_configs.py TREE NAME[@ENGINE DIR]:KEY=VALUE[,KEY=VALUE...][:ARGS TO ADD[:ARGS TO REMOVE]] ...
+Usage: bench/make_engine_configs.py TREE NAME[@ENGINE DIR][+parallel=N]:KEY=VALUE[,KEY=VALUE...][:ARGS TO ADD[:ARGS TO REMOVE]] ...
+  (+parallel=N, 1 to 8: the arm's slot count, which server.py passes as --batch N; bench/ab_engine.sh's config_set)
   (ENGINE DIR, engine-cuda12 when not given, is the directory of the tree whose strata the arm runs: engine-cuda12-<name>
   holds a second build, for bench/ab_engine.sh to compare two engines; NAME is letters, digits, '.', '_' and '-')
   (the arguments to remove are one run of the deployed config's arguments, removed from every arm of an experiment
@@ -30,6 +31,9 @@ def main(argv):
     base = json.loads(DEPLOYED.read_text())
     for spec in argv[1:]:
         name, _, rest = spec.partition(":")
+        name, _, slots = name.partition("+")
+        if slots and not re.fullmatch(r"parallel=[1-8]", slots):
+            sys.exit(f"{name}: '+{slots}': only +parallel=N, N from 1 to 8")
         name, _, engine = name.partition("@")
         engine = engine or "engine-cuda12"
         if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", name):
@@ -41,6 +45,8 @@ def main(argv):
         env = dict(kv.split("=", 1) for kv in kvs.split(",") if kv)
         c = json.loads(json.dumps(base))
         c["exe"], c["cwd"], c["log"] = str(tree / engine / "strata"), str(tree), str(tree / f"{name}.log")
+        if slots:
+            c["parallel"] = int(slots.split("=")[1])
         c.setdefault("env", {}).update(env)
         args, gone = list(c.get("args") or []), drop.split()
         if gone:

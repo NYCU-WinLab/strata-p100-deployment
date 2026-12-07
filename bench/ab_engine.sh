@@ -8,13 +8,15 @@
 #                             "args_add": ["--flag", "value"],      (optional: engine arguments only this arm has)
 #                             "args_set": {"--flag": "value"},      (optional: this arm's value of a flag every config
 #                                                                    holds once)
+#                             "config_set": {"parallel": 8},        (optional: this arm's value of a config key; only
+#                                                                    parallel, the slots server.py passes as --batch N)
 #                             "must": ["<regex the start-up lines must match>"], "must_not": ["<regex>"],
 #                             "engaged": ["<regex an engine line of the screen must match>"], "never": ["<regex>"]}}}
 # (engaged / never are judged by bench/ab_engine_summary.py on <tag>-engine-lines.txt: a switch that acts only on some
 # requests shows only then.)  config, env ({} for none) and must are required, the others optional; an unknown field
 # is refused, so a misspelt check is not skipped.  The arms' configs must be equal but for exe, cwd, log, their env
-# keys, args_add (a flag the config does not hold otherwise) and the values args_set gives; the arms that do not set
-# a flag hold it with one value.  A step does not run if the arms file or a config changed since this check.
+# keys, args_add (a flag the config does not hold otherwise) and the values args_set and config_set give; the arms that
+# do not set a flag or a key hold it with one value.  A step does not run if the arms file or a config changed since this check.
 # Before anything is stopped: strata-q3 must be active and loaded (one still loading is waited for; a failed or
 # stopped one is someone else's state and is refused), the GPUs must hold no process but its engine, no measurement or
 # evaluation may run (it would share the CPUs), and no command line may make strata-preflight.sh refuse the restart.
@@ -96,14 +98,19 @@ spec() { python3 - "$SPEC" "$@" <<'EOF'
 import json, os, re, sys
 s = json.load(open(sys.argv[1]))
 what = sys.argv[2:]
+# the config keys an arm may give a value of its own (config_set): server.py's slot count, which it passes as --batch N
+CONFIG_KEYS = {"parallel"}
 tree = s["tree"]
 if what == ["check"]:
   try:
     assert os.path.isfile(os.path.join(tree, "engine-cuda12", "strata")), f"no engine in {tree}"
     lists = ("must", "must_not", "engaged", "never", "args_add")
     for name, a in s["arms"].items():
-        assert set(a) <= {"config", "env", "args_set", *lists}, \
-            f"{name}: unknown fields {sorted(set(a) - {'config', 'env', 'args_set', *lists})}"
+        assert set(a) <= {"config", "env", "args_set", "config_set", *lists}, \
+            f"{name}: unknown fields {sorted(set(a) - {'config', 'env', 'args_set', 'config_set', *lists})}"
+        cset = a.get("config_set", {})
+        assert isinstance(cset, dict) and all(k in CONFIG_KEYS for k in cset), \
+            f"{name}: config_set may set only {sorted(CONFIG_KEYS)}"
         aset = a.get("args_set", {})
         assert isinstance(aset, dict) and all(k.startswith("--") and isinstance(v, str) and v and not v.startswith("--")
                                               for k, v in aset.items()), f"{name}: args_set must map flags to values"
@@ -117,6 +124,8 @@ if what == ["check"]:
     assert os.path.isfile(os.path.join(tree, "serve", "server.py")), f"no server.py in {tree}"
     rest = {}
     set_flags = {k for a in s["arms"].values() for k in a.get("args_set", {})}
+    set_keys = {k for a in s["arms"].values() for k in a.get("config_set", {})}
+    unset_keys = {}                           # config key -> the values of the arms that do not set it
     unset_vals = {}                           # flag -> the values of the arms that do not set it
     for name, a in s["arms"].items():
         c = json.load(open(os.path.join(tree, a["config"])))
@@ -141,12 +150,20 @@ if what == ["check"]:
             if want is None:
                 unset_vals.setdefault(flag, set()).add(args[at[0] + 1])
             args = args[:at[0] + 1] + ["<set>"] + args[at[0] + 2:]
-        rest[name] = json.dumps({**{k: v for k, v in c.items() if k not in ("exe", "cwd", "log", "env", "args")},
+        for key in sorted(set_keys):
+            want = a.get("config_set", {})
+            if key in want:
+                assert c.get(key) == want[key], f"{name}: the config's {key} is {c.get(key)!r}, not {want[key]!r}"
+            else:
+                unset_keys.setdefault(key, set()).add(json.dumps(c.get(key)))
+        rest[name] = json.dumps({**{k: v for k, v in c.items() if k not in ("exe", "cwd", "log", "env", "args", *set_keys)},
                                  "env": env, "args": args}, sort_keys=True)
     for flag, vals in sorted(unset_vals.items()):
         assert len(vals) == 1, f"the arms that do not set {flag} hold it with different values: {sorted(vals)}"
+    for key, vals in sorted(unset_keys.items()):
+        assert len(vals) == 1, f"the arms that do not set {key} hold it with different values: {sorted(vals)}"
     assert len(set(rest.values())) == 1, \
-        "the arms' configs differ in more than exe, cwd, log, the arms' env keys, args_add and the flags args_set names"
+        "the arms' configs differ in more than exe, cwd, log, the arms' env keys, args_add, the flags args_set names and the keys config_set names"
   except AssertionError as e:
     print(e)
     sys.exit(1)
