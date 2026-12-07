@@ -1,0 +1,213 @@
+{
+  "tree": "/home/thc1006/dev/strata-0.2.28/terminal",
+  "settle_s": 300,
+  "screen_n": 12,
+  "arms": {
+    "X3": {
+      "config": "cfg-x3.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "1",
+        "STRATA_BATCH_SELF_COMMIT": "0"
+      },
+      "args_add": [
+        "--batch-mtp"
+      ],
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined groups? of [0-9]+ slots? draft up to 1 MTP proposal",
+        "engine started: .* --spec 4 ",
+        "engine started: .* --spec-min-p 0\\.5 "
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "X34": {
+      "config": "cfg-x34.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "1",
+        "STRATA_BATCH_SELF_COMMIT": "0",
+        "STRATA_PW_WITH_BATCH": "1"
+      },
+      "args_add": [
+        "--batch-mtp",
+        "--pipeline-windows",
+        "2"
+      ],
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined groups? of [0-9]+ slots? draft up to 1 MTP proposal",
+        "engine started: .* --spec 4 ",
+        "engine started: .* --spec-min-p 0\\.5 ",
+        "--pipeline-windows 2 stays on for the solo path"
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off",
+        "--pipeline-windows 2 is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "P2": {
+      "config": "cfg-p2.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "2",
+        "STRATA_BATCH_SELF_COMMIT": "0"
+      },
+      "args_add": [
+        "--batch-mtp"
+      ],
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined groups? of [0-9]+ slots? draft up to 2 MTP proposal",
+        "engine started: .* --spec 4 ",
+        "engine started: .* --spec-min-p 0\\.5 "
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "S3": {
+      "config": "cfg-s3.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "1",
+        "STRATA_BATCH_SELF_COMMIT": "0"
+      },
+      "args_add": [
+        "--batch-mtp"
+      ],
+      "args_set": {
+        "--spec": "3"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined groups? of [0-9]+ slots? draft up to 1 MTP proposal",
+        "engine started: .* --spec 3 ",
+        "engine started: .* --spec-min-p 0\\.5 "
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "S6": {
+      "config": "cfg-s6.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "1",
+        "STRATA_BATCH_SELF_COMMIT": "0"
+      },
+      "args_add": [
+        "--batch-mtp"
+      ],
+      "args_set": {
+        "--spec": "6"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined groups? of [0-9]+ slots? draft up to 1 MTP proposal",
+        "engine started: .* --spec 6 ",
+        "engine started: .* --spec-min-p 0\\.5 "
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "M3": {
+      "config": "cfg-m3.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "1",
+        "STRATA_BATCH_SELF_COMMIT": "0"
+      },
+      "args_add": [
+        "--batch-mtp"
+      ],
+      "args_set": {
+        "--spec-min-p": "0.3"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined groups? of [0-9]+ slots? draft up to 1 MTP proposal",
+        "engine started: .* --spec 4 ",
+        "engine started: .* --spec-min-p 0\\.3 "
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    },
+    "M7": {
+      "config": "cfg-m7.json",
+      "env": {
+        "STRATA_PIPED_CONCURRENT": "1",
+        "STRATA_ADAPT_NOWAIT": "0",
+        "STRATA_IO_PREFETCH": "0",
+        "STRATA_PIPED_MTP": "1",
+        "STRATA_BATCH_SELF_COMMIT": "0"
+      },
+      "args_add": [
+        "--batch-mtp"
+      ],
+      "args_set": {
+        "--spec-min-p": "0.7"
+      },
+      "must": [
+        "session is up \\(engine 0\\.1\\.75\\.0\\)",
+        "strata generate: --batch: 4 slot sessions on CUDA0",
+        "STRATA_PIPED_MTP: [0-9]+ pipelined groups? of [0-9]+ slots? draft up to 1 MTP proposal",
+        "engine started: .* --spec 4 ",
+        "engine started: .* --spec-min-p 0\\.7 "
+      ],
+      "must_not": [
+        "STRATA_PIPED_CONCURRENT is off beside",
+        "STRATA_PIPED_MTP is off"
+      ],
+      "engaged": [
+        "^strata batch: read [0-9]+ tokens on a thread of its own"
+      ]
+    }
+  }
+}

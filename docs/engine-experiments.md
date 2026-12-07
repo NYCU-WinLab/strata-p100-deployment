@@ -609,6 +609,17 @@ N2's own spread was 0.3% on four users' total, 0.5% on one user's decode, 3.6% o
 `predicted_per_second` for those sampled thinking requests, so the records have no engine decode rate; the wall rate
 is there.
 
+One user's decode rate is the median of three requests, and here it moved with the answers more than with the
+engine. N2's two runs gave the same three answers (319, 512 and 253 tokens, at 43.9-44.1, 52.4-53.0 and 40.4 tok/s);
+X1, X3 and X4 gave none of them (`results/engine-screen.jsonl`, phase decode). X3 wrote the first two at N2's rates
+(318 tokens at 44.2, 512 at 52.8) and the third to 512 tokens at 54.2 tok/s where N2 stopped at 253, so its median moved
+from the first request to the second: its +20.0% is that answer, not a faster engine, as upstream's measurements of
+`STRATA_PIPED_MTP` lead one to expect for one stream (`docs/BATCHING.md` at v0.2.28). X4 is faster on the two requests
+that compare best: 48.6 against 44.0 tok/s (+10.5%, 286 against 319 tokens) and 59.5 against 52.7 tok/s (+12.9%, 512
+tokens each); its +35.2% includes the third answer too. The phases with several users send 4 to 16 requests a run, and
+N2's own two runs answered many of them differently (all 8 of decode4, all 16 of decode8, 3 of 8 in four), so their
+rates average over the answers.
+
 The plan's criteria say "as in the IQ3_S screen of 2026-10-20" and then state the 5-point rule without that screen's
 floor of 0.25 s on the decoders' gap. Where a plan can be read two ways, the strictest reading for the candidate is
 taken, as on 2026-10-29. Verdicts:
@@ -619,7 +630,7 @@ taken, as on 2026-10-29. Verdicts:
 - **X3** goes on: four users' total +19.5%, decode4 +10.1% (summed) and +6.3% (wall), eval4's wall rate +18.6%. The
   16K gap is +32.0% against a spread of 29.4%. Both of its admit28 rounds were not as designed: the decoders finished
   their essays before the 28K joiner's first token. Its 28K metrics are measured in the next call.
-- **X4** does not go on. One user decodes at 59.50 tok/s (+35.2%), but the decoders' longest gap while a 28K prompt
+- **X4** does not go on. One user decodes at 59.50 tok/s (+35.2%; +10.5% and +12.9% request by request, above), but the decoders' longest gap while a 28K prompt
   joins grows from 0.475 to 0.685 s (+44.2%, 31.6 points beyond the spread). With the IQ3_S screen's floor it would
   go on, since the gap grows by 0.21 s.
 - **X5** is the maintainer's: eight users get +49.4% tokens per wall second (155.32 against 103.97), one user -7.5%,
@@ -663,3 +674,46 @@ Criteria, as in the confirmations of 2026-10-29 (`python3 -B bench/ab_engine_sum
 - A run that is not usable is measured again under a new tag; it is not judged.
 - An adopted arm goes to a quality check before any decision on the upgrade. The MTP depth (`--spec`,
   `--spec-min-p`) is swept after this call, on the arm that is adopted (N2 if none), with a plan written before it.
+
+Note written 2026-12-08 at 07:52, while round 3 runs and before any of its records was looked at. The criteria above
+stand and give the verdicts. One user's decode rate comes from the same three deterministic requests as in the second
+screen, so an arm that answers them otherwise than N2 can move it by 20% or more without being faster (above). A
+verdict that turns on that metric, for or against an arm, is reported as such, and the one-user rate is measured again
+in round 4 with twelve requests before the maintainer decides.
+
+### Round 4 on 0.2.28: draft depth and one user, plan and criteria
+
+Written 2026-12-08 at 07:52, before round 3's results were seen and before any of these runs. The criteria are not
+changed after results are seen.
+
+Every arm has X3's switches (`--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0`), the arm with gains for
+several users in the second screen. One request runs on the solo path, where X3 decoded the requests it answered as N2
+did at N2's rates (above). The arms run in one call of `bench/ab_engine_quiet.sh` with `bench/arms-0228d.json`, which a
+script starts once round 3's call has ended with exit 0 (no one is at the machine): screen version 2026-12-08a,
+`screen_n` 12 (twelve decode requests), `ENGINE_SCREEN_PHASES=decode,four,decode4,eval4,admit,admit28` (draft depth
+does not change how a prompt is read alone, and the eight-user phase queues on four slots).
+
+| Arm | Change against X3 | Targets |
+|---|---|---|
+| X3 | none: `--spec 4`, `--spec-min-p 0.5`, `STRATA_PIPED_MTP=1` | the baseline, first and last |
+| P2 | `STRATA_PIPED_MTP=2`: up to two proposals per batch slot and window | decode4's two rates, four users' total |
+| S3 | `--spec 3`: solo windows of up to 3 tokens | one user's decode |
+| S6 | `--spec 6` | one user's decode |
+| M3 | `--spec-min-p 0.3`: drafts go on at lower confidence | one user's decode |
+| M7 | `--spec-min-p 0.7` | one user's decode |
+| X34 | X3 with `--pipeline-windows 2` and `STRATA_PW_WITH_BATCH=1` (round 3's X34) | one user's decode |
+
+`STRATA_PIPED_MTP=3` is left out: on both of upstream's boxes it lost to `=1` at four streams (`docs/BATCHING.md`). The
+order is X3, P2, S3, S6, X34, M3, M7, X3 with the tags v28d-x3-1, v28d-p2-1, v28d-s3-1, v28d-s6-1, v28d-x34-1,
+v28d-m3-1, v28d-m7-1 and v28d-x3-2. Each arm's check must show its setting in the engine's start-up lines.
+
+Criteria (`python3 -B bench/ab_engine_summary.py --arms bench/arms-0228d.json --baseline X3 v28d-...`):
+- **A candidate goes on** to a confirmation when on a target metric its change against X3 is larger than X3's spread
+  and at least 5% in its favour, and no other metric moves against it by more than 5 points beyond that metric's spread
+  (the decoders' gap without a floor, as in the second screen).
+- **One user's decode** must also be faster request by request: in at least 9 of the 12 decode requests, the arm's
+  engine rate beats the mean of X3's two runs on the same request (computed from `results/engine-screen.jsonl`). Below
+  9 of 12 it does not go on on that metric.
+- Answers are reported, not judged.
+- A run that is not usable is measured again under a new tag; it is not judged. A confirmation, and the quality check
+  of an adopted arm, get a plan of their own, written before their runs.
