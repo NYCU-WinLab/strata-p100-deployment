@@ -18,6 +18,9 @@
 # Before anything is stopped: strata-q3 must be active and loaded (one still loading is waited for; a failed or
 # stopped one is someone else's state and is refused), the GPUs must hold no process but its engine, no measurement or
 # evaluation may run (it would share the CPUs), and no command line may make strata-preflight.sh refuse the restart.
+# AB_ENGINE_START_AFTER: units (timers, sockets, services) that were stopped for the call, such as the watchdog's timer
+# and the gateway's socket (bench/ab_engine_quiet.sh): they are started once strata-q3 is active again, at the end and
+# by the rescue below, never while a test engine holds the port.
 # A systemd timer (strata-ab-rescue) is armed before strata-q3 is stopped and re-armed per phase: if this script dies
 # without restoring the service, the timer stops the test unit and starts strata-q3.
 # Per step: the running service is first given up to 15 minutes to finish what it is serving (/metrics idle; else the
@@ -55,9 +58,13 @@ IDLE_WAIT_S=${AB_ENGINE_IDLE_WAIT_S:-900}           # how long the running servi
 SCREEN_ARGS=(); [ -n "${AB_ENGINE_CORPUS:-}" ] && SCREEN_ARGS+=(--corpus "$AB_ENGINE_CORPUS")
 [ -n "${AB_ENGINE_ADMIT_DELAY:-}" ] && SCREEN_ARGS+=(--admit-delay "$AB_ENGINE_ADMIT_DELAY")
 UNIT=strata-ab-engine
+START_AFTER=${AB_ENGINE_START_AFTER:-}
 PORT=${AB_ENGINE_PORT:-8080}                         # the service's port (other clients keep it); tests use another
 URL=http://127.0.0.1:$PORT
 say() { echo "[$(date +%T)] ab_engine: $*"; }
+for u in $START_AFTER; do
+  [[ "$u" =~ ^[A-Za-z0-9@._-]+\.(timer|socket|service)$ ]] || { say "refusing: AB_ENGINE_START_AFTER: '$u' is not a unit name"; exit 2; }
+done
 
 # every name of this host and the first label of each, longest first, in any case (as bench/ab_model_run.sh)
 names=$({ hostname; hostname -f; hostname -A; } 2>/dev/null | tr ' ' '\n' | grep -v '^$' | sort -u)
@@ -283,7 +290,8 @@ beside_cpu() {     # CPU seconds the remote evaluation's processes have used so 
 rescue() {
   sudo -n systemctl stop strata-ab-rescue.timer 2>/dev/null
   sudo -n systemd-run --unit=strata-ab-rescue --collect --on-active="${AB_ENGINE_RESCUE_S:-$1}" \
-    --timer-property=AccuracySec=5s /bin/sh -c "systemctl stop $UNIT; systemctl start strata-q3.service" > /dev/null ||
+    --timer-property=AccuracySec=5s /bin/sh -c \
+    "systemctl stop $UNIT; systemctl start strata-q3.service${START_AFTER:+ && systemctl start $START_AFTER}" > /dev/null ||
     { say "cannot arm the rescue timer"; return 1; }
 }
 wait_loaded() {   # $1 unit: until /health says loaded (at most 30 min), or the unit stops
@@ -318,6 +326,10 @@ finish() {
   fi
   if systemctl is-active -q strata-q3.service; then
     sudo -n systemctl stop strata-ab-rescue.timer 2>/dev/null
+    if [ -n "$START_AFTER" ]; then
+      # shellcheck disable=SC2086 # unit names, checked at the start: no spaces, no globs
+      sudo -n systemctl start $START_AFTER || say "ERROR: could not start $START_AFTER again: start them by hand"
+    fi
   else
     say "ERROR: strata-q3 is not running; the rescue timer stays armed and tries again"
   fi

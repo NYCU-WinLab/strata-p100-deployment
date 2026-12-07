@@ -90,6 +90,8 @@ EXPECTED = [
     'an args_set with elsewhere is refused, strata-q3 untouched',
     'an args_set with addrepeat is refused, strata-q3 untouched',
     'a config changed during an earlier step stops the next step, strata-q3 comes back',
+    "AB_ENGINE_START_AFTER's units are started after strata-q3, and by the rescue after it",
+    'an AB_ENGINE_START_AFTER that is not a unit name is refused, strata-q3 untouched',
 ]
 
 
