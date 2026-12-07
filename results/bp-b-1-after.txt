@@ -1,0 +1,9 @@
+tag bp-b-1  ended at 2026-12-07 22:32:22  engine_screen exit 0
+same engine as before: yes
+idle before the count: yes
+requests counted by /metrics: 53  sent: 53
+load average: 4.82 5.35 4.04
+beside CPU-s after the screen: 0
+engine log error lines: 0
+--- the test unit's journal lines
+--- kernel lines

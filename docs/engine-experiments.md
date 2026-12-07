@@ -477,3 +477,18 @@ What changed from the first version:
   `58912b24…`, not the first version's.
 - The criteria now name each arm's engine and the summary command, say what "5% beyond the spread" means and why the
   turns phase is left out, and the `vmad` check has a script and a result file.
+
+### The backport's runs, 21:40-00:05
+
+The call of 21:40 ran bp-o-1, bp-b-1 and bp-b-2. During bp-o-2's load, at 23:05, the session that had started the call
+ended and took the driver with it, before it started strata-q3 again; the service was down until a start by hand at
+23:32. bp-o-2 had written no record, and ran in a second call at 23:40 (`results/AB-backports-0.1.45.md`). All four
+runs are usable, and each ran its arm's engine: `00869ac7…` for O, `89482452…` for B
+(`results/vmad-alias-20261207.txt`). B is adopted:
+
+- B's engine has no aliased `vmad` link (`results/vmad-alias-20261207.txt`).
+- No metric is worse with B by more than 5 points plus O's spread. The largest losses are one user's decode rate,
+  -0.9% (O's spread 0.4%), and the four requests' makespan while a 16K prompt joins, +2.2% (O's spread 1.1%). Four
+  users get 3.8% more tokens per second, within no criterion.
+- The prefill and decode phases' requests get O's answers in both B runs. B answers 3 of the 20 requests that both O
+  runs answer alike otherwise than O, all in the four phase; O's two runs differ from each other on 32 of 52.

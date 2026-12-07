@@ -1,0 +1,63 @@
+# The driver's output of the backport A/B (docs/engine-experiments.md): the call of 21:40, cut at 23:05 when the session
+# that ran it ended, and the call of 23:40 for bp-o-2. Written by the wrapper that stops the watchdog's timer and the gateway's socket.
+## call 1
+[21:40:23] stopping the watchdog timer and the gateway
+[21:40:25] ab_engine: === bp-o-1 (O: /home/thc1006/dev/strata-0.1.45-bp/cfg-bp-o.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[21:48:41] ab_engine: strata-ab-engine loaded after 476 s
+[21:48:41] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[21:53:53] ab_engine: measuring bp-o-1
+[22:06:02] ab_engine: done bp-o-1: screen exit 0, same engine yes
+[22:06:02] ab_engine: === bp-b-1 (B: /home/thc1006/dev/strata-0.1.45-bp/cfg-bp-b.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[22:15:06] ab_engine: strata-ab-engine loaded after 524 s
+[22:15:06] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[22:20:17] ab_engine: measuring bp-b-1
+[22:32:25] ab_engine: done bp-b-1: screen exit 0, same engine yes
+[22:32:25] ab_engine: === bp-b-2 (B: /home/thc1006/dev/strata-0.1.45-bp/cfg-bp-b.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[22:41:39] ab_engine: strata-ab-engine loaded after 534 s
+[22:41:39] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[22:46:51] ab_engine: measuring bp-b-2
+[22:58:54] ab_engine: done bp-b-2: screen exit 0, same engine yes
+[22:58:54] ab_engine: === bp-o-2 (O: /home/thc1006/dev/strata-0.1.45-bp/cfg-bp-o.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+Terminated
+[23:05:20] restoring the watchdog timer and the gateway socket
+[23:05:20] ab_engine: interrupted
+[23:05:20] ab_engine: finishing (exit 130): stopping the test unit, starting strata-q3
+[23:05:20] ab_engine: the test unit does not answer (still loading, or stuck): stopping it
+[23:05:20] strata-q3 inactive, timer active, gateway socket active
+## call 2
+[23:40:11] stopping the watchdog timer and the gateway
+[23:40:14] ab_engine: === bp-o-2 (O: /home/thc1006/dev/strata-0.1.45-bp/cfg-bp-o.json)
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+Running as unit: strata-ab-engine.service
+[23:48:20] ab_engine: strata-ab-engine loaded after 468 s
+[23:48:20] ab_engine: settling 300 s
+Running timer as unit: strata-ab-rescue.timer
+Will run service as unit: strata-ab-rescue.service
+[23:53:32] ab_engine: measuring bp-o-2
+[00:05:37] ab_engine: done bp-o-2: screen exit 0, same engine yes
+[00:05:37] ab_engine: all steps done
+[00:05:37] ab_engine: finishing (exit 0): stopping the test unit, starting strata-q3
+[00:14:45] ab_engine: strata-q3.service loaded after 2 s
+[00:14:45] ab_engine: strata-q3: active
+[00:14:45] ab_engine.sh exit 0
+[00:14:45] restoring the watchdog timer and the gateway socket
+[00:14:45] strata-q3 active, timer active, gateway socket active

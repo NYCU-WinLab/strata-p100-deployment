@@ -1,0 +1,18 @@
+# bench/vmad_alias_check.py on the two engines of the backport A/B (docs/engine-experiments.md), and the copy of the
+# deployed engine that arm O runs. 2026-12-07 21:22:35, on <host>.
+$ sha256sum ~/dev/strata/engine-cuda12/{strata,libstrata_kq.so,BUILD.json} ~/dev/strata-0.1.45-bp/engine-cuda12-o/{strata,libstrata_kq.so,BUILD.json} ~/dev/strata-0.1.45-bp/engine-cuda12/{strata,BUILD.json}
+00869ac7b733d8214216d25004dbb1dd2fa878a4848d8af555a42c84f679e304  ~/dev/strata/engine-cuda12/strata
+937244cf786147b6a6c3d107b0400e068a8b71fbae8138a356738cf268dfb13e  ~/dev/strata/engine-cuda12/libstrata_kq.so
+f58245bcb89c3d86a2e38b7eb407716da37948017392af3667001f11e2c532f9  ~/dev/strata/engine-cuda12/BUILD.json
+00869ac7b733d8214216d25004dbb1dd2fa878a4848d8af555a42c84f679e304  ~/dev/strata-0.1.45-bp/engine-cuda12-o/strata
+937244cf786147b6a6c3d107b0400e068a8b71fbae8138a356738cf268dfb13e  ~/dev/strata-0.1.45-bp/engine-cuda12-o/libstrata_kq.so
+f58245bcb89c3d86a2e38b7eb407716da37948017392af3667001f11e2c532f9  ~/dev/strata-0.1.45-bp/engine-cuda12-o/BUILD.json
+89482452cafd34604d2b825d29efe39983c507b5c9968ef422cf2818ea06d22b  ~/dev/strata-0.1.45-bp/engine-cuda12/strata
+5955efcbea10b095f6b446815a9a4fa08d476947f35c58f90359e28caabb751b  ~/dev/strata-0.1.45-bp/engine-cuda12/BUILD.json
+$ git -C ~/dev/strata-0.1.45-bp rev-parse HEAD; BUILD.json src
+58912b24b64837a9c67d48b565b00166ff1e0c1b
+ "src": "git-58912b24b",
+$ python3 bench/vmad_alias_check.py ~/dev/strata-0.1.45-bp/engine-cuda12-o/strata ~/dev/strata-0.1.45-bp/engine-cuda12/strata
+~/dev/strata-0.1.45-bp/engine-cuda12-o/strata: vmad 268664, links 201498, aliased 0, unparsed 0, unfollowed 0: ok
+~/dev/strata-0.1.45-bp/engine-cuda12/strata: vmad 268664, links 201498, aliased 0, unparsed 0, unfollowed 0: ok
+exit status 0
