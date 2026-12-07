@@ -633,3 +633,33 @@ spreads (0.3% and 0.1%). The decoders get more of the time: their longest gap fa
 and 74% more chunks while the joiner is read (16K: 657.5 against 382.8 per round; 28K: 884.0 against 506.8, from the
 records' `decoder_chunks_during`), and the four requests end 4.8% and 4.9% sooner. Prompt reads are 0.5-2.6% faster
 and one user's decode is the same (-0.2%). Whether that trade suits this service is the maintainer's decision.
+
+### Round 3 on 0.2.28: plan and criteria
+
+Written 2026-12-08 at 07:23, after the second screen's results and before any of these runs. The criteria are not
+changed after results are seen.
+
+The screen goes to version 2026-12-08a: the admission phases send their joiner 8 s after the decoders, not 20 s, so
+that decoders as fast as X3's are still decoding when a 28K joiner gets its first token. Every run of this call uses
+the new version, so none is compared with an earlier call.
+
+One call of `bench/ab_engine_quiet.sh` with `bench/arms-0228c.json`, in `~/dev/strata-0.2.28/terminal`, with
+`ENGINE_SCREEN_PHASES=prefill,decode,four,decode4,decode8,eval4,admit,admit28,turns`, in the order N2, X3, X34, X1,
+X1, X34, X3, N2 with the tags v28c-n2-1, v28c-x3-1, v28c-x34-1, v28c-x1-1, v28c-x1-2, v28c-x34-2, v28c-x3-2 and
+v28c-n2-2. N2, X1 and X3 are the second screen's arms. X34 is X3 with X4's `--pipeline-windows 2` and
+`STRATA_PW_WITH_BATCH=1` (`cfg-x34.json`); it is added after X4's numbers were seen, and is judged by the rule below
+with the gap counted as in the second screen, without a floor.
+
+Criteria, as in the confirmations of 2026-10-29 (`python3 -B bench/ab_engine_summary.py --arms bench/arms-0228c.json
+--baseline N2 v28c-...`):
+- **X1 and X3** are adopted for an upgrade to 0.2.28 when every run is usable and, on each metric they went on with
+  (X1: four users' total; X3: four users' total, decode4's two rates, eval4's wall rate), each of their runs beats
+  each N2 run and their mean beats N2's mean by at least 10% (neither is exact); and no other metric is worse than
+  N2's mean by more than 5%, the decoders' longest gap only when it is also worse by more than 0.25 s.
+- **X34** is adopted under the same rule, on X3's metrics and one user's engine decode rate, with the decoders'
+  longest gap counted like every other metric (worse by more than 5% stops it).
+- An admission metric counts only from rounds that ran as designed; an arm with no such round in a phase is not
+  adopted.
+- A run that is not usable is measured again under a new tag; it is not judged.
+- An adopted arm goes to a quality check before any decision on the upgrade. The MTP depth (`--spec`,
+  `--spec-min-p`) is swept after this call, on the arm that is adopted (N2 if none), with a plan written before it.
