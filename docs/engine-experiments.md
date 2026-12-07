@@ -533,3 +533,10 @@ the config tool and the rebuild runbook). A 0.2.28 arm goes on when:
 - and no metric is worse than B's by more than 5 points plus the spread of B's two runs.
 Answers are reported, not judged: 0.2.28's kernels differ, so the same tokens are not expected. If an arm goes on, a
 quality check and a plan for the upgrade come before any decision.
+
+Amended at 02:53 the same day, while v28-n-1 was being measured. At 02:47 its first records had been looked at: its
+prompt read rates were about 2% above B's at 1.2K and 4K, the same at 16K, and one user's decode was B's. The rule
+below follows the precedent, not those numbers. From 02:50 to 02:52, two unit test runs (`tests/test_engine_screen.py` and
+`tests/test_ab_engine_summary.py`, about 40 s of CPU at nice 19) ran on the machine during v28-n-1's screen. As with
+the first IQ3_S screen of 2026-10-20, that run is not used: N's two runs are v28-n-2 and v28-n-3, the latter in a
+second call after this one. The criteria do not change.
