@@ -6,7 +6,7 @@
   - Steps 3 and 4 (the config for the new tree, `ab_versions.sh` and `ab_summary.py`): used on 2026-10-16 to evaluate 0.1.44.1 (the files were in `deploy/` at the time).
   - `bench/build-engine.sh`: run on 2026-10-18 against the 0.1.45 tree, which was already built; no files needed recompiling.
   - The 0.1.45 A/B on 2026-10-17 compared the hint on and off, the patch, `--ple-io mmap`, and the per-layer embedding (PLE) file on ext4. It had no 0.1.43.1 arm.
-  - Step 6: done on 2026-10-19 to switch from 0.1.43.1 to 0.1.45 (`results/deploy-0.1.45-20261019.txt`); the old tree, a zip then, was moved with `mv`. The `git worktree move` of the old tree has not run on this machine yet.
+  - Step 6: done on 2026-10-19 to switch from 0.1.43.1 to 0.1.45 (`results/deploy-0.1.45-20261019.txt`); the old tree, a zip then, was moved with `mv`. Done again on 2026-12-08 to switch to 0.1.45 with the patches, with `git worktree move` for both trees and `~/dev/strata-0.1.45-orig` as the old tree's name (`results/deploy-backports-20261208.txt`).
 
 ## Steps
 

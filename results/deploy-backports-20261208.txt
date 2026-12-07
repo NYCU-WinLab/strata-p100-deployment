@@ -1,0 +1,168 @@
+# The switch to Strata 0.1.45 with patches/strata-0.1.45/ (decision 0009), by docs/runbooks/upgrade-strata.md step 6, on
+# <host>. Each command as run, then its output.
+$ sudo -n systemctl stop strata-q3-health.timer # 01:59:40
+(exit 0)
+$ git -C ~/dev/p100-q3-deployment pull --ff-only origin main # 01:59:40
+From https://github.com/thc1006/strata-p100-deployment
+ * branch            main       -> FETCH_HEAD
+Updating f49dcbc..0f64f86
+Fast-forward
+ .gitattributes                                     |    3 +
+ CHANGELOG.md                                       |   15 +
+ README.md                                          |    7 +-
+ bench/ab_engine.sh                                 |  100 +-
+ bench/ab_engine_quiet.sh                           |   77 +
+ bench/arms-bp.json                                 |   49 +
+ bench/arms-rebuild.json                            |    4 +-
+ bench/build-engine.sh                              |   47 +-
+ bench/make_engine_configs.py                       |   20 +-
+ bench/park_reuse_scan.py                           |   57 +
+ bench/vmad_alias_check.py                          |   89 +
+ config/deployed-artifacts.sha256                   |   10 +-
+ .../0001-keep-ops-repo-separate-from-strata.md     |    1 +
+ docs/decisions/0002-repository-layout.md           |    1 +
+ ...005-strata-0.1.45-group-sort-concurrent-read.md |    1 +
+ .../0009-three-upstream-fixes-on-0.1.45.md         |   77 +
+ docs/deployment-record.md                          |    4 +-
+ docs/engine-experiments.md                         |   88 +
+ docs/reference/system-changes.md                   |    2 +-
+ docs/runbooks/rebuild.md                           |   42 +-
+ docs/runbooks/upgrade-strata.md                    |   14 +-
+ patches/README.md                                  |   21 +
+ ...n-cache-never-park-one-conversation-with-.patch |  230 ++
+ ...MAD-dp4a-fallback-s-accumulator-is-early-.patch |   92 +
+ ...eaming-client-that-stops-reading-no-longe.patch |   48 +
+ results/AB-backports-0.1.45.md                     |   41 +
+ results/README.md                                  |    2 +
+ results/ab_engine-backports-20261207.log           |   63 +
+ results/bp-b-1-after.txt                           |    9 +
+ results/bp-b-1-arm.txt                             |  153 +
+ results/bp-b-1-engine-lines.txt                    |  245 ++
+ results/bp-b-1-gpu.txt                             | 3004 ++++++++++++++++++++
+ results/bp-b-1-screen.txt                          |   24 +
+ results/bp-b-1-texts.jsonl                         |   52 +
+ results/bp-b-2-after.txt                           |    9 +
+ results/bp-b-2-arm.txt                             |  153 +
+ results/bp-b-2-engine-lines.txt                    |  243 ++
+ results/bp-b-2-gpu.txt                             | 2986 +++++++++++++++++++
+ results/bp-b-2-screen.txt                          |   24 +
+ results/bp-b-2-texts.jsonl                         |   52 +
+ results/bp-o-1-after.txt                           |    9 +
+ results/bp-o-1-arm.txt                             |  153 +
+ results/bp-o-1-engine-lines.txt                    |  246 ++
+ results/bp-o-1-gpu.txt                             | 2990 +++++++++++++++++++
+ results/bp-o-1-screen.txt                          |   24 +
+ results/bp-o-1-texts.jsonl                         |   52 +
+ results/bp-o-2-after.txt                           |    9 +
+ results/bp-o-2-arm.txt                             |  153 +
+ results/bp-o-2-engine-lines.txt                    |  247 ++
+ results/bp-o-2-gpu.txt                             | 2996 +++++++++++++++++++
+ results/bp-o-2-screen.txt                          |   24 +
+ results/bp-o-2-texts.jsonl                         |   52 +
+ results/conversation-cache-test-20261208.txt       |   10 +
+ results/deployed-engine-20261208.txt               |   10 +
+ results/engine-screen.jsonl                        |   92 +
+ results/park-reuse-scan-20261208.txt               |   27 +
+ results/park-reuse-scan-bp-20261208.txt            |   17 +
+ results/strata-q3-journal-20261207.txt             |   12 +
+ results/vmad-alias-20261207.txt                    |   18 +
+ tests/ab_engine_stubs.sh                           |   79 +-
+ tests/fake_strata.py                               |   13 +
+ tests/test_ab_engine.py                            |    7 +
+ tests/test_configure_strata_q3.py                  |   11 +
+ tests/test_park_reuse_scan.py                      |   33 +
+ tests/test_vmad_alias_check.py                     |   58 +
+ tools/configure_strata_q3.py                       |    8 +-
+ 66 files changed, 15422 insertions(+), 87 deletions(-)
+ create mode 100755 bench/ab_engine_quiet.sh
+ create mode 100644 bench/arms-bp.json
+ create mode 100644 bench/park_reuse_scan.py
+ create mode 100644 bench/vmad_alias_check.py
+ create mode 100644 docs/decisions/0009-three-upstream-fixes-on-0.1.45.md
+ create mode 100644 patches/README.md
+ create mode 100644 patches/strata-0.1.45/0001-conversation-cache-never-park-one-conversation-with-.patch
+ create mode 100644 patches/strata-0.1.45/0002-sm_60-the-VMAD-dp4a-fallback-s-accumulator-is-early-.patch
+ create mode 100644 patches/strata-0.1.45/0003-serve-a-streaming-client-that-stops-reading-no-longe.patch
+ create mode 100644 results/AB-backports-0.1.45.md
+ create mode 100644 results/ab_engine-backports-20261207.log
+ create mode 100644 results/bp-b-1-after.txt
+ create mode 100644 results/bp-b-1-arm.txt
+ create mode 100644 results/bp-b-1-engine-lines.txt
+ create mode 100644 results/bp-b-1-gpu.txt
+ create mode 100644 results/bp-b-1-screen.txt
+ create mode 100644 results/bp-b-1-texts.jsonl
+ create mode 100644 results/bp-b-2-after.txt
+ create mode 100644 results/bp-b-2-arm.txt
+ create mode 100644 results/bp-b-2-engine-lines.txt
+ create mode 100644 results/bp-b-2-gpu.txt
+ create mode 100644 results/bp-b-2-screen.txt
+ create mode 100644 results/bp-b-2-texts.jsonl
+ create mode 100644 results/bp-o-1-after.txt
+ create mode 100644 results/bp-o-1-arm.txt
+ create mode 100644 results/bp-o-1-engine-lines.txt
+ create mode 100644 results/bp-o-1-gpu.txt
+ create mode 100644 results/bp-o-1-screen.txt
+ create mode 100644 results/bp-o-1-texts.jsonl
+ create mode 100644 results/bp-o-2-after.txt
+ create mode 100644 results/bp-o-2-arm.txt
+ create mode 100644 results/bp-o-2-engine-lines.txt
+ create mode 100644 results/bp-o-2-gpu.txt
+ create mode 100644 results/bp-o-2-screen.txt
+ create mode 100644 results/bp-o-2-texts.jsonl
+ create mode 100644 results/conversation-cache-test-20261208.txt
+ create mode 100644 results/deployed-engine-20261208.txt
+ create mode 100644 results/park-reuse-scan-20261208.txt
+ create mode 100644 results/park-reuse-scan-bp-20261208.txt
+ create mode 100644 results/strata-q3-journal-20261207.txt
+ create mode 100644 results/vmad-alias-20261207.txt
+ create mode 100644 tests/test_park_reuse_scan.py
+ create mode 100644 tests/test_vmad_alias_check.py
+(exit 0)
+$ git -C ~/dev/p100-q3-deployment log --oneline -1 # 01:59:40
+0f64f86 End rebuild step 15's wait on the wrapper's own refusals
+(exit 0)
+$ scripts/test.sh --jobs 6 # 01:59:46 (the service idle, at night; the maintainer asked for --jobs)
+systemd-analyze verify: no findings for systemd/*
+
+all checks passed
+(exit 0)
+# /metrics before the stop: idle 0 0
+$ sudo -n systemctl stop strata-q3 # 02:06:05
+(exit 0)
+$ git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.1.45-orig # 02:06:17
+(exit 0)
+$ git -C ~/dev/strata-git worktree move ~/dev/strata-0.1.45-bp-prod ~/dev/strata # 02:06:17
+(exit 0)
+$ cp -a ~/dev/strata-0.1.45-orig/.venv ~/dev/strata/.venv # 02:06:18
+(exit 0)
+$ cp -p ~/dev/strata-0.1.45-orig/strata-iq3_xxs.json ~/dev/strata/ # 02:06:22
+(exit 0)
+$ git -C ~/dev/strata rev-parse HEAD # 02:06:22
+58912b24b64837a9c67d48b565b00166ff1e0c1b
+(exit 0)
+$ python3 tools/configure_strata_q3.py ~/dev/strata/strata-iq3_xxs.json $(sed -e 's/#.*//' config/profile.conf) --dry-run # 02:06:27
+{"changes": [], "warnings": [], "source_commit": "58912b24b64837a9c67d48b565b00166ff1e0c1b"}
+# the dry run changes nothing, so the tool is not run without --dry-run
+$ scripts/check-drift.sh # 02:06:34
+note   strata-q3.service is inactive: what runs is not compared (scripts/check-deployment.sh reports the state)
+
+no drift
+(exit 0)
+$ sudo systemctl start strata-q3 # 02:07:03
+(exit 0) 02:15:59
+$ sudo -n systemctl start strata-q3-health.timer # 02:16:10
+(exit 0)
+$ scripts/check-deployment.sh # 02:16:10
+十二 08 02:15:59 <host> strata-wait-ready.sh[2396325]: strata-wait-ready: loaded after 535 s
+十二 08 02:15:59 <host> systemd[1]: Started Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+
+no problems found
+(exit 0)
+$ scripts/check-drift.sh # 02:16:13
+no drift
+(exit 0)
+[strata] 2026-12-08 02:07:04 engine started: ~/dev/strata/engine-cuda12/strata --serve --pack ~/dev/Strata-data/packs/iq
+strata generate: session is up (engine 0.1.45)
+$ sha256sum /proc/<engine pid>/exe; a request with the local key # 02:17
+89482452cafd3460
+answer: 2+3 等於 5。 (1.9 s; /v1/models without a key: 401)
