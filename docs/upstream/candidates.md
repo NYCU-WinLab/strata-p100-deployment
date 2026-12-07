@@ -27,8 +27,9 @@ posted. Before posting, the maintainer agrees to the text, as with the earlier p
    2026-10-06 is 0.1.39). Against 0.1.45 with three fixes, same model and config (`results/SCREEN-0228b-vs-b.md`):
    prompt reads +0.5 to +2.6%, one user's decode the same (44.00 against 44.10 tok/s), four users' total +14.2%. Of
    0.2.28's switches (`results/SCREEN-0228b.md`, one run each against two baseline runs): `--batch-mtp` with
-   `STRATA_PIPED_MTP=1` gives one user +20.0% and four users +19.5%; `--pipeline-windows 2` with
-   `STRATA_PW_WITH_BATCH=1` gives one user +35.2% (59.50 tok/s on 4 stages); `STRATA_DOWN_WS=1` with
+   `STRATA_PIPED_MTP=1` gives four users +19.5% and one user nothing (as upstream measured on 2 cards; the screen's
+   +20.0% for one user is one answer of another length); `--pipeline-windows 2` with `STRATA_PW_WITH_BATCH=1` gives one
+   user +10.5% and +12.9% on the two requests that compare best (59.5 tok/s on 512 tokens, on 4 stages); `STRATA_DOWN_WS=1` with
    `STRATA_PATTN_SM60=1` +1.4% at most; 8 slots give eight users +49.4% tokens per wall second. Upstream's own numbers
    for these are from 1 or 2 cards. To go to `docs/bench-results/` with the standard benchmark once round 3 has
    confirmed or rejected them.
