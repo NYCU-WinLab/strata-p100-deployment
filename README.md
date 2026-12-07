@@ -45,7 +45,7 @@ On Strata 0.1.45, deployed on 2026-10-19:
 |---|---|
 | Service | `strata-q3.service`, 4 slots, 32K context each, an API key set |
 | Access | `127.0.0.1:8080`, and `strata-gateway-proxy.socket` for the lab's LLM gateway, on the overlay network's interface only ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)) |
-| Engine | Strata 0.1.45 (commit `477ac13cb`) in `~/dev/strata`, built with CUDA 12.9 for `sm_60` only, with `STRATA_MMQ_GROUP_SORT=1` and `STRATA_PIPED_CONCURRENT=1` ([decision 0005](docs/decisions/0005-strata-0.1.45-group-sort-concurrent-read.md)) |
+| Engine | Strata 0.1.45 (commit `477ac13cb`) with three upstream fixes ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md), [`patches/`](patches/README.md)) in `~/dev/strata`, built with CUDA 12.9 for `sm_60` only, with `STRATA_MMQ_GROUP_SORT=1` and `STRATA_PIPED_CONCURRENT=1` ([decision 0005](docs/decisions/0005-strata-0.1.45-group-sort-concurrent-read.md)) |
 | Model | ISTA-DASLab's Qwen3.8-Flash-Next GSQ-RCO IQ3_S (revision `ed59f92`), since 2026-10-20 ([decision 0004](docs/decisions/0004-iq3-s.md)); IQ3_XXS before |
 | Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`, SHA-256 `e3e5a7b4…` |
 | Upstream | ZFS read-ahead hint problem: [follow-up comment on issue #2281](https://github.com/Niko1221/Strata/issues/2281#issuecomment-6216816902) and the proposed engine fix in [PR #2918](https://github.com/Niko1221/Strata/pull/2918) (not merged, no review yet) |

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Tune an existing Strata GSQ-RCO IQ3_XXS or IQ3_S configuration for four P100 GPUs.
 
-Audited source: 477ac13cbe8e582c20484871ce459d20d82df09d (v0.1.45; checked again on 2026-10-19 against setup.py,
-serve/server.py and the engine's options, first written against a0116b2, v0.1.43.1).
+Audited source: 58912b24b64837a9c67d48b565b00166ff1e0c1b (v0.1.45 with patches/strata-0.1.45; checked on 2026-12-07:
+the patches change serve/server.py only by a write timeout, and no option or setup.py line this tool reads.  v0.1.45,
+477ac13cb, was checked on 2026-10-19 against setup.py, serve/server.py and the engine's options; the tool was first
+written against a0116b2, v0.1.43.1).
 This edits configuration only. It does not install, start, or benchmark Strata.
 
 Models (--model): iq3_xxs (the default) or iq3_s, ISTA-DASLab's GSQ-RCO quantizations of the same checkpoint (the same
@@ -33,7 +35,7 @@ import sys
 import tempfile
 from typing import Any
 
-SOURCE_COMMIT = "477ac13cbe8e582c20484871ce459d20d82df09d"
+SOURCE_COMMIT = "58912b24b64837a9c67d48b565b00166ff1e0c1b"
 PROFILES = {    # "split": "model" takes the model's own cuts (MODEL_CUTS)
     "deployed": {"reserve": 1536, "prefill": "2048", "ple_io": "ram", "split": "model", "park_mib": 8192},
     "baseline": {"reserve": 1536, "prefill": "2048", "ple_io": "mmap", "split": "equal", "park_mib": 0},

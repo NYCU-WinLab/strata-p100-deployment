@@ -9,7 +9,7 @@
   - in step 6 only the first line fails: the next lines rebuild `~/dev/strata-0.1.45`, and the last one replaces the live engine's directory;
   - step 7 moves a new download over the live IQ3_S shard 1, step 8 rewrites the live IQ3_S pack, and step 9 rewrites the live config without `--dry-run`;
   - steps 12 and 13 install units and change host units with sudo, step 14 reboots the machine, and step 15's engine screen stops the service for about an hour.
-- Scope: today's deployment, Strata 0.1.45 (`477ac13cb`) with GSQ-RCO IQ3_S and `--profile deployed --model iq3_s`, on a VM that is to replace this machine: the repository describes one machine (step 15). The commands that built 0.1.43.1 with IQ3_XXS on 2026-10-16 are this file at commit `68cb17f`.
+- Scope: today's deployment, Strata 0.1.45 (`477ac13cb`) with the three patches of `patches/strata-0.1.45/` ([decision 0009](../decisions/0009-three-upstream-fixes-on-0.1.45.md)) and GSQ-RCO IQ3_S and `--profile deployed --model iq3_s`, on a VM that is to replace this machine: the repository describes one machine (step 15). The commands that built 0.1.43.1 with IQ3_XXS on 2026-10-16 are this file at commit `68cb17f`.
 - Last verified: steps 1–3 and 5–11 and the file checks of step 15 were rehearsed on 2026-10-30 on this machine, in a sandbox, while the service ran ([the rehearsal](#the-rehearsal-of-2026-10-30)). Some inputs were not fetched as the steps fetch them (they were copies or links of production's, or an earlier step's download); each step says which, and which record covers it. Step 4 was not downloaded. Steps 0 and 12–14 change the system or need the GPUs, so they were not rehearsed. The whole procedure has not been run on a new VM.
 - Prerequisites:
   - The account is `thc1006`, uid 1003. `strata-q3.service` and the logrotate file in `systemd/`, the preflight, watchdog and `check-deployment.sh` in `scripts/`, the two config snapshots and `deployed-artifacts.sha256` (the CUDA libraries) in `config/`, `scripts/test.sh` and step 15's `bench/arms-rebuild.json` hard-code `/home/thc1006`, and `bench/ab_engine.sh` the account's name; the drop-in directory `systemd/user-1003.slice.d/` and `check-deployment.sh` hard-code the uid. To use another account, change these files first; otherwise the comparisons below do not match either.
@@ -71,11 +71,14 @@ Rehearsed (R2, `results/rebuild-rehearsal-r1-r5-20261030.txt`): the toolkit equa
 ```bash
 git clone --filter=blob:none https://github.com/Niko1221/Strata.git ~/dev/strata-git
 git -C ~/dev/strata-git worktree add --detach ~/dev/strata 477ac13cbe8e582c20484871ce459d20d82df09d
+cd ~/dev/strata && GIT_COMMITTER_NAME=strata-p100-deployment GIT_COMMITTER_EMAIL= \
+  git am --committer-date-is-author-date ~/dev/p100-q3-deployment/patches/strata-0.1.45/*.patch && cd -
+git -C ~/dev/strata rev-parse HEAD           # 58912b24b64837a9c67d48b565b00166ff1e0c1b
 git -C ~/dev/strata status --porcelain       # prints nothing
 ```
 The expert profile, `data/expert-profile.bin`, is a file of this commit.
 
-Rehearsed (R3, same file): all 3286 files of the commit have the same sha256 as in production's `~/dev/strata`, and `strata/data/expert-profile.bin` is OK against the manifest.
+Rehearsed (R3, same file), before the patches: all 3286 files of the commit have the same sha256 as in production's `~/dev/strata`, and `strata/data/expert-profile.bin` is OK against the manifest.
 
 ### 4. The IQ3_XXS shards
 
@@ -107,16 +110,16 @@ Setup's downloads were seeded, not run. R4 had downloaded the llama.cpp zip and 
 
 ### 6. The deployed build of the engine
 
-setup's engine is not the deployed build: that one came from `bench/build-engine.sh` in a tree at `~/dev/strata-0.1.45`, whose path is in the binary, and its BUILD.json names the commit. Build it in a second worktree and put it in place of setup's:
+setup's engine is not the deployed build: that one came from `bench/build-engine.sh` in a tree at `~/dev/strata-0.1.45-bp`, whose path is in the binary, and its BUILD.json names the commit. Build it in a second worktree, at the commit of step 3, and put it in place of setup's:
 ```bash
-git -C ~/dev/strata-git worktree add --detach ~/dev/strata-0.1.45 477ac13cbe8e582c20484871ce459d20d82df09d
-cp -a ~/dev/strata/third_party/llama.cpp ~/dev/strata-0.1.45/third_party/
-~/dev/p100-q3-deployment/bench/build-engine.sh ~/dev/strata-0.1.45 0.1.45
-rm -rf ~/dev/strata/engine-cuda12 ~/dev/strata/build-cuda12 && cp -a ~/dev/strata-0.1.45/engine-cuda12 ~/dev/strata/
+git -C ~/dev/strata-git worktree add --detach ~/dev/strata-0.1.45-bp 58912b24b64837a9c67d48b565b00166ff1e0c1b
+cp -a ~/dev/strata/third_party/llama.cpp ~/dev/strata-0.1.45-bp/third_party/
+~/dev/p100-q3-deployment/bench/build-engine.sh ~/dev/strata-0.1.45-bp 0.1.45
+rm -rf ~/dev/strata/engine-cuda12 ~/dev/strata/build-cuda12 && cp -a ~/dev/strata-0.1.45-bp/engine-cuda12 ~/dev/strata/
 ```
 `build-engine.sh` uses the venv of `~/dev/strata`, so it comes after step 5. Do not run setup.sh again after this step: it compiles again when BUILD.json's `src` is not its own source hash (`setup.py:4047-4050`).
 
-Rehearsed (R7, same file): 305 s, a memory peak of 3.04 GiB. BUILD.json is OK against the manifest. With nvcc's temporary names masked, `strata` and `libstrata_kq.so` are byte for byte the deployed ones (the rehearsal's `elfcmp.py`, which also masks the GNU build ID; that was the same in both); unmasked they differ in 298 and 30 bytes. The rehearsal ran R2's `rm` of the installer and its `tmp` and the `mv`, `ln`, `rm` and `cp` steps of R7 and R8 outside the sandbox, on the sandbox's paths. A job could have left a link there that leads into production outside.
+Rehearsed (R7, same file), with 0.1.45 at `~/dev/strata-0.1.45`, before the patches: 305 s, a memory peak of 3.04 GiB. BUILD.json is OK against the manifest. With nvcc's temporary names masked, `strata` and `libstrata_kq.so` are byte for byte the deployed ones (the rehearsal's `elfcmp.py`, which also masks the GNU build ID; that was the same in both); unmasked they differ in 298 and 30 bytes. The rehearsal ran R2's `rm` of the installer and its `tmp` and the `mv`, `ln`, `rm` and `cp` steps of R7 and R8 outside the sandbox, on the sandbox's paths. A job could have left a link there that leads into production outside.
 
 ### 7. IQ3_S's shards
 

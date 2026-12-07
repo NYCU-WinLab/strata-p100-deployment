@@ -1,9 +1,9 @@
-# Deployed artifacts, 2026-10-20 - sha256 (scripts/check-drift.sh; a path is under ~/dev unless it starts with /;
+# Deployed artifacts, 2026-12-08 - sha256 (scripts/check-drift.sh; a path is under ~/dev unless it starts with /;
 # files over 1 GiB, the model shards and the pack's dense and expert weights, are hashed only with --full)
-# strata source pin: 477ac13cbe8e582c20484871ce459d20d82df09d (v0.1.45), engine strata 0.1.45, BUILD.json src git-477ac13cb (the binary the engine experiments ran)
-00869ac7b733d8214216d25004dbb1dd2fa878a4848d8af555a42c84f679e304  strata/engine-cuda12/strata
-937244cf786147b6a6c3d107b0400e068a8b71fbae8138a356738cf268dfb13e  strata/engine-cuda12/libstrata_kq.so
-f58245bcb89c3d86a2e38b7eb407716da37948017392af3667001f11e2c532f9  strata/engine-cuda12/BUILD.json
+# strata source pin: 58912b24b64837a9c67d48b565b00166ff1e0c1b (v0.1.45 with patches/strata-0.1.45), engine strata 0.1.45, BUILD.json src git-58912b24b (the binary the backport A/B ran: results/vmad-alias-20261207.txt)
+89482452cafd34604d2b825d29efe39983c507b5c9968ef422cf2818ea06d22b  strata/engine-cuda12/strata
+f858321889a01dfef481e9f2142b063f3ba5bb744034c4431fbc7b4e1bd754e3  strata/engine-cuda12/libstrata_kq.so
+5955efcbea10b095f6b446815a9a4fa08d476947f35c58f90359e28caabb751b  strata/engine-cuda12/BUILD.json
 e3e5a7b4e22e72c19d52892d60d15b886f2d907f0f8363011a728627801418c5  strata/strata-iq3_xxs.json
 8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf  strata/data/expert-profile.bin
 # the venv's settings: the system's python, without its site-packages

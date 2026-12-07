@@ -10,6 +10,9 @@
 
 ## Steps
 
+Since 2026-12-08 the deployed tree is 0.1.45 with the three commits of `patches/strata-0.1.45/` ([decision 0009](../decisions/0009-three-upstream-fixes-on-0.1.45.md)). For a new release, check that it has each of them (`patches/README.md` names the upstream commits; `git -C ~/dev/strata-git merge-base --is-ancestor <commit> <tag>`), and carry the ones it lacks.
+
+
 1. Read the release notes, and check the state of the PLE read-ahead hint:
    ```bash
    git -C ~/dev/strata-git fetch origin tag <tag>

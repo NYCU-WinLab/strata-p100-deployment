@@ -2,6 +2,20 @@
 
 Notable changes to this machine and this repository, newest first. There are no version numbers; sections are by date. The categories follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-08
+
+### Changed
+
+- The service runs Strata 0.1.45 with three upstream fixes, applied from `patches/strata-0.1.45/` and built here ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md)): a park no longer reuses another conversation's K/V (#1503), a streaming client that stops reading frees the engine after 60 s (#4271, part 1), and the sm_60 `vmad` fallback of `__dp4a` cannot share a register with an input (#4274). `config/deployed-artifacts.sha256` pins `58912b24b` and the new engine. The A/B against the deployed engine found no metric worse by more than its limit, and the same answers for every request that runs alone (`results/AB-backports-0.1.45.md`). The [rebuild](docs/runbooks/rebuild.md) applies the patches in steps 3 and 6.
+
+### Fixed
+
+- `bench/ab_engine.sh` sends the service's API key, which `/metrics` and `/v1` have needed since decision 0008, and refuses before anything is stopped when the key cannot be read, the arms' configs hold other keys, or strata-q3 does not take it. It keeps the key out of command lines, other processes and its records. `bench/make_engine_configs.py` writes its configs, which hold the keys, owner-only.
+
+### Added
+
+- `bench/ab_engine.sh` can alternate two builds of one tree (`engine-cuda12-<name>/`), and checks each arm's engine file before each step. `bench/build-engine.sh` builds the 0.2.16 layout (`engine/`, `terminal/`). `bench/vmad_alias_check.py` looks for the register sharing of #4274 in an engine's sm_60 code. `patches/` is a new top-level directory (decision 0002, note of 2026-12-07).
+
 ## 2026-11-08
 
 ### Added

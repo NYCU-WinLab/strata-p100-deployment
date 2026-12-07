@@ -842,5 +842,17 @@ class ServerIntegrationTests(unittest.TestCase):
                 self.assertEqual(tool.engine_view(args), lifted)
 
 
+
+class SourcePinTests(unittest.TestCase):
+    """The tool names the source it was checked against; it must be the one config/deployed-artifacts.sha256 pins."""
+
+    def test_the_audited_source_is_the_deployed_pin(self):
+        manifest = (Path(__file__).resolve().parents[1] / "config" / "deployed-artifacts.sha256").read_text()
+        pin = re.search(r"^# strata source pin: ([0-9a-f]{40})", manifest, re.M)
+        self.assertIsNotNone(pin)
+        self.assertEqual(tool.SOURCE_COMMIT, pin.group(1))
+        self.assertIn(f"Audited source: {pin.group(1)}", tool.__doc__)
+
+
 if __name__ == "__main__":
     unittest.main()
