@@ -1,0 +1,27 @@
+# bench/park_reuse_scan.py on the live engine log, 2026-12-08 00:33:02, on <host>. The log starts with the start of
+# 2026-10-19 21:04 (0.1.45) and holds every start since.
+$ head -1 ~/dev/strata/strata-iq3_xxs.log | cut -c1-60; python3 bench/park_reuse_scan.py ~/dev/strata/strata-iq3_xxs.log
+[strata] 2026-10-19 21:04:44 engine started: /home/thc1006/d
+restores 21, give-backs 1006, parks 7181, parks with reused K/V 21
+  line 6975: reused 116922240 bytes; the last restore or park before it: restore; a give-back between: no
+  line 7061: reused 98051712 bytes; the last restore or park before it: restore; a give-back between: no
+  line 7086: reused 83890944 bytes; the last restore or park before it: restore; a give-back between: no
+  line 7111: reused 182247936 bytes; the last restore or park before it: restore; a give-back between: no
+  line 7154: reused 149953536 bytes; the last restore or park before it: restore; a give-back between: no
+  line 16850: reused 94937856 bytes; the last restore or park before it: restore; a give-back between: no
+  line 16904: reused 180298368 bytes; the last restore or park before it: restore; a give-back between: no
+  line 27075: reused 43284480 bytes; the last restore or park before it: restore; a give-back between: no
+  line 27099: reused 43284480 bytes; the last restore or park before it: restore; a give-back between: no
+  line 48201: reused 305157888 bytes; the last restore or park before it: restore; a give-back between: no
+  line 48682: reused 74183040 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102402: reused 195318144 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102540: reused 58487424 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102638: reused 58487424 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102682: reused 206369280 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102743: reused 250512768 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102855: reused 197638272 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102873: reused 58487424 bytes; the last restore or park before it: restore; a give-back between: no
+  line 102944: reused 211009536 bytes; the last restore or park before it: restore; a give-back between: no
+  line 103871: reused 194459136 bytes; the last restore or park before it: restore; a give-back between: no
+  line 103917: reused 318524928 bytes; the last restore or park before it: restore; a give-back between: no
+parks after a restore and a give-back, with reused K/V (#1503's order): 0
