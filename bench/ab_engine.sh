@@ -234,7 +234,7 @@ strays() {        # every process the preflight would take for a second engine, 
 }
 wait_idle() {     # up to $1 (default IDLE_WAIT_S) seconds for the service to serve nothing; 1 when it does not get there
   for _ in $(seq 1 $(( (${1:-$IDLE_WAIT_S} + 9) / 10 ))); do
-    curl -fsS -m 10 "$URL/metrics" 2>/dev/null | python3 -c 'import json,sys
+    curl -q -fsS -m 10 --noproxy '*' -H @"$AUTH" "$URL/metrics" 2>/dev/null | python3 -c 'import json,sys
 try:
     l = json.load(sys.stdin)["live"]
 except Exception:                       # no answer (a server still loading does not listen) or not this server
@@ -293,7 +293,6 @@ finish() {
   trap - EXIT
   [ -n "$child" ] && kill "$child" 2>/dev/null
   [ -n "$dmon" ] && kill "$dmon" 2>/dev/null
-  rm -rf "$TMP"
   say "finishing (exit $rc): stopping the test unit, starting strata-q3"
   if systemctl is-active -q "$UNIT"; then
     if curl -fsS -m 5 "$URL/health" > /dev/null 2>&1; then
@@ -316,6 +315,7 @@ finish() {
     say "ERROR: strata-q3 is not running; the rescue timer stays armed and tries again"
   fi
   say "strata-q3: $(systemctl is-active strata-q3.service)"
+  rm -rf "$TMP"
   exit $rc
 }
 state=$(systemctl is-active strata-q3.service)
@@ -333,7 +333,49 @@ apps=$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits 2>/dev/
   { say "refusing: nvidia-smi cannot list the GPU processes"; exit 1; }
 others=$(grep -v -x -e "$prod" -e '' <<< "$apps" | tr '\n' ' ')
 [ -z "$others" ] || { say "refusing: other processes use the GPUs (they would keep the cards from being free): $others"; exit 1; }
-TMP=$(mktemp -d)
+TMP=$(mktemp -d) || { say "refusing: no temporary directory"; exit 1; }
+trap 'rm -rf "$TMP"' EXIT               # until finish takes over below
+# Since decision 0008 the service has an API key, and /metrics and /v1 need it: the first key of the deployed config's
+# "api_key", read as scripts/strata-health.sh reads it. The arms' configs must hold the same keys (bench/
+# make_engine_configs.py copies the deployed config). curl reads it from a file and the screen from STRATA_KEY
+# (bench/stress_matrix.py), which only the screen's own environment holds, so it is in no command line, no other
+# process and no record; neither goes through a proxy. An unreadable deployed config,
+# arms' configs with other keys, or a key that strata-q3's /metrics does not take is refused here, before anything
+# is stopped.
+AUTH=$TMP/auth
+: > "$AUTH" && chmod 0600 "$AUTH" || { say "refusing: cannot write $AUTH"; exit 1; }
+STRATA_KEY=$(python3 -I - "$PROD_TREE/strata-iq3_xxs.json" "$SPEC" <<'EOF'
+import json, os, stat, sys
+def keys_of(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"{path} is not a regular file")
+        data = os.read(fd, (1 << 20) + 1)
+    finally:
+        os.close(fd)
+    if len(data) > 1 << 20:
+        raise OSError(f"{path} is over 1 MiB")
+    v = json.loads(data or b"{}").get("api_key")
+    keys = [str(k) for k in v] if isinstance(v, (list, tuple)) else ("" if v is None else str(v)).split(",")
+    return [k.strip() for k in keys if k.strip()]
+try:
+    keys = keys_of(sys.argv[1])
+    spec = json.load(open(sys.argv[2]))
+    other = [n for n, a in sorted(spec["arms"].items()) if keys_of(os.path.join(spec["tree"], a["config"])) != keys]
+except (OSError, ValueError, KeyError, TypeError) as e:
+    sys.exit(f"cannot read the keys: {type(e).__name__}")
+if other:
+    sys.exit(f"the configs of arms {', '.join(other)} hold other API keys than the deployed config")
+k = keys[0] if keys else ""
+if any(ord(c) < 33 or ord(c) > 126 for c in k):
+    sys.exit("the deployed config's first API key is not printable ASCII")
+print(k)
+EOF
+) || { say "refusing: the API key (above)"; exit 1; }
+[ -n "$STRATA_KEY" ] && printf 'Authorization: Bearer %s\n' "$STRATA_KEY" > "$AUTH"
+curl -q -fsS -m 10 --noproxy '*' -H @"$AUTH" -o /dev/null "$URL/metrics" ||
+  { say "refusing: strata-q3's /metrics does not answer to the deployed config's key"; exit 1; }
 # a long wait (the settle, the screen) runs in the background and is waited for: a trapped signal ends `wait` at once,
 # while a foreground command would first run to its end
 child=""; dmon=""
@@ -370,9 +412,9 @@ for step in "$@"; do
   ticks0=$(awk '{print $22}' "/proc/$pid/stat")
   # another client on the port is served by the test unit: wait until it serves nothing, then count from there
   wait_idle || { say "the test unit has been busy for $IDLE_WAIT_S s (another client's request)"; exit 1; }
-  total0=$(curl -fsS -m 10 "$URL/metrics" | python3 -c 'import json,sys; print(json.load(sys.stdin)["totals"]["requests"])' 2>/dev/null) ||
+  total0=$(curl -q -fsS -m 10 --noproxy '*' -H @"$AUTH" "$URL/metrics" | python3 -c 'import json,sys; print(json.load(sys.stdin)["totals"]["requests"])' 2>/dev/null) ||
     { say "no /metrics"; exit 1; }
-  python3 "$D/bench/engine_screen.py" --url "$URL" "${SCREEN_ARGS[@]}" --warm-up > "$TMP/warm" 2>&1 & child=$!
+  STRATA_KEY=$STRATA_KEY no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost python3 "$D/bench/engine_screen.py" --url "$URL" "${SCREEN_ARGS[@]}" --warm-up > "$TMP/warm" 2>&1 & child=$!
   wait "$child" || { say "the warm-up read failed: $(tail -1 "$TMP/warm")"; exit 1; }
   child=""
   OFF2=$(stat -c %s "$LOG" 2>/dev/null || echo 0)       # the engine's own error lines count from here
@@ -396,10 +438,11 @@ for step in "$@"; do
   {
     echo "tag $tag  arm $arm  at $(date '+%F %T')  loaded $(date -d @"$loaded_at" '+%F %T')  settle $SETTLE s"
     echo "tree $TREE  commit $(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo none)  src diff: $(git -C "$TREE" diff --stat HEAD -- src include 2>/dev/null | tail -1)"
-    echo "config $CFG sha256 $(sha256sum < "$CFG" | cut -c1-16)"
+    # without "api_key": results/ is public, and the rest of the config can be rebuilt from config/
+    echo "config $CFG sha256 without api_key $(python3 -I -c 'import json, sys; c = json.load(open(sys.argv[1])); c.pop("api_key", None); print(json.dumps(c, sort_keys=True))' "$CFG" | sha256sum | cut -c1-16)"
     echo "engine pid $pid exe $(readlink -f /proc/$pid/exe) sha256 $(sha256sum < /proc/$pid/exe | cut -c1-16)  start ticks $ticks0"
     echo "engine args: $(tr '\0' ' ' < /proc/$pid/cmdline)"
-    echo "engine env: $(tr '\0' '\n' < /proc/$pid/environ | grep -E '^(STRATA|CUDA)_' | sort | tr '\n' ' ')"
+    echo "engine env: $(tr '\0' '\n' < /proc/$pid/environ | grep -E '^(STRATA|CUDA)_' | grep -v '^STRATA_KEY=' | sort | tr '\n' ' ')"
     echo "VmLck: $(awk '/VmLck/ {print $2, $3}' /proc/$pid/status)"
     echo "health: $(curl -s -m 5 $URL/health)"
     echo "metrics requests before the warm-up: $total0"
@@ -418,7 +461,7 @@ for step in "$@"; do
   say "measuring $tag"
   # at most two hours: a driver killed outright (SIGKILL) cannot stop it, and the rescue timer does not know it
   timeout 7200 nvidia-smi dmon -s um -d 1 -o T > "$R/$tag-gpu.txt" 2>&1 & dmon=$!
-  python3 "$D/bench/engine_screen.py" --url "$URL" "${SCREEN_ARGS[@]}" --tag "$tag" --json "$R/engine-screen.jsonl" --n "$N" \
+  STRATA_KEY=$STRATA_KEY no_proxy=127.0.0.1,localhost NO_PROXY=127.0.0.1,localhost python3 "$D/bench/engine_screen.py" --url "$URL" "${SCREEN_ARGS[@]}" --tag "$tag" --json "$R/engine-screen.jsonl" --n "$N" \
     --texts "$R/$tag-texts.jsonl" > "$R/$tag-screen.txt" 2>&1 &
   child=$!; wait "$child"; src=$?; child=""
   kill "$dmon" 2>/dev/null; wait "$dmon" 2>/dev/null; dmon=""
@@ -428,7 +471,7 @@ for step in "$@"; do
   n_screen=$(sed -n 's/^engine_screen: requests sent: \([0-9][0-9]*\)$/\1/p' "$R/$tag-screen.txt" | tail -1)
   sent=unknown; [ -n "$n_screen" ] && sent=$((1 + n_screen))
   idle_end=yes; wait_idle || idle_end=NO
-  total1=$(curl -fsS -m 10 "$URL/metrics" | python3 -c 'import json,sys; print(json.load(sys.stdin)["totals"]["requests"])' 2>/dev/null)
+  total1=$(curl -q -fsS -m 10 --noproxy '*' -H @"$AUTH" "$URL/metrics" | python3 -c 'import json,sys; print(json.load(sys.stdin)["totals"]["requests"])' 2>/dev/null)
   counted=unknown; [[ "${total1:-}" =~ ^[0-9]+$ ]] && [ "$idle_end" = yes ] && counted=$((total1 - total0))
   pid2=$(engine_pid "$UNIT")
   same=NO; [ -n "$pid2" ] && [ "$pid2" = "$pid" ] && [ "$(awk '{print $22}' "/proc/$pid2/stat" 2>/dev/null)" = "$ticks0" ] && same=yes

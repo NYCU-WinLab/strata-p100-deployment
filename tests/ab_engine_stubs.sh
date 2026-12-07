@@ -39,10 +39,12 @@ done
 python3 - "$SB" <<'EOF'
 import json, sys
 sb = sys.argv[1]
-def cfg(path, tree, env):
-    json.dump({"exe": f"{sb}/{tree}/engine-cuda12/strata", "cwd": f"{sb}/{tree}", "log": f"{sb}/{tree}/{path}.log",
-               "model_name": "fake", "args": ["--batch", "4"], "env": env}, open(f"{sb}/{tree}/{path}.json", "w"))
+def cfg(path, tree, env, engine="engine-cuda12", key="stub-key-1, stub-key-2"):
+    json.dump({"exe": f"{sb}/{tree}/{engine}/strata", "cwd": f"{sb}/{tree}", "log": f"{sb}/{tree}/{path}.log",
+               "model_name": "fake", "args": ["--batch", "4"], "env": env, "api_key": key},
+              open(f"{sb}/{tree}/{path}.json", "w"))
 cfg("prod", "prod", {"STRATA_X": "0"})
+cfg("strata-iq3_xxs", "prod", {"STRATA_X": "0"})        # the deployed config, whose first key the driver sends
 cfg("cfg-gs0", "tree", {"STRATA_MMQ_GROUP_SORT": "0", "STRATA_MMQ_RESIDENT_SORT_NE": "0"})
 cfg("cfg-gs1", "tree", {"STRATA_MMQ_GROUP_SORT": "1", "STRATA_MMQ_RESIDENT_SORT_NE": "0"})
 arms = json.load(open(f"{sb}/repo/bench/arms-group-sort.json"))
@@ -353,7 +355,8 @@ up
 # the unit is idle, so it shows
 admit_phase() { grep "\"tag\": \"$1\"" "$R/engine-screen.jsonl" 2>/dev/null | grep -q '"phase": "admit"'; }
 ( for _ in $(seq 900); do admit_phase c0-17 && break; sleep 0.1; done
-  curl -s -m 20 -H 'Content-Type: application/json' -d '{"messages": [{"role": "user", "content": "[slow] hello"}], "stream": true}' \
+  curl -s -m 20 -H 'Content-Type: application/json' -H 'Authorization: Bearer stub-key-2' \
+    -d '{"messages": [{"role": "user", "content": "[slow] hello"}], "stream": true}' \
     "http://127.0.0.1:$PORT/v1/chat/completions" > /dev/null ) &
 drive late "$SB/arms.json" c0-17:C0; rc=$?
 wait
@@ -466,6 +469,34 @@ drive nomustnot "$SB/arms-nomustnot.json" c1-26:C1; rc=$?
 [ $rc = 0 ] && ! grep -q Traceback "$SB/nomustnot.out" && grep -q "^arm check: ok" "$R/c1-26-arm.txt" &&
   pass "an arm without must_not runs, with no error output" || fail "no must_not: exit $rc, $(grep -m1 -A2 Traceback "$SB/nomustnot.out")"
 up
+# arms whose configs hold other keys than the deployed config are refused before anything is stopped, without the keys
+keyed() {   # keyed <name> <key>: cfg-gs0 and cfg-gs1 with that key, and an arms file that runs them
+  python3 - "$SB" "$1" "$2" <<'PYEOF'
+import json, sys
+sb, name, key = sys.argv[1:4]
+a = json.load(open(f"{sb}/arms.json"))
+for arm, n in (("C0", "cfg-gs0"), ("C1", "cfg-gs1")):
+    c = json.load(open(f"{sb}/tree/{n}.json")); c["api_key"] = key; json.dump(c, open(f"{sb}/tree/{n}-{name}.json", "w"))
+    a["arms"][arm]["config"] = f"{n}-{name}.json"
+json.dump(a, open(f"{sb}/arms-{name}.json", "w"))
+PYEOF
+}
+keyed otherkey stub-key-3
+before=$(prod_pid)
+drive otherkey "$SB/arms-otherkey.json" c1-26k:C1; rc=$?
+[ $rc = 1 ] && grep -q "hold other API keys than the deployed config" "$SB/otherkey.out" && [ "$(prod_pid)" = "$before" ] &&
+  ! grep -q "stub-key" "$SB/otherkey.out" && pass "an arm with other keys is refused, strata-q3 untouched, no key printed" ||
+  fail "other keys: exit $rc, $(tail -2 "$SB/otherkey.out")"
+# a deployed key that strata-q3 does not take is refused the same way
+cp "$SB/prod/strata-iq3_xxs.json" "$SB/deployed.saved"
+python3 -c 'import json, sys; p = sys.argv[1]; c = json.load(open(p)); c["api_key"] = "stub-key-9"; json.dump(c, open(p, "w"))' "$SB/prod/strata-iq3_xxs.json"
+keyed k9 stub-key-9
+before=$(prod_pid)
+drive wrongkey "$SB/arms-k9.json" c1-26w:C1; rc=$?
+[ $rc = 1 ] && grep -q "does not answer to the deployed config's key" "$SB/wrongkey.out" && [ "$(prod_pid)" = "$before" ] &&
+  pass "a deployed key that strata-q3 refuses is refused, strata-q3 untouched" || fail "wrong key: exit $rc, $(tail -2 "$SB/wrongkey.out")"
+cp "$SB/deployed.saved" "$SB/prod/strata-iq3_xxs.json"
+grep -rq "stub-key" "$R" && fail "a key is in results/" || pass "no key in results/"
 
 # 27. an interrupt while the test unit is still loading (not listening): it is stopped at once, with no error output,
 # and strata-q3 comes back (it once waited 60 s for a reply that could not exist, printing a traceback per poll:

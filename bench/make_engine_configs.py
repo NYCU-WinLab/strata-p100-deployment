@@ -4,6 +4,7 @@ tree under test, the arm's environment added and, when given, engine arguments a
 as the arm's args_add).  Writes <tree>/<name>.json for each arm and prints each one's difference from the deployed
 config, so a reader sees that nothing else changed.
 Usage: bench/make_engine_configs.py TREE NAME:KEY=VALUE[,KEY=VALUE...][:ARGS TO ADD[:ARGS TO REMOVE]] ...
+  (NAME is letters, digits, '.', '_' and '-')
   (the arguments to remove are one run of the deployed config's arguments, removed from every arm of an experiment
   alike, e.g. "--batch-groups auto" for #2985, which an explicit --batch-groups turns off)
   e.g. bench/make_engine_configs.py ~/dev/strata-0.1.45 \\
@@ -11,6 +12,8 @@ Usage: bench/make_engine_configs.py TREE NAME:KEY=VALUE[,KEY=VALUE...][:ARGS TO 
            "cfg-pp768:STRATA_MMQ_GROUP_SORT=0,STRATA_MMQ_RESIDENT_SORT_NE=0:--prefill-pipe 768"
 """
 import json
+import os
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +29,8 @@ def main(argv):
     base = json.loads(DEPLOYED.read_text())
     for spec in argv[1:]:
         name, _, rest = spec.partition(":")
+        if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9._-]*", name):
+            sys.exit(f"{name!r}: a name is letters, digits, '.', '_' and '-', and starts with no '.' or '-'")
         kvs, _, extra = rest.partition(":")
         extra, _, drop = extra.partition(":")
         env = dict(kv.split("=", 1) for kv in kvs.split(",") if kv)
@@ -40,7 +45,11 @@ def main(argv):
             args = args[:at[0]] + args[at[0] + len(gone):]
         c["args"] = args + extra.split()          # never --flag=value: the engine refuses it
         out = tree / f"{name}.json"
-        out.write_text(json.dumps(c, indent=2) + "\n")
+        # the deployed config holds the service's API keys since decision 0008: only the owner may read the copy
+        fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps(c, indent=2) + "\n")
         diff = {k: c[k] for k in c if k not in ("env",) and c[k] != base.get(k)}
         envd = {k: v for k, v in c["env"].items() if (base.get("env") or {}).get(k) != v}
         print(f"{out}: {diff}; env {envd}; args - {drop.split() or 'nothing'} + {extra.split() or 'nothing'}")

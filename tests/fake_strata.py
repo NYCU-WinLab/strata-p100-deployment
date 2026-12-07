@@ -52,6 +52,8 @@ def main() -> None:
     ap.add_argument("--engine")
     a = ap.parse_args()
     cfg = json.load(open(a.config))
+    v = cfg.get("api_key")
+    keys = [k.strip() for k in (v if isinstance(v, list) else str(v or "").split(",")) if k.strip()]
     env = cfg.get("env") or {}
     log = cfg.get("log")
     fail_at = int(os.environ.get("FAKE_FAIL", "0"))
@@ -97,7 +99,16 @@ def main() -> None:
             self.end_headers()
             self.wfile.write(data)
 
+        def authorized(self):
+            """As server.py: with "api_key" in the config, /metrics and every POST need one of its keys."""
+            if not keys or self.headers.get("Authorization", "") in {f"Bearer {k}" for k in keys}:
+                return True
+            self.send_json({"error": "unauthorized"}, 401)
+            return False
+
         def do_GET(self):
+            if self.path == "/metrics" and not self.authorized():
+                return
             if self.path == "/health":
                 self.send_json({"status": "ok", "model": cfg.get("model_name", "fake"), "loaded": True})
             elif self.path == "/metrics":
@@ -115,6 +126,8 @@ def main() -> None:
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if not self.authorized():
+                return
             if self.path == "/v1/messages/count_tokens":
                 text = "".join(m["content"] for m in body["messages"])
                 self.send_json({"input_tokens": max(1, len(text) // 4)})
