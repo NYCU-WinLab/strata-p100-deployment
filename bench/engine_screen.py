@@ -11,8 +11,8 @@ baseline does.  The phases, in this order, with nothing else in flight:
   four     four users at once, a ~1.5K-token slice each, 512 tokens out, twice: the total rate (the four prompts'
            reading included, so it moves with the prefill rate too)
   admit    as the deployment record's admission test (bench/four_user_test.py admit): three users decoding essays of
-           up to 2,048 tokens from short prompts, and a 16K prompt joining 20 s later, twice: the joiner's TTFT, the
-           decoders' longest gap and their tokens while it is read, and the makespan of the four.  A round is valid
+           up to 2,048 tokens from short prompts, and a 16K prompt joining 8 s later (--admit-delay), twice: the
+           joiner's TTFT, the decoders' longest gap and their tokens while it is read, and the makespan of the four.  A round is valid
            only if every decoder had its first token before the joiner was sent and was still decoding when the
            joiner got its first token (a decoder still reading its prompt would make the joiner queue behind it)
   turns    a two-turn conversation, twice: the second turn continues the first through the conversation cache, so a
@@ -26,6 +26,9 @@ show apart:
            keeps drafts at another rate than greedy decoding (78% of the MTP proposals in m1-1's eval4, 54-55% in
            its decode4)
   admit28  admit with a 28K-token joiner: a longer read beside the decoders
+  Up to screen version 2026-10-19c the joiner came 20 s after the decoders.  The essays end at 1,024-1,276 tokens
+  (the runs v28b-* of 2026-12-08), and on 0.2.28 with drafts for the batch slots (v28b-x3-1) the decoders finished
+  them before a 28K joiner's first token, so neither admit28 round counted.  From 2026-12-08a it comes 8 s after.
 Requests "sent at once" (four users, the admission's decoders, decode4, eval4) go out STAGGER seconds apart.  Sent
 in the same instant, the admission's decoders got their first tokens in an order that varied from run to run, and in
 the two runs of 2026-10-19 where the third was first in the first round (c1-3, c0-4), two of them answered
@@ -79,7 +82,7 @@ EVAL_QUESTIONS = [
     "黑色或白色，使每一列與每一行都恰好有兩格黑色。共有幾種塗法？\n\nA) 1800 種\nB) 2040 種\nC) 2160 種\nD) 2520 種",
     "求方程 x + 2y + 3z = 100 的非負整數解 (x, y, z) 共有幾組。請逐步推理，最後一行只寫「最終答案：」加上數字。"]
 SENT = [0]          # requests this screen sent
-SCREEN = "2026-10-19c"                  # the screen's version (eval4's questions); the summary compares only one
+SCREEN = "2026-12-08a"          # the screen's version (eval4's questions, the joiner's delay); the summary compares only one
 STAGGER = 0.3
 TEXTS: list = []    # (label, text) of every answer when --texts is given
 FOLLOW_UP = "Now list, in one sentence each, the three most important points of your answer."
@@ -213,7 +216,7 @@ def phase_eval4(seed, out):
                                                                      delay=STAGGER * j) for j in range(4)], out)
 
 
-def phase_admit(seed, text, out, delay=20.0, size=16000, name="admit"):
+def phase_admit(seed, text, out, delay=8.0, size=16000, name="admit"):
     for rd in range(2):
         dec = [(f"a{rd}{j}", ESSAY.format(TOPICS[(rd + j) % len(TOPICS)])) for j in range(3)]
         joff = offset(seed, f"join{rd}" if size == 16000 else f"join{size}-{rd}", 0, len(text))
@@ -244,7 +247,7 @@ def phase_admit(seed, text, out, delay=20.0, size=16000, name="admit"):
                "a decoder stopped before the joiner's first token" if any(e is None or e < 0 for e in ended) else None)
         out({"phase": name, "round": rd, "joiner": lean(jr), "decoders": [lean(r) for r in rs],
              "joiner_ttft_s": jr.get("ttft_s"), "longest_gap_s": round(max(gaps), 2), "decoder_chunks_during": during,
-             "makespan_s": round(max([jr["done"]] + [r["done"] for r in rs]) - t0, 2),
+             "makespan_s": round(max([jr["done"]] + [r["done"] for r in rs]) - t0, 2), "delay_s": delay,
              "decoders_first_token_vs_join_s": began, "decoders_last_token_vs_joiner_first_s": ended,
              "valid": why is None, "invalid_reason": why,
              "error": next((r.get("error") for r in [jr] + rs if r.get("error")), None)})
@@ -277,7 +280,7 @@ def main(argv=None) -> int:
     ap.add_argument("--n", type=int, default=3)
     ap.add_argument("--seed", default="engine-screen-1")
     ap.add_argument("--phases", default=os.environ.get("ENGINE_SCREEN_PHASES") or DEFAULT_PHASES)
-    ap.add_argument("--admit-delay", type=float, default=20.0, help="seconds between the decoders and the joiner")
+    ap.add_argument("--admit-delay", type=float, default=8.0, help="seconds between the decoders and the joiner")
     ap.add_argument("--texts", help="also write every answer's text here (one JSON line per answer)")
     a = ap.parse_args(argv)
     SENT[0] = 0

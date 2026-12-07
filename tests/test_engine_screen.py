@@ -75,6 +75,7 @@ class Screen(unittest.TestCase):
             self.assertGreaterEqual(r["longest_gap_s"], 0)
             self.assertGreater(r["makespan_s"], 0)
             self.assertEqual(len(r["decoders"]), 3)
+            self.assertEqual((r["delay_s"], r["screen"]), (0.8, "2026-12-08a"))
         rc, b = self.screen(url, "b")
         self.assertEqual(rc, 0)
         sha = lambda rs: [(r["phase"], r.get("text_sha") or r.get("first_sha")) for r in rs]   # noqa: E731
