@@ -12,6 +12,7 @@
 
 Since 2026-12-08 the deployed tree is 0.1.45 with the three commits of `patches/strata-0.1.45/` ([decision 0009](../decisions/0009-three-upstream-fixes-on-0.1.45.md)). For a new release, check that it has each of them (`patches/README.md` names the upstream commits; `git -C ~/dev/strata-git merge-base --is-ancestor <commit> <tag>`), and carry the ones it lacks.
 
+`~/dev/strata` is itself a worktree of `~/dev/strata-git` since 2026-10-19. Move it with `git worktree move`, never with `mv`: after a `mv`, git refuses the next `worktree move` ("is a missing but already registered worktree"), and `move -f` would drop the old tree's git record. Give the old tree a name no other directory has (`~/dev/strata-0.1.45` is taken by an experiment tree).
 
 1. Read the release notes, and check the state of the PLE read-ahead hint:
    ```bash
@@ -41,7 +42,7 @@ Since 2026-12-08 the deployed tree is 0.1.45 with the three commits of `patches/
 5. Decide: add a decision record in `docs/decisions/` (whether to upgrade, and the reasons), and add an entry to `CHANGELOG.md`.
 6. Switch over (done on 2026-10-19 for 0.1.45):
    - `serve/server.py` must be replaced together with the engine: switch the whole tree as one unit, never only the engine. Put the new tree at `~/dev/strata` and keep the old one. Every place in `scripts/`, `systemd/`, `tests/`, `tools/` and `bench/` that names `~/dev/strata` then stays right (`grep -rnE 'dev/strata([/"[:space:]}]|$)|"dev" / "strata"' scripts systemd tests tools bench`).
-   - `tools/configure_strata_q3.py` names the release that its assumptions about `setup.py`, `serve/server.py` and the engine's options were checked against: the Audited source in the docstring, and `SOURCE_COMMIT` (`477ac13cb`, 0.1.45, since 2026-10-19). Check them against the new release first, then change these two places, and run `scripts/test.sh`.
+   - `tools/configure_strata_q3.py` names the release that its assumptions about `setup.py`, `serve/server.py` and the engine's options were checked against: the Audited source in the docstring, and `SOURCE_COMMIT` (`58912b24b`, 0.1.45 with the patches, since 2026-12-08), which a test holds equal to the pin in `config/deployed-artifacts.sha256`. Check them against the new release first, then change these two places, and run `scripts/test.sh`.
    - In one commit: the tool's changes, `config/strata-iq3_xxs.deployed.json` (the tool's output from `config/strata-iq3_xxs.setup.json`), and in `config/deployed-artifacts.sha256` the engine, every file next to it, and the config. If the venv changes too, write `config/strata-venv.txt` again in that commit, with the command in its header: `scripts/check-drift.sh` compares each package of the venv, and the sha256 of its `RECORD`, with the file. The commit's preflight refuses the old config, so deploy it by hand ([deploy.md](deploy.md)), in the same window as the switch.
    - Before the window, make a clean worktree of the release with the engine directory of the tree that was measured (the same binary):
      ```bash
@@ -55,7 +56,7 @@ Since 2026-12-08 the deployed tree is 0.1.45 with the three commits of `patches/
      git -C ~/dev/p100-q3-deployment pull --ff-only origin main && ~/dev/p100-q3-deployment/scripts/test.sh
      ~/dev/p100-q3-deployment/scripts/install-system-files.sh       # when systemd/ changed; then restart a changed oneshot
      sudo systemctl stop strata-q3                                   # when /metrics says idle
-     mv ~/dev/strata ~/dev/strata-<old version>
+     git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-<old version>   # a name no directory has
      git -C ~/dev/strata-git worktree move ~/dev/strata-<version>-prod ~/dev/strata
      cp -a ~/dev/strata-<old version>/.venv ~/dev/strata/.venv       # the same path as before
      cp -p ~/dev/strata-<old version>/strata-iq3_xxs.json ~/dev/strata/
@@ -71,7 +72,7 @@ Keep the old tree; do not delete it. The deployed commit's preflight refuses the
 back with the tree:
 
 1. `sudo systemctl stop strata-q3-health.timer strata-q3`
-2. `git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-<version>-prod` and `mv ~/dev/strata-<old version> ~/dev/strata`
+2. `git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-<version>-prod` and `git -C ~/dev/strata-git worktree move ~/dev/strata-<old version> ~/dev/strata` (a tree that is not a worktree, such as 0.1.43.1's zip, with `mv`)
 3. Revert the deployment commit on GitHub (`git revert <commit>` in a clone, then push), wait for its `test` run, and run
    `git -C ~/dev/p100-q3-deployment pull --ff-only origin main` and `scripts/install-system-files.sh` (the old units).
    To start sooner, check out the previous commit here first (`git -C ~/dev/p100-q3-deployment switch --detach <previous commit>`).

@@ -4,17 +4,18 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ## 2026-12-08
 
+### Added
+
+- `bench/ab_engine.sh` can alternate two builds of one tree (`engine-cuda12-<name>/`), and checks each arm's engine file before each step. `bench/ab_engine_quiet.sh` runs it with the watchdog's timer and the gateway's socket stopped. `bench/build-engine.sh` builds the 0.2.16 layout (`engine/`, `terminal/`). `bench/vmad_alias_check.py` looks for the register sharing of #4274 in an engine's sm_60 code, and `bench/park_reuse_scan.py` for #1503's order in an engine log. `patches/` is a new top-level directory (decision 0002, note of 2026-12-07).
+
 ### Changed
 
-- The service runs Strata 0.1.45 with three upstream fixes, applied from `patches/strata-0.1.45/` and built here ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md)): a park no longer reuses another conversation's K/V (#1503), a streaming client that stops reading frees the engine after 60 s (#4271, part 1), and the sm_60 `vmad` fallback of `__dp4a` cannot share a register with an input (#4274). `config/deployed-artifacts.sha256` pins `58912b24b` and the new engine. The A/B against the deployed engine found no metric worse by more than its limit, and the same answers for every request that runs alone (`results/AB-backports-0.1.45.md`). The [rebuild](docs/runbooks/rebuild.md) applies the patches in steps 3 and 6.
+- The service runs Strata 0.1.45 with three upstream fixes, applied from `patches/strata-0.1.45/` and built here ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md)): a park no longer reuses K/V that belongs to another conversation (#1503), a streaming client that stops reading frees the engine after 60 s (#4271, part 1), and the sm_60 `vmad` fallback of `__dp4a` cannot share a register with an input (#4274). `config/deployed-artifacts.sha256` pins `58912b24b` and the new engine. The A/B against the deployed engine looked for regressions and found none: no metric worse by more than its limit, and the same answers to the 12 requests of the prefill and decode phases (`results/AB-backports-0.1.45.md`). The [rebuild](docs/runbooks/rebuild.md) applies the patches in steps 3 and 6.
+- The A/B stopped the service from 21:40 on 2026-12-07 to 00:14 on 2026-12-08, except from 23:40:00 to 23:40:15. The session that ran its driver ended at 23:05 and took the driver with it, so the service stayed stopped until a start by hand at 23:32 (`results/strata-q3-journal-20261207.txt`). `bench/ab_engine_quiet.sh` says how to start such a call apart from any session.
 
 ### Fixed
 
 - `bench/ab_engine.sh` sends the service's API key, which `/metrics` and `/v1` have needed since decision 0008, and refuses before anything is stopped when the key cannot be read, the arms' configs hold other keys, or strata-q3 does not take it. It keeps the key out of command lines, other processes and its records. `bench/make_engine_configs.py` writes its configs, which hold the keys, owner-only.
-
-### Added
-
-- `bench/ab_engine.sh` can alternate two builds of one tree (`engine-cuda12-<name>/`), and checks each arm's engine file before each step. `bench/build-engine.sh` builds the 0.2.16 layout (`engine/`, `terminal/`). `bench/vmad_alias_check.py` looks for the register sharing of #4274 in an engine's sm_60 code. `patches/` is a new top-level directory (decision 0002, note of 2026-12-07).
 
 ## 2026-11-08
 

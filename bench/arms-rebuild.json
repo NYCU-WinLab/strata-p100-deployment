@@ -1,9 +1,9 @@
 {
-  "tree": "/home/thc1006/dev/strata-0.1.45",
+  "tree": "/home/thc1006/dev/strata-0.1.45-bp",
   "settle_s": 300,
   "screen_n": 3,
   "arms": {
-    "K1": {
+    "B": {
       "config": "cfg-s-k1.json",
       "env": {
         "STRATA_MMQ_GROUP_SORT": "1",

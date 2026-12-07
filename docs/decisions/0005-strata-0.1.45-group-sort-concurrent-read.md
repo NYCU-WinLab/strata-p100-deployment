@@ -76,3 +76,4 @@ beside a read are not those decoded without it.
 - Not adopted: `--prefill-pipe 768` (screen 2), and pull request #2985's MTP drafts in the pipelined groups (screen 3).
   The maintainer chose to test #2985 again once it is merged, with decode4 and eval4 as the declared target.
 - The 0.1.43.1 tree stays at `~/dev/strata-0.1.43.1`; the rollback is in `docs/runbooks/upgrade-strata.md`.
+- Note of 2026-12-08: the engine's sha256 in the Confirmation above is that of 0.1.45 before decision 0009; `config/deployed-artifacts.sha256` holds the current one.

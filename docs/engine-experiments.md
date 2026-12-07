@@ -481,14 +481,20 @@ What changed from the first version:
 ### The backport's runs, 21:40-00:05
 
 The call of 21:40 ran bp-o-1, bp-b-1 and bp-b-2. During bp-o-2's load, at 23:05, the session that had started the call
-ended and took the driver with it, before it started strata-q3 again; the service was down until a start by hand at
-23:32. bp-o-2 had written no record, and ran in a second call at 23:40 (`results/AB-backports-0.1.45.md`). All four
+ended and took the driver with it, before it started strata-q3 again. The service stayed stopped until a start by hand
+at 23:32:04, which was ready at 23:40:00 (`results/strata-q3-journal-20261207.txt`). bp-o-2 had written no record, and
+ran in a second call from 23:40 (`results/ab_engine-backports-20261207.log`, `results/AB-backports-0.1.45.md`). All four
 runs are usable, and each ran its arm's engine: `00869ac7…` for O, `89482452…` for B
 (`results/vmad-alias-20261207.txt`). B is adopted:
 
 - B's engine has no aliased `vmad` link (`results/vmad-alias-20261207.txt`).
 - No metric is worse with B by more than 5 points plus O's spread. The largest losses are one user's decode rate,
   -0.9% (O's spread 0.4%), and the four requests' makespan while a 16K prompt joins, +2.2% (O's spread 1.1%). Four
-  users get 3.8% more tokens per second, within no criterion.
-- The prefill and decode phases' requests get O's answers in both B runs. B answers 3 of the 20 requests that both O
-  runs answer alike otherwise than O, all in the four phase; O's two runs differ from each other on 32 of 52.
+  users get 3.8% more tokens per second, which no criterion asks for.
+- The 12 requests of the prefill and decode phases get the same answers in all four runs. Of the 20 requests on which
+  O's two runs agree, B's answers differ from O's on 3, all in the four phase; on one of them (`f03`) B's two runs
+  agree with each other. O's two runs differ from each other on 32 of the 52 requests.
+- No request of the screen reaches what the three fixes change: no park follows a slot's give-back, no stream stalls,
+  and neither engine has an aliased `vmad` chain. The A/B shows only that the patches change nothing else it
+  measures; the conversation cache's unit test passes with 0001's new cases
+  (`results/conversation-cache-test-20261208.txt`).

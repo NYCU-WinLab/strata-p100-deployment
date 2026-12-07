@@ -842,7 +842,6 @@ class ServerIntegrationTests(unittest.TestCase):
                 self.assertEqual(tool.engine_view(args), lifted)
 
 
-
 class SourcePinTests(unittest.TestCase):
     """The tool names the source it was checked against; it must be the one config/deployed-artifacts.sha256 pins."""
 

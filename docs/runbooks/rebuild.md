@@ -3,10 +3,11 @@
 - When to use: on a new VM, to build today's deployment where none of it exists.
 - Not covered: the machine that runs the service now ("this machine" below), and the loss of only `~/dev/strata`, `~/dev/Strata-data` or `~/cuda-12.9` on it. No procedure for a partial loss has been worked out or run. What each directory holds comes from these steps: `~/cuda-12.9` from step 2, `~/dev/strata` from steps 3, 5, 6 and 9, `~/dev/Strata-data` from steps 4, 5 (the IQ3_XXS pack and the MTP files), 7 and 8.
 - Do not run any step of this runbook on this machine (where `systemctl is-enabled strata-q3` already prints `enabled`). The steps are blocks to paste, without `set -e`, so a line that fails does not stop the lines after it. Here:
-  - steps 1 and 3 fail, because their directories exist;
+  - steps 1 and 3 fail, because their directories exist, but for step 3's `git am` (below);
   - step 2 installs over the live `~/cuda-12.9`;
   - step 5 compiles again in the live tree and rewrites its config, and setup.py would move into `~/dev/Strata-data` the model files that other `~/dev/strata*` folders hold ([Before you start](#before-you-start));
-  - in step 6 only the first line fails: the next lines rebuild `~/dev/strata-0.1.45`, and the last one replaces the live engine's directory;
+  - step 3's `git am` succeeds: it commits the patches again in the live tree, or stops half done if they are there;
+  - in step 6 only the first line fails: the next lines rebuild `~/dev/strata-0.1.45-bp`, which holds the measured binary, and the last one replaces the live engine's directory;
   - step 7 moves a new download over the live IQ3_S shard 1, step 8 rewrites the live IQ3_S pack, and step 9 rewrites the live config without `--dry-run`;
   - steps 12 and 13 install units and change host units with sudo, step 14 reboots the machine, and step 15's engine screen stops the service for about an hour.
 - Scope: today's deployment, Strata 0.1.45 (`477ac13cb`) with the three patches of `patches/strata-0.1.45/` ([decision 0009](../decisions/0009-three-upstream-fixes-on-0.1.45.md)) and GSQ-RCO IQ3_S and `--profile deployed --model iq3_s`, on a VM that is to replace this machine: the repository describes one machine (step 15). The commands that built 0.1.43.1 with IQ3_XXS on 2026-10-16 are this file at commit `68cb17f`.
@@ -25,7 +26,7 @@
   From each one on the same file system it moves `models/`, `packs/*` and `mtp/` into the new data folder, and points that folder's configs there (`setup.py:4490-4502`). On a new VM there is nothing to move. Do not run step 5 where another Strata tree or data folder must stay where it is.
 - In the rehearsal, setup.sh's scope reached a memory peak of 6.38 GiB (R6 in `results/rebuild-rehearsal-r6-r7-20261030.txt`; samples in `results/rebuild-rehearsal-memory-20261030.txt`). It came while setup read the MTP files through mmap, which charges their page cache to the scope; through the engine build the peak was 2.30 GiB.
 - How much of that setup needs was not measured, and a run under the account's 6 GiB, which step 12 installs ([decision 0007](../decisions/0007-memory-limit-of-the-maintainers-account.md)), was not tried. So steps 5 and 6 come before step 12. Where the limit is already in force, lift it for them as [Daily operations](operations.md#the-memory-limit-of-the-maintainers-account) says (the rehearsal used 12G), and set it back after.
-- The engine binaries cannot be rebuilt byte for byte. nvcc puts temporary file names made from process IDs into them. With those names masked, the rehearsal's `strata` and `libstrata_kq.so` equal the deployed ones (R7 in `results/rebuild-rehearsal-r6-r7-20261030.txt`), on this machine's CPU and compiler. ggml-cpu is built with `-march=native` (`results/rebuild-rehearsal-setup-20261030.log`, line 81), so on another CPU or compiler the code can differ too. Step 15's `check-drift.sh` reports the two files; commit their new sha256 only after the engine screen of step 15.
+- The engine binaries cannot be rebuilt byte for byte. nvcc puts temporary file names made from process IDs into them. With those names masked, the rehearsal's `strata` and `libstrata_kq.so` equal those deployed before the patches of 2026-12-08 (a build of the patched tree has not been compared that way) (R7 in `results/rebuild-rehearsal-r6-r7-20261030.txt`), on this machine's CPU and compiler. ggml-cpu is built with `-march=native` (`results/rebuild-rehearsal-setup-20261030.log`, line 81), so on another CPU or compiler the code can differ too. Step 15's `check-drift.sh` reports the two files; commit their new sha256 only after the engine screen of step 15.
 
 ## Steps
 
@@ -73,7 +74,7 @@ git clone --filter=blob:none https://github.com/Niko1221/Strata.git ~/dev/strata
 git -C ~/dev/strata-git worktree add --detach ~/dev/strata 477ac13cbe8e582c20484871ce459d20d82df09d
 cd ~/dev/strata && GIT_COMMITTER_NAME=strata-p100-deployment GIT_COMMITTER_EMAIL= \
   git am --committer-date-is-author-date ~/dev/p100-q3-deployment/patches/strata-0.1.45/*.patch && cd -
-git -C ~/dev/strata rev-parse HEAD           # 58912b24b64837a9c67d48b565b00166ff1e0c1b
+git -C ~/dev/strata rev-parse HEAD           # 58912b24b64837a9c67d48b565b00166ff1e0c1b (another hash if git signs commits: commit.gpgSign)
 git -C ~/dev/strata status --porcelain       # prints nothing
 ```
 The expert profile, `data/expert-profile.bin`, is a file of this commit.
@@ -235,16 +236,16 @@ scripts/check-deployment.sh
 ```
 Expected: drift on the two engine binaries only, and `no problems found` from `check-deployment.sh`. Both need the keys of step 9 and the gateway's steps of step 14.
 
-Then screen the rebuilt engine on the GPUs. The arm R1 of `bench/arms-rebuild.json` is the deployed configuration (K1 of `bench/arms-iq3s.json`) run from the rebuilt engine in `~/dev/strata-0.1.45`; the baseline is K1's four runs of 2026-10-29 with the deployed binary (`cf-k1-1` to `cf-k1-4`, [Engine experiments](../engine-experiments.md)). `bench/ab_engine.sh` stops the service before the first run and starts it again after the last. Each run takes about 26 minutes and the restart after the last about 9 more, so the service is down for about an hour (`results/ab_engine-confirm-20261029.log`: cf-k1-1 15:51:07–16:18:03, the restart 19:20:23–19:29:34). It refuses tags it has used before, so a second attempt needs new ones (`bench/ab_engine.sh:170-176`). This screen has not been run.
+Then screen the rebuilt engine on the GPUs. The arm R1 of `bench/arms-rebuild.json` is the deployed configuration (K1 of `bench/arms-iq3s.json`) run from the rebuilt engine in `~/dev/strata-0.1.45-bp`; the baseline is B's two runs of 2026-12-07 with the deployed binary (`bp-b-1` and `bp-b-2`, [Engine experiments](../engine-experiments.md)). `bench/ab_engine.sh` stops the service before the first run and starts it again after the last. Each run takes about 26 minutes and the restart after the last about 9 more, so the service is down for about an hour (`results/ab_engine-confirm-20261029.log`: cf-k1-1 15:51:07–16:18:03, the restart 19:20:23–19:29:34). It refuses tags it has used before, so a second attempt needs new ones (`bench/ab_engine.sh:170-176`). This screen has not been run.
 ```bash
-bench/make_engine_configs.py ~/dev/strata-0.1.45 cfg-s-k1
+bench/make_engine_configs.py ~/dev/strata-0.1.45-bp cfg-s-k1
 ENGINE_SCREEN_PHASES=prefill,decode,four,decode4,eval4,admit,admit28,turns bench/ab_engine.sh bench/arms-rebuild.json rb-1:R1 rb-2:R1
-python3 -B bench/ab_engine_summary.py --arms bench/arms-rebuild.json --baseline K1 cf-k1-1 cf-k1-2 cf-k1-3 cf-k1-4 rb-1 rb-2 \
+python3 -B bench/ab_engine_summary.py --arms bench/arms-rebuild.json --baseline B bp-b-1 bp-b-2 rb-1 rb-2 \
   > results/SCREEN-rebuild-$(date +%Y%m%d).md; echo "summary exit $?"
 ```
 `make_engine_configs.py` prints how `cfg-s-k1.json` differs from the live config: in `exe`, `cwd` and `log` only.
 
-The baseline: K1's four runs gave the same answers to the 12 requests that run alone (9 in the prefill phase, 3 in the decode phase), and their median rates for reading 1.2K, 4K and 16K prompts and for one user's decode varied by 0.30 %, 0.34 %, 0.29 % and 1.80 % (`results/engine-screen.jsonl`).
+The baseline: B's two runs gave the same answers to the 12 requests of the prefill and decode phases (9 and 3), and their median rates for reading 1.2K, 4K and 16K prompts and for one user's decode differed by 0.55 %, 0.32 %, 0.29 % and 1.83 % (`results/AB-backports-0.1.45.md`: 200.00 and 198.90, 377.70 and 376.50, 680.80 and 678.80, 44.50 and 43.70 tok/s). Until 2026-12-08 the baseline was K1's four runs of 2026-10-29 with the engine before the patches.
 
 Pass: `summary exit 0` (every run usable); in `results/SCREEN-rebuild-<date>.md`, R1's Answers line has no `prefill` or `decode` entry after `by phase:` (`decode4` is another phase), and in the Numbers part R1's means for those four rates are marked `within the baseline's spread`. Two runs of the deployed binary with the same configuration on 2026-10-20 (`s2-k1-1` and `s2-k1-2`, `results/s2-k1-*-arm.txt`) meet this rule. These are the screens' own measures. On another CPU (see [Before you start](#before-you-start)) a difference is not by itself a fault: the maintainer decides then.
 
