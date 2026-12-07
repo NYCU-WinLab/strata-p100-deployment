@@ -113,11 +113,12 @@ class Summary(unittest.TestCase):
                 write(r, tag, arm, at)
                 fast = arm == "C1"           # each user 50% faster, the phase only 10% shorter
                 with open(r / "engine-screen.jsonl", "a") as f:
-                    for phase, summed, tokens, wall in (("decode4", 120.0, 3600, 30.0), ("eval4", 100.0, 6000, 60.0)):
+                    for phase, summed, tokens, wall in (("decode4", 120.0, 3600, 30.0), ("eval4", 100.0, 6000, 60.0),
+                                                        ("decode8", 200.0, 7200, 40.0)):
                         f.write(json.dumps({"tag": tag, "phase": phase, "round": 0, "corpus_sha": "c0rpus",
                                             "sum_engine_decode_tok_s": summed * (1.5 if fast else 1.0),
                                             "tokens": tokens, "wall_s": wall / (1.1 if fast else 1.0),
-                                            "requests": [{"text_sha": f"{phase}{j}"} for j in range(4)]}) + "\n")
+                                            "requests": [{"text_sha": f"{phase}{j}"} for j in range(8 if phase == "decode8" else 4)]}) + "\n")
         status, out = run(b)
         self.assertEqual(status, 0, out)
         self.assertIn("| 4 users decoding, short prompts: each user's engine decode tok/s, summed (higher is better) | "
@@ -126,6 +127,10 @@ class Summary(unittest.TestCase):
                       "132.00 (132.00): +10.0% (+10.0%) |", out)
         self.assertIn("| ... all four's tokens per wall second (higher is better) | 100.00 (100.00, 100.00); spread +0.0% | "
                       "110.00 (110.00): +10.0% (+10.0%) |", out)
+        self.assertIn("| 8 users decoding, short prompts: each user's engine decode tok/s, summed (higher is better) | "
+                      "200.00 (200.00, 200.00); spread +0.0% | 300.00 (300.00): +50.0% (+50.0%) |", out)
+        self.assertIn("| ... all eight's tokens per wall second (higher is better) | 180.00 (180.00, 180.00); spread +0.0% | "
+                      "198.00 (198.00): +10.0% (+10.0%) |", out)
 
     def test_a_change_within_the_baselines_spread_is_marked(self):
         def b(r):

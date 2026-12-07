@@ -52,6 +52,9 @@ METRICS = [
     ("decode4", "4 users decoding, short prompts: each user's engine decode tok/s, summed", True,
      lambda r: r.get("sum_engine_decode_tok_s") if r["phase"] == "decode4" else None),
     ("decode4_wall", "... all four's tokens per wall second", True, lambda r: wall_rate(r, "decode4")),
+    ("decode8", "8 users decoding, short prompts: each user's engine decode tok/s, summed", True,
+     lambda r: r.get("sum_engine_decode_tok_s") if r["phase"] == "decode8" else None),
+    ("decode8_wall", "... all eight's tokens per wall second", True, lambda r: wall_rate(r, "decode8")),
     ("eval4", "4 users, thinking, sampled: each user's engine decode tok/s, summed", True,
      lambda r: r.get("sum_engine_decode_tok_s") if r["phase"] == "eval4" else None),
     ("eval4_wall", "... all four's tokens per wall second", True, lambda r: wall_rate(r, "eval4")),
@@ -152,7 +155,7 @@ def label(r: dict) -> list:
         return [(f"prefill {r['size']} #{r['i']}", r.get("text_sha"))]
     if p == "decode":
         return [(f"decode #{r['i']}", r.get("text_sha"))]
-    if p in ("four", "decode4", "eval4"):
+    if p in ("four", "decode4", "decode8", "eval4"):
         return [(f"{p} r{r['round']} #{j}", x.get("text_sha")) for j, x in enumerate(r.get("requests") or [])]
     if p in ("admit", "admit28"):
         return ([(f"{p} r{r['round']} joiner", (r.get("joiner") or {}).get("text_sha"))]

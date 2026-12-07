@@ -113,6 +113,18 @@ class Screen(unittest.TestCase):
         self.assertTrue(all(r["valid"] for r in recs[3:]))
         self.assertIn("engine_screen: requests sent: 20", buf.getvalue())       # 8 + 4 + 8
 
+    def test_the_eight_user_phase(self):
+        url = self.server()
+        out = self.dir / "screen8.jsonl"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ES.main(["--url", url, "--tag", "x", "--json", str(out), "--n", "1", "--phases", "decode8"])
+        self.assertEqual(rc, 0)
+        recs = [json.loads(l) for l in out.read_text().splitlines()]
+        self.assertEqual([(r["phase"], r["round"], len(r["requests"])) for r in recs], [("decode8", 0, 8), ("decode8", 1, 8)])
+        self.assertTrue(all(r["sum_engine_decode_tok_s"] is not None and r["tokens"] > 0 for r in recs))
+        self.assertIn("engine_screen: requests sent: 16", buf.getvalue())
+
     def test_the_default_screen_counts_its_requests(self):
         url = self.server()
         buf = io.StringIO()
