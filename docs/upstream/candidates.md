@@ -66,6 +66,10 @@ posted. Before posting, the maintainer agrees to the text, as with the earlier p
    server's own environment, not from the config's `env`, which the server passes to the engine. With `--batch-mtp`,
    `--batch 4` on a 4-card layer split and `STRATA_PIPED_MTP=1` in the config, the server prints "Drafting: none in
    parallel slots (one token per request and step); a single request still drafts" at each start
-   (`results/drafting-note-0228-20261209.txt`), and the engine says the slots draft: "--batch-mtp: 4 slot drafters on
-   CUDA3" and "STRATA_PIPED_MTP: 4 pipelined groups of 1 slot draft up to 1 MTP proposal per slot"
-   (`results/v28c-x3-1-arm.txt`). The function could read the config's `env` as well.
+   (`results/drafting-note-0228-20261209.txt`; those screens' configs had no `drafting` key, Auto, and `"drafting":
+   "mtp"` gives the same note by `drafting.py:1779-1781`), and `/metrics` carries it as `engine.drafting_note`
+   (`serve/server.py:1084`). The slots do draft: the engine kept 568 of 708 proposals in one X3 phase
+   (`results/v28c-x3-1-engine-lines.txt:73`; without `--batch-mtp`, `results/v28c-n2-1-engine-lines.txt:73` has none).
+   Only the note is wrong; the engine's arguments are not changed. `batch_mtp_dropped` and `slots_draft_nothing` could
+   judge by the environment the engine gets, `os.environ` with the config's `env` laid over it as `child_env` does,
+   for `STRATA_BATCH_MTP` and `STRATA_BATCH_MTP_SERIAL` too. Check against upstream's latest release before posting.
