@@ -1946,13 +1946,14 @@ def loader_subdirs():
 def pool_workers(args):                          # 0.2.x server.py: _configured_pool_workers, from args alone
     for flag in ("--pool-workers", "--threads"):
         for i in range(len(args) - 2, -1, -1):
-            if args[i] == flag:
+            if args[i] == flag:                  # the last one decides, even when it is no positive number
                 try:
                     n = int(args[i + 1])
                 except (TypeError, ValueError):
-                    continue
+                    break
                 if n > 0:
                     return n
+                break
     return None
 def expected(c):
     """The engine's command line, directory and environment as server.py makes them of the config c (split_joined_args,
@@ -1980,8 +1981,10 @@ def expected(c):
         ("gpu_order", len(gpus) > 1 and c.get("gpu_order") != "as_given" and "--peer-device" not in args
          and "--layer-split" not in args and layer_split_value(c) == "auto"))
         # 0.2.x keys that change the engine's arguments, drafter, cards or environment, which this model does not follow
-        + tuple((k, V02 and k in c) for k in ("user_args", "drafting", "mtp", "draft_costs", "pool_cores", "gpu_roles",
+        + tuple((k, V02 and k in c) for k in ("user_args", "mtp", "draft_costs", "pool_cores", "gpu_roles",
                                                 "gpu_none", "split_fallback", "batch_telemetry", "arch", "threads"))
+        # the drafter by name, which gives the arguments of Auto with the MTP layer here: any other choice is not modelled
+        + (("drafting", V02 and "drafting" in c and c["drafting"] != "mtp"),)
         if on]
     split = len(gpus) > 1 and "--peer-device" not in c["args"]
     if split and "--layer-split" not in args:

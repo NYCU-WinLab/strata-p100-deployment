@@ -102,6 +102,7 @@ class TuningTests(unittest.TestCase):
         # 0.2.28 with X3 (decision 0010): the batch slots draft, and the io prefetch stays off
         self.assertEqual(cfg["args"].count("--batch-mtp"), 1)
         self.assertEqual(cfg["env"]["STRATA_PIPED_MTP"], "1")
+        self.assertEqual(cfg["drafting"], "mtp")      # named: Auto would start again without a drafter
         self.assertEqual(cfg["env"]["STRATA_BATCH_SELF_COMMIT"], "0")
         self.assertEqual(cfg["env"]["STRATA_IO_PREFETCH"], "0")
         self.assertEqual(cfg["env"]["STRATA_BATCH_MTP"], "0")
@@ -569,7 +570,10 @@ class FileTests(unittest.TestCase):
             # 0.2.x keys this tool does not follow: each changes what the engine runs
             "user_args": lambda c: c.__setitem__("user_args", ["--spec", "6"]),
             "user_args empty": lambda c: c.__setitem__("user_args", []),
-            "drafting": lambda c: c.__setitem__("drafting", "off"),
+            "drafting off": lambda c: c.__setitem__("drafting", "off"),
+            # Auto: 0.2.x would start again without a drafter when a card is short of memory
+            "drafting missing": lambda c: c.pop("drafting"),
+            "drafting auto": lambda c: c.__setitem__("drafting", "auto"),
             "mtp": lambda c: c.__setitem__("mtp", "/elsewhere"),
             "draft_costs": lambda c: c.__setitem__("draft_costs", {}),
             "pool_cores": lambda c: c.__setitem__("pool_cores", [0, 1]),
@@ -821,7 +825,7 @@ class ServerIntegrationTests(unittest.TestCase):
         for profile in tool.PROFILES:
             with self.subTest(profile=profile):
                 cfg = tool.tune_config(fixture(), profile)
-                r = subprocess.run([str(VENV_PY), "-c", self.PROBE, str(RUN / "serve")],
+                r = subprocess.run([str(VENV_PY), "-B", "-c", self.PROBE, str(RUN / "serve")],
                                    input=json.dumps(cfg), capture_output=True, text=True, timeout=120)
                 self.assertEqual(r.returncode, 0, r.stderr[-2000:])
                 out = json.loads(r.stdout.strip().splitlines()[-1])
@@ -859,7 +863,7 @@ class ServerIntegrationTests(unittest.TestCase):
                  ["--pack", "--reasoning-effort", "high", "/p"], ["--x", "1", "--reasoning-effort"],
                  ["--a=b", "--reasoning-effort=high"], ["--reasoning-effort high"],
                  ["--spec-min-p", "--reasoning-effort", "--vram-reserve-mib", "1536"]]
-        r = subprocess.run([str(VENV_PY), "-c", self.SPLIT_PROBE, str(RUN / "serve")],
+        r = subprocess.run([str(VENV_PY), "-B", "-c", self.SPLIT_PROBE, str(RUN / "serve")],
                            input=json.dumps(cases), capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
         got = json.loads(r.stdout.strip().splitlines()[-1])

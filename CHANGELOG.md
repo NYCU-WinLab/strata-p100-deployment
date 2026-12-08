@@ -9,16 +9,17 @@ Notable changes to this machine and this repository, newest first. There are no 
 - The service runs Strata 0.2.28 with the batch slots' MTP drafts (X3: `--batch-mtp`, `STRATA_PIPED_MTP=1`,
   `STRATA_BATCH_SELF_COMMIT=0`) and `STRATA_IO_PREFETCH=0`, the maintainer's decision against the criteria of the
   engine experiments ([decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). The engine is the
-  binary the 0.2.28 runs used, and the config is X3's but for the paths of the new tree. 0.1.45 with the fixes is kept
+  binary the 0.2.28 runs used, and the config is X3's but for the paths of the new tree and `"drafting": "mtp"`. 0.1.45 with the fixes is kept
   at `~/dev/strata-0.1.45-fixes`.
 - 0.2.x runs its server from `terminal/` of the tree: the unit's directory and `ExecStart`, the logrotate rule, the
   default paths of the preflight, the watchdog and `check-deployment.sh`, `config/deployed-artifacts.sha256`,
   `config/strata-venv.txt` (written again from the new venv) and the two config snapshots name
   `~/dev/strata/terminal`. The unit sets `STRATA_NO_PRESET=1`, so that the user's saved tuning is not laid over the
   config after the preflight checked it.
-- `tools/configure_strata_q3.py` is checked against v0.2.28 (`SOURCE_COMMIT`). It writes X3's switches and
-  `STRATA_IO_PREFETCH=0`, and the preflight refuses a config without them, or with a key of 0.2.x that changes what the
-  engine runs and that the tool does not follow (`UNFOLLOWED_KEYS`).
+- `tools/configure_strata_q3.py` is checked against v0.2.28 (`SOURCE_COMMIT`). It writes X3's switches,
+  `STRATA_IO_PREFETCH=0` and `"drafting": "mtp"` (the arguments of Auto, without Auto's start again with no drafter
+  when a card runs out of memory), and the preflight refuses a config without them, or with a key of 0.2.x that changes
+  what the engine runs and that the tool does not follow (`UNFOLLOWED_KEYS`).
 - `scripts/check-drift.sh` compares the whole git checkout of the tree with the pinned commit when the server runs
   from its `terminal/`, looks for stray modules and checks the venv there, and models the engine's environment as
   0.2.x's `server.py` makes it (`GGML_NO_BACKTRACE`, `MALLOC_ARENA_MAX`, `OMP_NUM_THREADS`,
@@ -27,8 +28,8 @@ Notable changes to this machine and this repository, newest first. There are no 
 - The preflight's memory gate is 45 GiB (42 before): 0.2.28 with X3 took up to 38.2 GiB at start in its five runs
   (`results/v28[bcd]-x3-*-arm.txt`), and a start at the gate leaves the 6 GiB floor.
 - `bench/` defaults to `~/dev/strata/terminal` for the service's engine, config, venv and log. The prompt corpus of
-  `bench/stress_matrix.py` and `bench/engine_screen.py` is read from `~/dev/strata-0.1.45`, so the screens keep the
-  corpus of every screen so far.
+  `bench/stress_matrix.py` and `bench/engine_screen.py` is read from `~/dev/strata-0.1.45-orig`, so the screens keep
+  the corpus they used from the IQ3_S screen on.
 - The upgrade runbook gives the switch window for a 0.2.x tree, and records what changed for 0.2.x.
 
 ## 2026-12-08
