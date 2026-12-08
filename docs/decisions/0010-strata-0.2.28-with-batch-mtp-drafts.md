@@ -63,10 +63,10 @@ different calls) is worth a longer first token for a long prompt that joins busy
 - Bad, because the answers change and their quality is not yet measured: a quality check on the live service follows
   the switch (`~/dev/p100-q3-eval/ab_eval.py`), and a drop is a reason to roll back.
 - Bad, because the runbooks for a rebuild and for the next upgrade still describe the 0.1.45 tree in places.
-- Bad, because 0.2.28's server says at each start, and in `/metrics`' drafting note, that the batch slots do not
-  draft: it reads `STRATA_PIPED_MTP` from its own environment, not from the config's `env`. The engine's start-up
-  lines show they do (`results/drafting-note-0228-20261209.txt`, `results/v28c-x3-1-arm.txt`;
-  [candidates](../upstream/candidates.md), item 7).
+- Bad, because 0.2.28's server says at each start, and in `/metrics`' `engine.drafting_note`, that the batch slots do
+  not draft: it reads `STRATA_PIPED_MTP` from its own environment, not from the config's `env`
+  (`results/drafting-note-0228-20261209.txt`). They do: the engine kept 568 of 708 proposals in one X3 phase
+  (`results/v28c-x3-1-engine-lines.txt`). Only the note is wrong ([candidates](../upstream/candidates.md), item 7).
 
 ### Confirmation
 
