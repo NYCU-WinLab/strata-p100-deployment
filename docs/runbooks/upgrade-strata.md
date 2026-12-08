@@ -19,7 +19,7 @@ Since 2026-12-08 the deployed tree is 0.1.45 with the three commits of `patches/
    git -C ~/dev/strata-git fetch origin tag <tag>
    git -C ~/dev/strata-git show <tag>:src/kernels/ngram.cpp | grep -n 'if (impl_->locked) return'
    ```
-   No output means that the release does not have the line that PR #2918 adds (v0.1.45 does not), so it must also keep `--no-ple-prefetch`. If upstream fixed it in another way, read `PleTable::gather_batch` to check whether it still issues the hint when the table is locked.
+   No output means that the release does not have the line of PR #2918's first version (`7114105c8`; v0.1.45 does not), so it must also keep `--no-ple-prefetch` unless upstream fixed it in another way. v0.2.29 skips the hints in another way (see [What an upgrade to 0.2.x changes here](#what-an-upgrade-to-02x-changes-here)). In any release without the line, read `PleTable::gather_batch` to check whether it still issues the hint when the table is locked.
 2. Build the new release in a separate directory, without touching `~/dev/strata`:
    ```bash
    git -C ~/dev/strata-git worktree add --detach ~/dev/strata-<version> <tag>
@@ -113,7 +113,10 @@ the three commits of `patches/strata-0.1.45/` (`git merge-base --is-ancestor`), 
   `tests/test_configure_strata_q3.py` skips its server tests when `serve/server.py` is not at the tree's root.
 - Step 1: the file is `engine/src/kernels/ngram.cpp`; with the old path `git show` fails and the grep prints nothing,
   which reads as "the line is missing". At v0.2.28 the line is missing; `PleTable::gather_batch` skips the hint for a locked table only on its threaded path
-  (2048 rows or more), and the decode's serial path still hints, so `--no-ple-prefetch` stays.
+  (2048 rows or more), and the decode's serial path still hints, so `--no-ple-prefetch` stays. v0.2.29 (identical to
+  main `3f72fa282`) has `eae0e2f63` and `188b6b1f0`: a locked table gets no row hints on either path, 0 for 64 rows and
+  0 for 4096 in a CPU build (`results/pr2918-reduced-20261208.txt`). Whether `--no-ple-prefetch` can go with it is not
+  measured here.
 - Steps 2 and 6 and [rebuild](rebuild.md): `LLAMA_CPP_COMMIT` is in `terminal/setup.py`, there is no
   `third_party/llama.cpp` to copy, and `bench/build-engine.sh` takes ninja from `~/dev/strata/.venv`, which the new
   venv does not have. The build needed the account's limit lifted to 12 GiB

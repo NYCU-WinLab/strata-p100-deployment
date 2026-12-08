@@ -1,0 +1,406 @@
+# PR #2918 reduced to the hint fix of #7930 (2026-12-08): builds and runs on upstream main 3f72fa282, which is
+# identical to v0.2.29 (gh api compare v0.2.29...3f72fa282: identical). CPU only; run as the maintainer, in
+# `systemd-run --user --scope -p MemoryMax=2G -p MemorySwapMax=0 -- choom -n 500 -- nice -n 19 bash run.sh <scratch>`.
+# <scratch> stands for the session's scratch directory; the mutants (m1-m9) are copies of the PR head's ngram.cpp
+# with the change shown in the diff section. m1 is main's hint line. m8 drops the small-batch path of eae0e2f63, so a
+# table whose lock was refused also gets hints on small batches; the test checks that table only on the threaded path,
+# and m8 passes. The selftest lines below are filtered (grep | head -6, see run.sh); the verdict is the exit status.
+
+== run.sh
+#!/bin/bash
+# Builds ple_reader_test (and a hint counter) from upstream Strata at the PR head and at main, plus wrong versions of
+# ngram.cpp, and runs them at three RLIMIT_MEMLOCK values. CPU only; small tables in a scratch directory.
+set -u
+S=$1; UP=$S/up-main/engine; B=$S/rec2918/bin; T=$S/rec2918/tmp; rm -rf "$B" "$T"; mkdir -p "$B" "$T"
+cd "$UP" || exit 2
+HEAD_SHA=$(git rev-parse HEAD); MAIN=3f72fa282604d2405e00a73c928c5076bc0c0df0
+echo "date: $(date -u +%Y-%m-%dT%H:%MZ)"
+echo "upstream main: $(git rev-parse $MAIN)"
+echo "PR #2918 head: $HEAD_SHA ($(git log -1 --format=%s HEAD))"
+echo "compiler: $(g++ --version | head -1)"
+echo "hardware threads: $(nproc); kernel: $(uname -r)"
+echo "account's RLIMIT_MEMLOCK: $(ulimit -l) KiB soft, $(ulimit -Hl) KiB hard"
+FLAGS="-std=c++20 -O2 -pthread -Wall -Wextra -Wshadow -Iinclude -Isrc"
+REST="src/ngram/ple_reader.cpp src/platform/direct_file.cpp src/platform/memory.cpp"
+echo "build: g++ $FLAGS <ngram.cpp> $REST src/ngram/ple_reader_test.cpp"
+build() { # name ngram.cpp test.cpp
+  if g++ $FLAGS "$2" $REST "$3" -o "$B/$1" 2> "$B/$1.warn"; then
+    echo "  built $1: $(grep -c "warning:" "$B/$1.warn") warnings"; grep "warning:" "$B/$1.warn" | sed "s|^|    |"
+  else echo "  build of $1 failed:"; cat "$B/$1.warn"; fi
+}
+git show $MAIN:engine/src/kernels/ngram.cpp > "$T/ngram-main.cpp"
+git show $MAIN:engine/src/ngram/ple_reader_test.cpp > "$T/test-main.cpp"
+echo; echo "== builds"
+build pr-head src/kernels/ngram.cpp src/ngram/ple_reader_test.cpp
+build main-ngram-with-pr-test "$T/ngram-main.cpp" src/ngram/ple_reader_test.cpp
+build main "$T/ngram-main.cpp" "$T/test-main.cpp"
+for m in "$S"/ple-build/mut/m[1-9]*.cpp; do n=$(basename "$m" .cpp); build "$n" "$m" src/ngram/ple_reader_test.cpp; done
+echo; echo "== wrong versions of ngram.cpp: diff against the PR head's"
+for m in "$S"/ple-build/mut/m[1-9]*.cpp; do echo "-- $(basename "$m" .cpp)"; diff src/kernels/ngram.cpp "$m"; done
+echo; echo "== ple_reader_test --selftest, each at RLIMIT_MEMLOCK soft=hard of 8428400640, 65536 and 0 bytes"
+for b in pr-head main main-ngram-with-pr-test $(cd "$B" && ls m[1-9]* | grep -v warn); do
+  for lim in 8428400640 65536 0; do
+    out=$(cd "$T" && prlimit --memlock=$lim:$lim "$B/$b" --selftest 2>&1); rc=$?
+    echo "-- $b memlock $lim: exit $rc"
+    printf '%s\n' "$out" | grep -E 'ple row hints|row hints|FAIL|fail|note|locked' | head -6
+  done
+done
+echo; echo "== hint counter (hint_probe.cpp, built with main's ple_reader_test.cpp): an 8192-row IQ4_NL table opened with the lock"
+sed "s|#include \"ple_reader_test.cpp\"|#include \"$T/test-main.cpp\"|" "$S/ple-build/hint_probe.cpp" > "$T/hint_probe.cpp"
+echo "hint_probe.cpp:"; cat "$S/ple-build/hint_probe.cpp"
+for v in main pr-head; do
+  src=src/kernels/ngram.cpp; [ $v = main ] && src=$T/ngram-main.cpp
+  g++ $FLAGS -Isrc/ngram "$src" $REST "$T/hint_probe.cpp" -o "$B/probe-$v" 2> "$B/probe-$v.warn" || { echo "probe build $v failed"; cat "$B/probe-$v.warn"; continue; }
+  for lim in 8428400640 0; do
+    echo "-- ngram.cpp of $v, memlock $lim:"; (cd "$T" && prlimit --memlock=$lim:$lim "$B/probe-$v" "$T"); echo "   exit $?"
+  done
+done
+
+== output
+date: 2026-12-08T12:56Z
+upstream main: 3f72fa282604d2405e00a73c928c5076bc0c0df0
+PR #2918 head: 3da9500bd5cbf5acfc04ae2f90564b6a57a91317 (ple: send the row hints for a table whose lock was refused (#7930))
+compiler: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+hardware threads: 8; kernel: 6.8.0-138-generic
+account's RLIMIT_MEMLOCK: 8230860 KiB soft, 8230860 KiB hard
+build: g++ -std=c++20 -O2 -pthread -Wall -Wextra -Wshadow -Iinclude -Isrc <ngram.cpp> src/ngram/ple_reader.cpp src/platform/direct_file.cpp src/platform/memory.cpp src/ngram/ple_reader_test.cpp
+
+== builds
+  built pr-head: 4 warnings
+    src/kernels/ngram.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    src/kernels/ngram.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    src/kernels/ngram.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    src/kernels/ngram.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built main-ngram-with-pr-test: 4 warnings
+    <scratch>/rec2918/tmp/ngram-main.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/rec2918/tmp/ngram-main.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/rec2918/tmp/ngram-main.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/rec2918/tmp/ngram-main.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built main: 4 warnings
+    <scratch>/rec2918/tmp/ngram-main.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/rec2918/tmp/ngram-main.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/rec2918/tmp/ngram-main.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/rec2918/tmp/ngram-main.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m1_main_hint_faulted: 4 warnings
+    <scratch>/ple-build/mut/m1_main_hint_faulted.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m1_main_hint_faulted.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m1_main_hint_faulted.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m1_main_hint_faulted.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m2_revert_7930: 4 warnings
+    <scratch>/ple-build/mut/m2_revert_7930.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m2_revert_7930.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m2_revert_7930.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m2_revert_7930.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m3_threaded_in_ram_always: 4 warnings
+    <scratch>/ple-build/mut/m3_threaded_in_ram_always.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m3_threaded_in_ram_always.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m3_threaded_in_ram_always.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m3_threaded_in_ram_always.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m4_small_fastpath_any_map: 4 warnings
+    <scratch>/ple-build/mut/m4_small_fastpath_any_map.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m4_small_fastpath_any_map.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m4_small_fastpath_any_map.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m4_small_fastpath_any_map.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m5_hint_inverted: 4 warnings
+    <scratch>/ple-build/mut/m5_hint_inverted.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m5_hint_inverted.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m5_hint_inverted.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m5_hint_inverted.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m6_lock_flag_never_set: 4 warnings
+    <scratch>/ple-build/mut/m6_lock_flag_never_set.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m6_lock_flag_never_set.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m6_lock_flag_never_set.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m6_lock_flag_never_set.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m7_lock_requested_not_succeeded: 4 warnings
+    <scratch>/ple-build/mut/m7_lock_requested_not_succeeded.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m7_lock_requested_not_succeeded.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m7_lock_requested_not_succeeded.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m7_lock_requested_not_succeeded.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m8_no_small_fastpath: 4 warnings
+    <scratch>/ple-build/mut/m8_no_small_fastpath.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m8_no_small_fastpath.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m8_no_small_fastpath.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m8_no_small_fastpath.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+  built m9_close_keeps_locked: 4 warnings
+    <scratch>/ple-build/mut/m9_close_keeps_locked.cpp:318:68: warning: declaration of ‘raw’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m9_close_keeps_locked.cpp:326:30: warning: declaration of ‘file’ shadows a member of ‘strata::kernels::PleTable::Impl’ [-Wshadow]
+    <scratch>/ple-build/mut/m9_close_keeps_locked.cpp:514:27: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+    <scratch>/ple-build/mut/m9_close_keeps_locked.cpp:515:24: warning: declaration of ‘t’ shadows a previous local [-Wshadow]
+
+== wrong versions of ngram.cpp: diff against the PR head's
+-- m1_main_hint_faulted
+813c813
+<         if (impl_->data == nullptr || !g_ple_prefetch || impl_->locked) return;
+---
+>         if (impl_->data == nullptr || !g_ple_prefetch || impl_->locked || impl_->faulted) return;
+-- m2_revert_7930
+844c844
+<         const bool in_ram = impl_->locked;
+---
+>         const bool in_ram = impl_->locked || impl_->faulted;
+-- m3_threaded_in_ram_always
+844c844
+<         const bool in_ram = impl_->locked;
+---
+>         const bool in_ram = true;
+-- m4_small_fastpath_any_map
+906c906
+<     if (impl_->data != nullptr && (impl_->locked || impl_->faulted)) {
+---
+>     if (impl_->data != nullptr) {
+-- m5_hint_inverted
+813c813
+<         if (impl_->data == nullptr || !g_ple_prefetch || impl_->locked) return;
+---
+>         if (impl_->data == nullptr || !g_ple_prefetch || !impl_->locked) return;
+-- m6_lock_flag_never_set
+531c531
+<             impl_->locked = true;
+---
+>             (void) 0;
+-- m7_lock_requested_not_succeeded
+529a530
+>         impl_->locked = true;
+-- m8_no_small_fastpath
+906c906
+<     if (impl_->data != nullptr && (impl_->locked || impl_->faulted)) {
+---
+>     if (false) {
+-- m9_close_keeps_locked
+589c589
+<     impl_->locked = false;   // the unmap below releases the lock
+---
+>     // the unmap below releases the lock
+
+== ple_reader_test --selftest, each at RLIMIT_MEMLOCK soft=hard of 8428400640, 65536 and 0 bytes
+-- pr-head memlock 8428400640: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): none on a locked table, some on a mapped one, some on a table whose lock was refused (threaded path): OK
+-- pr-head memlock 65536: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): none on a locked table, some on a mapped one, some on a table whose lock was refused (threaded path): OK
+-- pr-head memlock 0: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): some on a mapped one, some on a table whose lock was refused (threaded path): OK
+-- main memlock 8428400640: exit 0
+-- main memlock 65536: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- main memlock 0: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- main-ngram-with-pr-test memlock 8428400640: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- main-ngram-with-pr-test memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- main-ngram-with-pr-test memlock 0: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m1_main_hint_faulted memlock 8428400640: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m1_main_hint_faulted memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m1_main_hint_faulted memlock 0: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m2_revert_7930 memlock 8428400640: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m2_revert_7930 memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m2_revert_7930 memlock 0: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m3_threaded_in_ram_always memlock 8428400640: exit 1
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 64 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m3_threaded_in_ram_always memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 64 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m3_threaded_in_ram_always memlock 0: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 64 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m4_small_fastpath_any_map memlock 8428400640: exit 1
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 2048 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- m4_small_fastpath_any_map memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 2048 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- m4_small_fastpath_any_map memlock 0: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 2048 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- m5_hint_inverted memlock 8428400640: exit 1
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m5_hint_inverted memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m5_hint_inverted memlock 0: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: gather_batch made no row hints on the threaded path
+-- m6_lock_flag_never_set memlock 8428400640: exit 1
+FAIL src/ngram/ple_reader_test.cpp:677: locked() 0, but VmLck went from 0 to 48 kB
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- m6_lock_flag_never_set memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:677: locked() 0, but VmLck went from 0 to 48 kB
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- m6_lock_flag_never_set memlock 0: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): some on a mapped one, some on a table whose lock was refused (threaded path): OK
+-- m7_lock_requested_not_succeeded memlock 8428400640: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: locked() does not say what VmLck says
+-- m7_lock_requested_not_succeeded memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: locked() does not say what VmLck says
+-- m7_lock_requested_not_succeeded memlock 0: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:677: locked() 1, but VmLck went from 0 to 0 kB
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:725: a refused lock: locked() does not say what VmLck says
+-- m8_no_small_fastpath memlock 8428400640: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): none on a locked table, some on a mapped one, some on a table whose lock was refused (threaded path): OK
+-- m8_no_small_fastpath memlock 65536: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): none on a locked table, some on a mapped one, some on a table whose lock was refused (threaded path): OK
+-- m8_no_small_fastpath memlock 0: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): some on a mapped one, some on a table whose lock was refused (threaded path): OK
+-- m9_close_keeps_locked memlock 8428400640: exit 1
+FAIL src/ngram/ple_reader_test.cpp:688: closed: locked() 1, VmLck 0 kB, was 0
+FAIL src/ngram/ple_reader_test.cpp:692: opened without the lock: locked() 1, VmLck 0 kB, was 0
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- m9_close_keeps_locked memlock 65536: exit 1
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+FAIL src/ngram/ple_reader_test.cpp:688: closed: locked() 1, VmLck 0 kB, was 0
+FAIL src/ngram/ple_reader_test.cpp:692: opened without the lock: locked() 1, VmLck 0 kB, was 0
+FAIL src/ngram/ple_reader_test.cpp:695: a mapped table: gather_batch made 0 and 0 row hints
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+-- m9_close_keeps_locked memlock 0: exit 0
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+note: mlock refused (raise `ulimit -l`), a locked table is not tested
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+ple row hints (Linux): some on a mapped one, some on a table whose lock was refused (threaded path): OK
+
+== hint counter (hint_probe.cpp, built with main's ple_reader_test.cpp): an 8192-row IQ4_NL table opened with the lock
+hint_probe.cpp:
+// Counts the MADV_WILLNEED calls PleTable::gather_batch makes on a table opened as --ple-io ram does (mmap + lock),
+// for a small batch (4 tokens) and a prompt-sized one (256 tokens = 4096 rows, the threaded path).
+// Run once with the lock allowed and once under `prlimit --memlock=0:0` (the lock is refused; the table is only touched).
+#define main ple_selftest_main
+#include "ple_reader_test.cpp"
+#undef main
+#include <sys/syscall.h>
+#include <unistd.h>
+#include <atomic>
+
+static std::atomic<long> g_willneed{0};
+extern "C" int madvise(void* addr, size_t len, int advice) {
+    if (advice == MADV_WILLNEED) g_willneed.fetch_add(1, std::memory_order_relaxed);
+    return (int) syscall(SYS_madvise, addr, len, advice);
+}
+
+int main(int argc, char** argv) {
+    const std::string dir = argc > 1 ? argv[1] : "/tmp";
+    const k::PleFormatInfo* fmt = nullptr;
+    for (int i = 0; i < k::ple_format_count(); ++i)
+        if (std::string(k::ple_formats()[i].name) == "IQ4_NL") fmt = &k::ple_formats()[i];
+    if (fmt == nullptr) { std::printf("no IQ4_NL\n"); return 2; }
+    const uint32_t rows = 8192;
+    const std::string path = write_format_table(dir, *fmt, rows);
+    if (path.empty()) { std::printf("cannot write table\n"); return 2; }
+    k::PleTable t;
+    std::string err;
+    k::PleIoOptions io;
+    io.mode = k::PleIo::Mmap;
+    io.lock = true;
+    if (!t.open(path, err, io)) { std::printf("open: %s\n", err.c_str()); return 2; }
+    std::printf("hardware threads %u, locked() %d\n", std::thread::hardware_concurrency(), (int) t.locked());
+    std::mt19937 rng(7);
+    for (size_t nt : {(size_t) 4, (size_t) 256}) {
+        std::vector<uint32_t> req(nt * k::PLE_N_HEADS);
+        for (auto& r : req) r = rng() % rows;
+        std::vector<float> out(nt * (size_t) k::PLE_N_HEADS * k::PLE_HEAD_DIM);
+        const long before = g_willneed.load();
+        if (!t.gather_batch(req.data(), nt, out.data(), err)) { std::printf("gather_batch: %s\n", err.c_str()); return 2; }
+        std::printf("gather_batch %zu tokens (%zu rows): %ld MADV_WILLNEED calls\n", nt, req.size(), g_willneed.load() - before);
+    }
+    t.close();
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+    return 0;
+}
+-- ngram.cpp of main, memlock 8428400640:
+hardware threads 8, locked() 1
+gather_batch 4 tokens (64 rows): 0 MADV_WILLNEED calls
+gather_batch 256 tokens (4096 rows): 0 MADV_WILLNEED calls
+   exit 0
+-- ngram.cpp of main, memlock 0:
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+hardware threads 8, locked() 0
+gather_batch 4 tokens (64 rows): 0 MADV_WILLNEED calls
+gather_batch 256 tokens (4096 rows): 0 MADV_WILLNEED calls
+   exit 0
+-- ngram.cpp of pr-head, memlock 8428400640:
+hardware threads 8, locked() 1
+gather_batch 4 tokens (64 rows): 0 MADV_WILLNEED calls
+gather_batch 256 tokens (4096 rows): 0 MADV_WILLNEED calls
+   exit 0
+-- ngram.cpp of pr-head, memlock 0:
+strata: the PLE table (0.0 GiB) was not locked in RAM: this program may lock only 0.0 GiB (RLIMIT_MEMLOCK). It still works, with the table's pages faulted in but reclaimable; the lock was measured up to 6% faster in decode (#4671). In a systemd service set LimitMEMLOCK=infinity, elsewhere run `ulimit -l unlimited`
+hardware threads 8, locked() 0
+gather_batch 4 tokens (64 rows): 0 MADV_WILLNEED calls
+gather_batch 256 tokens (4096 rows): 4096 MADV_WILLNEED calls
+   exit 0
