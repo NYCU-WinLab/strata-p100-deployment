@@ -17,7 +17,7 @@ experiments](../engine-experiments.md)):
 - 0.2.28 against 0.1.45 with the fixes (`results/SCREEN-0228b-vs-b.md`): four users' total +14.2% (32.82 against
   28.73 tok/s); a 16K prompt joining three decoders waits 10.9% longer for its first token (27.76 against 25.03 s), a
   28K prompt 9.8% longer (43.22 against 39.38 s); the decoders' longest gap falls 29.4% and 37.7%. By the first
-  plan's rule (no metric worse by more than 5%) 0.2.28 does not go on.
+  plan's rule (no metric worse than B's by more than 5 points plus the spread of B's two runs) 0.2.28 does not go on.
 - X3 against 0.2.28 without it (N2), two runs each (`results/CONFIRM-0228c.md`): X3 is `--batch-mtp`,
   `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`, so the four batch slots draft with the MTP layer too. Four
   users' total +14.9% (37.87 against 32.97 tok/s), decode4's summed rate +10.5%, eval4's wall rate +20.4%; decode4's
@@ -46,7 +46,8 @@ different calls) is worth a longer first token for a long prompt that joins busy
   runs used.
 - `configure_strata_q3.py` writes X3's switches and `STRATA_IO_PREFETCH=0`, and the preflight refuses a config
   without them. It also refuses a config that holds a key of 0.2.x that changes what the engine runs and that the tool
-  does not follow (`user_args`, `drafting`, `mtp`, `draft_costs`, `pool_cores`, `gpu_roles`, `split_fallback`).
+  does not follow (`user_args`, `drafting`, `mtp`, `draft_costs`, `pool_cores`, `gpu_roles`, `split_fallback`, `gpu_none`,
+  `arch`, `threads`, `batch_telemetry`).
 - The unit sets `STRATA_NO_PRESET=1`: 0.2.x would otherwise lay the user's saved tuning over the config at each start,
   after the preflight checked it.
 
@@ -54,7 +55,8 @@ different calls) is worth a longer first token for a long prompt that joins busy
 
 - Good, because a batch of four users gets more tokens per second.
 - Bad, because a long prompt that joins three decoders waits longer for its first token (0.2.28: +10.9% at 16K, +9.8%
-  at 28K against 0.1.45; X3 adds 1.6% at 16K against N2).
+  at 28K against 0.1.45; X3 adds 1.6% at 16K and 1.4% at 28K against N2), and with X3 the longest pause of those
+  decoders while a 28K prompt is read is 24.4% longer than with N2 (0.553 to 0.688 s; `results/CONFIRM-0228c.md`).
 - Bad, because the answers change and their quality is not yet measured: a quality check on the live service follows
   the switch (`~/dev/p100-q3-eval/ab_eval.py`), and a drop is a reason to roll back.
 - Bad, because the runbooks for a rebuild and for the next upgrade still describe the 0.1.45 tree in places.
@@ -64,6 +66,15 @@ different calls) is worth a longer first token for a long prompt that joins busy
 `scripts/check-drift.sh` reports no drift: the tree at `e654c3151`, the engine and config of
 `config/deployed-artifacts.sha256`, and the engine's command line and environment as 0.2.28's `server.py` makes them
 from the config. `scripts/check-deployment.sh` reports no problems.
+
+## Pros and Cons of the Options
+
+- 0.2.28 with X3: the most tokens per second for several users (four users +14.9% over 0.2.28 without X3); the
+  first token of a long prompt that joins decoders comes later, and the answers differ from 0.2.28's without X3.
+- 0.2.28 without X3: four users +14.2% over 0.1.45 with the fixes and a shorter longest pause of the decoders while a
+  long prompt is read (0.70 to 0.49 s at 16K, 0.76 to 0.47 s at 28K; `results/SCREEN-0228b-vs-b.md`); the first token of
+  a long joining prompt comes 9.8–10.9% later. The same work on the layout as option 1.
+- 0.1.45 with the fixes: no work, and the shortest first token for a long joining prompt; four users get the least.
 
 ## More Information
 

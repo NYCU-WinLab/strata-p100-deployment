@@ -3,7 +3,7 @@
 (bench/ab_engine.sh), so that their speed and their answers can be compared request by request.  Standard library only.
 
 Every prompt starts with a fixed nonce (the seed, the phase and the slice offset): nothing is reused inside a run, and
-every arm reads the same text, cut by the server's own token count (stress_matrix.sized, from ~/dev/strata's docs).
+every arm reads the same text, cut by the server's own token count (stress_matrix.sized, from the docs of ~/dev/strata-0.1.45, 0.1.45's tree).
 Answers are greedy (temperature 0, reasoning off), so an arm that keeps the arithmetic answers byte for byte as the
 baseline does.  The phases, in this order, with nothing else in flight:
   prefill  fresh prompts of about 1.2K, 4K and 16K tokens, --n of each, 32 tokens out: the engine's read rate
@@ -274,7 +274,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--warm-up", action="store_true", help="read one fixed ~2K-token prompt and exit")
     ap.add_argument("--url", default=SM.URL, help="the server (default %(default)s)")
-    ap.add_argument("--corpus", help="the text the prompts are cut from (default: ~/dev/strata's docs)")
+    ap.add_argument("--corpus", help="the text the prompts are cut from (default: the docs of ~/dev/strata-0.1.45)")
     ap.add_argument("--tag")
     ap.add_argument("--json")
     ap.add_argument("--n", type=int, default=3)

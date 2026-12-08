@@ -54,7 +54,7 @@ SPEC=${1:?ARMS.json}; shift
 [ $# -ge 1 ] || { echo "usage: bench/ab_engine.sh ARMS.json TAG:ARM ..." >&2; exit 2; }
 D=$(cd "$(dirname "$0")/.." && pwd)
 R=$D/results
-PY=${AB_ENGINE_PY:-$HOME/dev/strata/.venv/bin/python}  # the deployed tree's venv: the same requirements in 0.1.45
+PY=${AB_ENGINE_PY:-$HOME/dev/strata/terminal/.venv/bin/python}  # the deployed venv (0.2.x: under terminal/)
 IDLE_WAIT_S=${AB_ENGINE_IDLE_WAIT_S:-900}           # how long the running service may take to finish its replies
 # (test hooks: tests/ab_engine_stubs.sh gives a corpus and a short admission delay to bench/engine_screen.py)
 SCREEN_ARGS=(); [ -n "${AB_ENGINE_CORPUS:-}" ] && SCREEN_ARGS+=(--corpus "$AB_ENGINE_CORPUS")
@@ -249,7 +249,7 @@ EOF2
 # an engine is a process whose command line STARTS with the deployed tree's or the tested tree's engine: a shell or an
 # editor whose command line merely mentions it is not one (pgrep -f matches anywhere); any other process on a GPU
 # still shows in stop_all's VRAM check
-PROD_TREE=${AB_ENGINE_PROD_TREE:-$HOME/dev/strata}
+PROD_TREE=${AB_ENGINE_PROD_TREE:-$HOME/dev/strata/terminal}   # where the service's engine-cuda12/ and config are
 ENGINE_RE="^($(printf '%s' "$PROD_TREE" | sed 's/[.[\*^$/]/\\&/g')|$(printf '%s' "$TREE" | sed 's/[.[\*^$/]/\\&/g'))/engine-cuda12(-[A-Za-z0-9._]+)?/strata --serve"
 engine_pid() { local m; m=$(systemctl show -p MainPID --value "$1"); [[ "$m" =~ ^[1-9][0-9]*$ ]] && pgrep -P "$m" -f "$ENGINE_RE" | head -1; }
 # strata-preflight.sh refuses to start strata-q3 while any command line holds "engine-cuda12/strata --serve" (its test

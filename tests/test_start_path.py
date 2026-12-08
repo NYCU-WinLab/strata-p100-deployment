@@ -136,6 +136,24 @@ class MemoryGate(unittest.TestCase):
         self.assertGreaterEqual(int(gate.group(1)), max(took) + 6, took)
         self.assertLessEqual(int(gate.group(1)), min(saw), saw)
 
+    def test_a_start_at_the_gate_leaves_the_floor_with_x3(self):
+        # the same for the engine deployed since 2026-12-09, 0.2.28 with X3 (--batch-mtp): what its runs' engines saw
+        # available at their start (the memory guard's line) less MemAvailable after the load, the settle and the
+        # warm-up (the arm records' line), plus the 6 GiB floor
+        took, saw = [], []
+        for f in sorted((ROOT / "results").glob("v28*-x3-*-arm.txt")):
+            text = f.read_text()
+            self.assertIn("--batch-mtp", text, f)
+            before = float(re.search(r"available ([\d.]+) GiB \(MemAvailable", text).group(1))
+            after = int(re.search(r"^zfs_arc_max .* MemAvailable (\d+) kB$", text, re.M).group(1))
+            took.append(before - after / 1024 ** 2)
+            saw.append(before)
+        self.assertEqual(len(took), 5, "X3's runs: v28b-x3-1, v28c-x3-1/2, v28d-x3-1/2")
+        gate = int(re.search(r"^MIN_AVAIL_GIB=\$\{STRATA_MIN_AVAIL_GIB:-(\d+)\}$",
+                             (ROOT / "scripts/strata-preflight.sh").read_text(), re.M).group(1))
+        self.assertGreaterEqual(gate, max(took) + 6, took)
+        self.assertLessEqual(gate, min(saw), saw)
+
 
 @unittest.skipUnless(os.path.exists("/dev/nvidia3"), "machine: the preflight needs /dev/nvidia3, which it checks itself")
 class Preflight(unittest.TestCase):

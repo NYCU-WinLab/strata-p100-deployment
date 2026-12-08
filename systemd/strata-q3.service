@@ -14,9 +14,11 @@ User=thc1006
 Group=thc1006
 WorkingDirectory=/home/thc1006/dev/strata/terminal
 Environment=PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-# how long server.py waits for the engine's READY (its default is 900 s; the engine inherits this variable).  IQ3_S's
-# first start read its experts from the rotational disk at about 60 MB/s and was still loading at 900 s
-# (results/ab-iq3s-1-switch.txt); 1800 s is what strata-wait-ready.sh allows
+# how long server.py waits for the engine's READY (its default is 900 s; the engine inherits this variable).  Since
+# 0.2.x (#7060) it is how long a start may go without a sign of life (a new log line, or more bytes read from disk),
+# and a start ends after 7200 s at most (terminal/serve/server.py READY_CEILING_S).  IQ3_S's first start read its
+# experts from the rotational disk at about 60 MB/s and was still loading at 900 s (results/ab-iq3s-1-switch.txt);
+# 1800 s is what strata-wait-ready.sh allows
 Environment=STRATA_ENGINE_READY_S=1800
 # 0.2.x lays the active tuning of the user's preset store over the config at each start, after the preflight has
 # checked the config (terminal/serve/server_parts/http_api.py, terminal/strata_control/presets.py); this turns it off

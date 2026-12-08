@@ -111,7 +111,7 @@ REFUSED_FLAGS = {
     "--vision": "This text-service profile requires setup --vision no",
 }
 # Each key's own test in the audited source reads these values as meant: "0" is off for every key set to "0", and the
-# two set to "1" are on.
+# three set to "1" are on.
 ENV_DEFAULTS = {
     # --resident-experts page-locks the experts no card holds while leaving this much of the available RAM free
     # (engine default 4); the same 6 GiB floor as parking (PARK_MIN_FREE_MIB)
@@ -151,8 +151,11 @@ ENV_DEFAULTS = {
 # Keys 0.2.x reads from the config that change the engine's command line, its drafter or its cards, and that this tool
 # neither writes nor follows: "user_args" are laid over "args" at each start, "drafting" picks the drafter, "mtp" and
 # "draft_costs" its file and its costs, "pool_cores" the CPU pool's cores, "gpu_roles" the cards' order and roles,
-# "split_fallback" a second engine.  A config with one of them would run what the preflight never checked
-UNFOLLOWED_KEYS = ("user_args", "drafting", "mtp", "draft_costs", "pool_cores", "gpu_roles", "split_fallback")
+# "split_fallback" a second engine, "gpu_none" no card, "arch" another model path (engines.py), "threads" a --threads
+# argument and the CPU pool's size, "batch_telemetry" the engine's telemetry environment.  A config with one of them
+# would run what the preflight never checked
+UNFOLLOWED_KEYS = ("user_args", "drafting", "mtp", "draft_costs", "pool_cores", "gpu_roles", "split_fallback",
+                   "gpu_none", "arch", "threads", "batch_telemetry")
 # The differences a start may have and only warns about (strata-preflight.sh): the tuning steps (--prefill,
 # --pool-workers, --vram-reserve-mib) and the fields the web Settings view edits.  Every other difference in
 # changes() changes memory placement or what the engine computes, and the service refuses to start on it.  So does
