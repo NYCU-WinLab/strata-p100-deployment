@@ -58,3 +58,14 @@ posted. Before posting, the maintainer agrees to the text, as with the earlier p
    (`results/engine-screen.jsonl`, tags v28b-*). 0.1.45 gave a rate for all four of bp-b-1's, each at 1,040 chunks.
    `serve/test_request_accounting.py` keeps a rate unknown when a leg's figures are missing, so the cut leg seems to
    lose its decode time. A client that reads `timings` for speed sees nothing for these.
+
+## 2026-12-09
+
+7. **0.2.28's server says the batch slots do not draft when `STRATA_PIPED_MTP` is set in the config's `env`.**
+   `drafting.batch_mtp_dropped` (`terminal/strata_control/drafting.py:1082-1103`) reads `STRATA_PIPED_MTP` from the
+   server's own environment, not from the config's `env`, which the server passes to the engine. With `--batch-mtp`,
+   `--batch 4` on a 4-card layer split and `STRATA_PIPED_MTP=1` in the config, the server prints "Drafting: none in
+   parallel slots (one token per request and step); a single request still drafts" at each start
+   (`results/drafting-note-0228-20261209.txt`), and the engine says the slots draft: "--batch-mtp: 4 slot drafters on
+   CUDA3" and "STRATA_PIPED_MTP: 4 pipelined groups of 1 slot draft up to 1 MTP proposal per slot"
+   (`results/v28c-x3-1-arm.txt`). The function could read the config's `env` as well.

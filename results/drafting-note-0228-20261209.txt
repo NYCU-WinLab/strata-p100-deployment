@@ -1,0 +1,25 @@
+# journalctl --user --since 2026-12-08 -o short-iso | grep "none in parallel slots", run on 2026-12-09: the line 0.2.28's
+# server.py printed at starts of the engine screens of 2026-12-08, of arms with and without --batch-mtp.  In the
+# arms with X3 the engine's own lines show the slots draft (results/v28c-x3-1-arm.txt, started 07:52:30: "--batch-mtp: 4
+# slot drafters on CUDA3", "STRATA_PIPED_MTP: 4 pipelined groups of 1 slot draft up to 1 MTP proposal per slot").
+2026-12-08T02:27:26+0800 <host> python[2401836]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T02:53:47+0800 <host> python[2412487]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T03:12:24+0800 <host> python[2417659]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T03:40:36+0800 <host> python[2422050]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T04:08:40+0800 <host> python[2426480]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T04:36:51+0800 <host> python[2431350]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T05:32:18+0800 <host> python[2439943]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T06:00:02+0800 <host> python[2444476]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T07:24:12+0800 <host> python[2779284]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T07:52:30+0800 <host> python[2784188]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T08:47:13+0800 <host> python[2793164]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T09:15:27+0800 <host> python[2797605]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T10:10:50+0800 <host> python[2806499]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T10:38:15+0800 <host> python[2810960]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T11:18:18+0800 <host> python[2817225]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T11:43:31+0800 <host> python[2823685]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T12:08:42+0800 <host> python[2827732]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T12:34:02+0800 <host> python[2831866]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T13:24:34+0800 <host> python[2839907]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T13:49:54+0800 <host> python[2843907]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+2026-12-08T14:15:08+0800 <host> python[2848032]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
