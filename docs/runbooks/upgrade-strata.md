@@ -10,7 +10,7 @@
 
 ## Steps
 
-Since 2026-12-08 the deployed tree is 0.1.45 with the three commits of `patches/strata-0.1.45/` ([decision 0009](../decisions/0009-three-upstream-fixes-on-0.1.45.md)). For a new release, check that it has each of them (`patches/README.md` names the upstream commits; `git -C ~/dev/strata-git merge-base --is-ancestor <commit> <tag>`), and carry the ones it lacks.
+Since 2026-12-09 the deployed tree is 0.2.28 ([decision 0010](../decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)); the steps below were written for 0.1.x, and [What an upgrade to 0.2.x changes here](#what-an-upgrade-to-02x-changes-here) says where 0.2.x differs. From 2026-12-08 to 2026-12-09 it was 0.1.45 with the three commits of `patches/strata-0.1.45/` ([decision 0009](../decisions/0009-three-upstream-fixes-on-0.1.45.md)). For a new release, check that it has each of them (`patches/README.md` names the upstream commits; `git -C ~/dev/strata-git merge-base --is-ancestor <commit> <tag>`), and carry the ones it lacks.
 
 `~/dev/strata` is itself a worktree of `~/dev/strata-git` since 2026-10-19. Move it with `git worktree move`, never with `mv`: after a `mv`, git refuses the next `worktree move` ("is a missing but already registered worktree"), and `move -f` would drop the old tree's git record. Give the old tree a name no other directory has (`~/dev/strata-0.1.45` is taken by an experiment tree).
 
@@ -81,8 +81,11 @@ back with the tree:
 
 ## What an upgrade to 0.2.x changes here
 
-Read on 2026-12-08 against v0.2.28 (`e654c3151`, built in `~/dev/strata-0.2.28`); nothing below has been done. It has
-the three commits of `patches/strata-0.1.45/` (`git merge-base --is-ancestor`), so no patch is carried.
+Read on 2026-12-08 against v0.2.28 (`e654c3151`, built in `~/dev/strata-0.2.28`), and done on 2026-12-09 for the
+switch to it ([decision 0010](../decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)): the unit, the preflight, the
+watchdog, `check-deployment.sh` and `check-drift.sh` name `~/dev/strata/terminal`, and the tool, the lists and the
+tests follow 0.2.28, except where an item below says otherwise. It has the three commits of `patches/strata-0.1.45/`
+(`git merge-base --is-ancestor`), so no patch is carried.
 
 0.2.16 split the tree: the git root holds `engine/` and `terminal/`, and the server runs from `terminal/`
 (`terminal/serve/server.py:67`, `ROOT = Path(__file__).resolve().parents[1]`). Step 6's "every place that names

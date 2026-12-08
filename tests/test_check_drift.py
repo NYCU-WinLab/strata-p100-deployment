@@ -327,11 +327,13 @@ sys.exit(1)
 '''
 
 # serve/server.py of the sandbox's Strata tree: it starts its engines as server.py does, as far as the sandbox's
-# configs go (the args, the layer split, split_skip_if_fits, vram_elastic, --batch; the environment, the directory),
-# writes the file server-params.json names, and waits
+# configs go (the args, the layer split, split_skip_if_fits, vram_elastic, --batch; the environment, the directory;
+# in a terminal/ of the tree, what 0.2.x adds to the environment), writes the file server-params.json names, and waits
 SERVER = r'''import json, os, subprocess, sys, time
 from pathlib import Path
-params = json.loads((Path(__file__).resolve().parents[3] / "server-params.json").read_text())
+here = Path(__file__).resolve()
+params = json.loads(next(d / "server-params.json" for d in here.parents if (d / "server-params.json").exists()).read_text())
+v02 = here.parents[1].name == "terminal"
 cfg = json.load(open(sys.argv[sys.argv.index("--config") + 1]))
 args = list(cfg["args"])
 gpus = cfg.get("gpu") or []
@@ -345,10 +347,18 @@ if cfg.get("vram_elastic") is True:
 if (cfg.get("parallel") or 0) > 1 and "--batch" not in args:
     args += ["--batch", str(cfg["parallel"])]
 env = dict(os.environ)
+if v02:
+    if "GGML_NO_BACKTRACE" not in env and env.get("STRATA_BACKTRACE", "").strip().lower() in ("", "0", "no", "off", "false"):
+        env["GGML_NO_BACKTRACE"] = "1"
+    env.setdefault("MALLOC_ARENA_MAX", "2")
 if gpus:
     env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
     env["CUDA_VISIBLE_DEVICES"] = ",".join(str(i) for i in gpus)
 env.update({str(k): str(v) for k, v in (cfg.get("env") or {}).items()})
+if v02:
+    if "--pool-workers" in args and "OMP_NUM_THREADS" not in env:
+        env["OMP_NUM_THREADS"] = args[len(args) - 1 - args[::-1].index("--pool-workers") + 1]
+    env.setdefault("STRATA_ROUTE_TAIL_SKIP", "0")
 dirs = [d for d in cfg.get("lib_dirs") or [] if os.path.isdir(d)]
 if dirs:
     env["LD_LIBRARY_PATH"] = os.pathsep.join(dirs + ([env["LD_LIBRARY_PATH"]] if env.get("LD_LIBRARY_PATH") else []))
@@ -383,11 +393,13 @@ def limit(r: int) -> str:
     return f(soft) if soft == hard else f"{f(soft)}:{f(hard)}"
 
 
-def to_sandbox(text: str, repo: Path, strata: Path) -> str:
-    """A unit of the repo with the paths of the live checkout and of the Strata tree in the sandbox, and this user and
-    this process's limits, which the fake server.py runs with."""
+def to_sandbox(text: str, repo: Path, strata: Path, top: Path) -> str:
+    """A unit of the repo with the paths of the live checkout and of the Strata tree in the sandbox (its terminal/, the
+    server's directory since 0.2.16, is strata: top/terminal, or top itself in a sandbox of the layout before), and
+    this user and this process's limits, which the fake server.py runs with."""
     text = re.sub(rf"{re.escape(LIVE)}(?=/|\s|$)", str(repo), text, flags=re.M)
-    text = re.sub(rf"{re.escape(STRATA)}(?=/|\s|$)", str(strata), text, flags=re.M)
+    text = re.sub(rf"{re.escape(STRATA)}/terminal(?=/|\s|$)", str(strata), text, flags=re.M)
+    text = re.sub(rf"{re.escape(STRATA)}(?=/|\s|$)", str(top), text, flags=re.M)
     for key, value in (("User", pwd.getpwuid(os.getuid()).pw_name), ("Group", grp.getgrgid(os.getgid()).gr_name),
                        ("LimitMEMLOCK", limit(resource.RLIMIT_MEMLOCK)), ("LimitNOFILE", limit(resource.RLIMIT_NOFILE)),
                        ("OOMScoreAdjust", Path("/proc/self/oom_score_adj").read_text().strip()),
@@ -408,7 +420,9 @@ def pyc_of(src: Path, code: str, flags: int = 0, mtime: int | None = None, wrong
 
 
 class Sandbox:
-    def __init__(self, test: unittest.TestCase):
+    def __init__(self, test: unittest.TestCase, terminal: bool = False):
+        """terminal: the Strata tree of 0.2.16 and later, whose server, venv, config and engine are under terminal/
+        (self.strata) of the git checkout (self.top); else they are at its top, as before."""
         self.t = test
         self.d = Path(tempfile.mkdtemp())
         test.addCleanup(shutil.rmtree, self.d, True)
@@ -417,7 +431,8 @@ class Sandbox:
         self.tmp = self.d / "tmp"
         self.tmp.mkdir()
         self.repo, self.sys, self.dev = self.d / "repo", self.d / "sys", self.d / "dev"
-        self.strata = self.dev / "strata"
+        self.top = self.dev / "strata"
+        self.strata = self.top / "terminal" if terminal else self.top
         # this sandbox's engines only: those of another one that runs meanwhile are not "another engine" here
         self.engine_re = f"^{re.escape(str(self.strata))}/[e]ngine-cuda12/strata-fake --serve"
         for sub in ("scripts", "systemd", "config", "tools"):
@@ -429,9 +444,9 @@ class Sandbox:
             if f.is_dir():                                # a unit's drop-ins
                 (self.repo / "systemd" / f.name).mkdir()
                 for g in f.iterdir():
-                    (self.repo / "systemd" / f.name / g.name).write_text(to_sandbox(g.read_text(), self.repo, self.strata))
+                    (self.repo / "systemd" / f.name / g.name).write_text(to_sandbox(g.read_text(), self.repo, self.strata, self.top))
             else:
-                (self.repo / "systemd" / f.name).write_text(to_sandbox(f.read_text(), self.repo, self.strata))
+                (self.repo / "systemd" / f.name).write_text(to_sandbox(f.read_text(), self.repo, self.strata, self.top))
         (self.repo / "scripts" / "host-units.sh").write_text("#!/bin/sh\necho 'ok     host units (stub)'\n")
         (self.repo / "scripts" / "host-units.sh").chmod(0o755)
         # the engine: a program that only waits, at the path the configs name; server.py
@@ -453,7 +468,7 @@ class Sandbox:
         shutil.copy2(out, self.strata / "strata-iq3_xxs.json")
         # the Strata checkout at its pinned commit
         self.git = ["git", "-C", str(self.strata), "-c", "user.name=t", "-c", "user.email=t@t"]
-        subprocess.run(["git", "init", "-q", str(self.strata)], check=True)
+        subprocess.run(["git", "init", "-q", str(self.top)], check=True)
         (self.strata / ".gitignore").write_text("engine-cuda12/\n*.json\n.venv/\n")
         self.commit_strata()
         self.make_venv()
@@ -4250,6 +4265,174 @@ def heredoc_functions(script: Path, after: str, names: set) -> dict:
     return ns
 
 
+@unittest.skipUnless(shutil.which("gcc") and shutil.which("git"), "needs gcc and git")
+class TerminalLayout(unittest.TestCase):
+    """A Strata tree of 0.2.16 or later: the server, its venv, the config and the engine under terminal/ of the git
+    checkout.  The check compares the whole checkout with the pinned commit, the import directories and the venv under
+    terminal/, and the engine's environment as 0.2.x's server.py makes it."""
+    def test_an_unchanged_tree(self):
+        sb = Sandbox(self, terminal=True)
+        r = sb.run()
+        self.assertEqual((r.returncode, r.stdout.splitlines()[-1:]), (0, ["no drift"]), r.stdout + r.stderr)
+        self.assertIn(f"ok     {sb.top} is at {sb.pin}", r.stdout)
+        self.assertIn(f"ok     {sb.top}: its 2 files are the pinned commit's", r.stdout)
+        self.assertIn(f"ok     {sb.strata}: where server.py imports from", r.stdout)
+        self.assertIn(f"ok     {sb.strata}/.venv: the packages config/strata-venv.txt lists", r.stdout)
+        sb.start_service()
+        r = sb.run()
+        self.assertEqual((r.returncode, r.stdout.splitlines()[-1:]), (0, ["no drift"]), r.stdout + r.stderr)
+        self.assertIn("ok     strata-q3.service runs what the files above say", r.stdout)
+
+    def test_what_the_check_finds_there(self):
+        def changed(sb):
+            (sb.strata / "serve" / "server.py").write_text("# changed\n")
+        def module(sb):
+            (sb.strata / "json.py").write_text("")
+        def outside(sb):                                  # a file of the commit above terminal/
+            (sb.top / "README").write_text("pinned\n")
+            subprocess.run(["git", "-C", str(sb.top), "add", "README"], check=True)
+            subprocess.run(sb.git + ["commit", "-q", "-m", "readme"], check=True)
+            pin = subprocess.run(sb.git[:3] + ["rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+            sb.write_list(pin=pin)
+            sb.commit()
+            (sb.top / "README").write_text("changed\n")
+        def no_arena(sb):                                 # an engine without 0.2.x's MALLOC_ARENA_MAX
+            sb.start_service(server_env={"MALLOC_ARENA_MAX": None}, engine_env={"MALLOC_ARENA_MAX": "8"})
+        for name, prepare, says in (
+                ("a file of the commit changed", changed, lambda sb: f"{sb.top} differs from the pinned commit in 1 files: "
+                                                                     "terminal/serve/server.py differs"),
+                ("a module the commit does not have where server.py imports from", module,
+                 lambda sb: f"{sb.strata} has modules where server.py imports from that the pinned commit does not have "
+                            "and the list does not name: json.py"),
+                ("a file of the commit outside terminal/ changed", outside,
+                 lambda sb: f"{sb.top} differs from the pinned commit in 1 files: README differs"),
+                ("the engine's environment", no_arena, lambda sb: "the engine's environment is not what server.py makes of "
+                                                                  "the live config, in ['MALLOC_ARENA_MAX']")):
+            with self.subTest(name):
+                sb = Sandbox(self, terminal=True)
+                prepare(sb)
+                r = sb.run()
+                self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+                self.assertIn(says(sb), r.stdout, r.stdout + r.stderr)
+                self.assertNotIn("Traceback", r.stderr)
+
+
+# the Strata tree whose server.py the machine tests below read (STRATA_DIR: another one, as tests/test_configure_strata_q3.py)
+TREE = Path(os.environ.get("STRATA_DIR") or STRATA)
+
+
+@unittest.skipUnless((TREE / "terminal" / "serve" / "server.py").is_file() and (TREE / "terminal" / ".venv" / "bin" / "python").exists(),
+                     "machine: needs a Strata tree of 0.2.16 or later at ~/dev/strata (or STRATA_DIR)")
+class ModelOfServerPy02(unittest.TestCase):
+    """check-drift.sh's model of a 0.2.x server.py (V02) against what that server.py's own functions make of a config:
+    main()'s steps before the engine starts (split_joined_args, lift_reasoning_effort_arg, child_env,
+    configure_batch_telemetry_env, effort_end_args, loop_think_id_args, engine_args), run by the tree's own python in a
+    process of its own, which imports server.py and starts nothing."""
+    ENV = {"LANG": "C.UTF-8", "PATH": "/usr/bin:/bin", "HOME": "/home/u", "PYTHONUNBUFFERED": "1", "OMP_NUM_THREADS": "1"}
+    PROBE = r'''
+import json, os, sys
+run, env0, work = sys.argv[1], json.loads(sys.argv[2]), sys.argv[3]
+sys.path[:0] = [os.path.join(run, "serve"), run]
+import server as s
+class Tok:
+    def encode(self, t, parse_special=False):
+        return [151644] if t == "system" else [1, 2]
+out = []
+for cfg in json.load(sys.stdin):
+    os.environ.clear()
+    os.environ.update(env0)
+    os.chdir(work)
+    try:
+        s.split_joined_args(cfg)
+        s.lift_reasoning_effort_arg(cfg)
+        env = s.child_env(cfg)
+        s.configure_batch_telemetry_env(env, cfg, None)
+        exe = cfg["exe"] if os.path.isabs(cfg["exe"]) else os.path.abspath(os.path.join(cfg.get("cwd") or ".", cfg["exe"]))
+        extra = [*(s.effort_end_args(cfg, exe, Tok()) or []), *s.loop_think_id_args(cfg, exe, Tok())]
+        argv = [exe, "--serve", *s.engine_args(cfg, exe, announce=False), *extra]
+        out.append({"argv": argv, "cwd": os.path.realpath(cfg.get("cwd") or "."), "env": env})
+    except Exception as e:
+        out.append({"error": type(e).__name__})
+print("\nPROBE " + json.dumps(out))
+'''
+
+    @classmethod
+    def setUpClass(cls):
+        cls.run_dir = TREE / "terminal"
+        cls.chk = heredoc_functions(ROOT / "scripts" / "check-drift.sh", 'echo "== the running service"',
+                                    {"split_joined", "lift_effort", "gpu_list", "layer_split_value", "locale_there",
+                                     "pool_workers", "expected"})
+        cls.chk["V02"] = True
+        cls.work = tempfile.mkdtemp()
+        os.mkdir(os.path.join(cls.work, "lib"))
+        cls.base = json.loads((ROOT / "config" / "strata-iq3_xxs.deployed.json").read_text())
+        cls.base["exe"] = str(cls.run_dir / "engine-cuda12" / "strata")       # the real one: server.py reads its flags
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.work, True)
+
+    def server(self, cfgs):
+        r = subprocess.run([str(self.run_dir / ".venv" / "bin" / "python"), "-I", "-c", self.PROBE, str(self.run_dir),
+                            json.dumps(self.ENV), self.work], input=json.dumps(cfgs), capture_output=True, text=True,
+                           timeout=300, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+        self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+        return json.loads(r.stdout.rsplit("\nPROBE ", 1)[1])
+
+    def model(self, cfg):
+        self.chk["server_env"], self.chk["server_cwd"] = dict(self.ENV), self.work
+        return self.chk["expected"](copy.deepcopy(cfg))
+
+    def test_the_model_is_server_pys(self):
+        def rep(old, new):
+            def f(c):
+                i = c["args"].index(old)
+                c["args"][i:i + 2] = new
+            return f
+        same = [
+            ("the deployed config", lambda c: None),
+            ('"--prefill 2048" as one element', rep("--prefill", ["--prefill 2048"])),
+            ('"--prefill=2048" as one element', rep("--prefill", ["--prefill=2048"])),
+            ("--reasoning-effort high in args", lambda c: c["args"].extend(["--reasoning-effort", "high"])),
+            ("--reasoning-effort=high in args", lambda c: c["args"].append("--reasoning-effort=high")),
+            ('effort_position "start"', lambda c: c.update(effort_position="start")),
+            ('gpu "0,1,2,3"', lambda c: c.update(gpu="0,1,2,3")),
+            ('layer_split "13,25,38"', lambda c: c.update(layer_split="13,25,38")),
+            ('layer_split ["13", "25", "38"]', lambda c: c.update(layer_split=["13", "25", "38"])),
+            ("parallel 9", lambda c: c.update(parallel=9)),
+            ("env values 1, true, null, 1.5", lambda c: c["env"].update(A=1, B=True, C=None, D=1.5)),
+            ("env null", lambda c: c.update(env=None)),
+            ("env sets MALLOC_ARENA_MAX and OMP_NUM_THREADS", lambda c: c["env"].update(MALLOC_ARENA_MAX="4", OMP_NUM_THREADS="3")),
+            ("env sets GGML_NO_BACKTRACE empty", lambda c: c["env"].update(GGML_NO_BACKTRACE="")),
+            ("env asks for a backtrace", lambda c: c["env"].update(STRATA_BACKTRACE="1")),
+            ("env STRATA_ROUTE_TAIL_SKIP 7", lambda c: c["env"].update(STRATA_ROUTE_TAIL_SKIP="7")),
+            ("lib_dirs with a missing one", lambda c: c["lib_dirs"].append("/nonexistent/lib")),
+            ("lib_dirs relative", lambda c: c.update(lib_dirs=["lib"])),
+            ("no lib_dirs", lambda c: c.pop("lib_dirs")),
+            ("--batch in args", lambda c: c["args"].extend(["--batch", "2"])),
+            ("--layer-split in args", lambda c: c["args"].extend(["--layer-split", "10,20,30"])),
+            ("cwd relative", lambda c: c.update(cwd="lib")),
+        ]
+        cfgs = []
+        for _, change in same:
+            cfg = copy.deepcopy(self.base)
+            change(cfg)
+            cfgs.append(cfg)
+        got = self.server(copy.deepcopy(cfgs))
+        for (name, _), cfg, srv in zip(same, cfgs, got):
+            with self.subTest(name):
+                self.assertNotIn("error", srv)
+                m_argv, m_cwd, m_env, odd = self.model(cfg)
+                self.assertEqual(odd, [])
+                self.assertEqual((m_argv, m_cwd), (srv["argv"], srv["cwd"]))
+                self.assertEqual(m_env, srv["env"])
+        for key, value in (("user_args", ["--spec", "6"]), ("drafting", "off"), ("gpu_roles", {}), ("batch_telemetry", True)):
+            with self.subTest(f"{key} is not followed"):
+                cfg = copy.deepcopy(self.base)
+                cfg[key] = value
+                self.assertIn(key, self.model(cfg)[3])
+
+
 @unittest.skipUnless(Path(STRATA, "serve", "server.py").is_file(), "machine: needs the Strata tree at ~/dev/strata")
 class ModelOfServerPy(unittest.TestCase):
     """What check-drift.sh's model of server.py makes of a config (the engine's command line, directory and
@@ -4276,6 +4459,7 @@ class ModelOfServerPy(unittest.TestCase):
         cls.chk = heredoc_functions(ROOT / "scripts" / "check-drift.sh", 'echo "== the running service"',
                                     {"split_joined", "lift_effort", "gpu_list", "layer_split_value", "locale_there",
                                      "expected"})
+        cls.chk["V02"] = False                           # a server.py of 0.1.x
         cls.work = tempfile.mkdtemp()
         os.mkdir(os.path.join(cls.work, "lib"))
         cls.exe = os.path.join(cls.work, "strata")

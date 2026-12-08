@@ -10,7 +10,7 @@
 #     except the tuning steps and the web Settings fields listed in configure_strata_q3.py NOTE_ONLY_KEYS, which warn
 set -u
 D=$(cd "$(dirname "$0")/.." && pwd)
-STRATA=${STRATA_DIR:-/home/thc1006/dev/strata}
+STRATA=${STRATA_DIR:-/home/thc1006/dev/strata/terminal}   # 0.2.x: the server's directory, under the tree's top
 CFG=$STRATA/strata-iq3_xxs.json
 # what a start needs usable: what IQ3_S's starts took of the 58 GiB they saw (35.6 GiB at most: 22.4-22.7 GiB
 # were available after them, results/ab3-iq3s-*-switch.txt), plus the 6 GiB floor of decision 0004.  36 GiB, the

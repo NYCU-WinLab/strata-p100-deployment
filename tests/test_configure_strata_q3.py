@@ -19,7 +19,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))   # tools
 import configure_strata_q3 as tool  # noqa: E402
 
 STRATA = Path(os.environ.get("STRATA_DIR") or Path.home() / "dev" / "strata")    # STRATA_DIR: another tree's server.py
-VENV_PY = Path(os.environ.get("STRATA_PY") or STRATA / ".venv" / "bin" / "python")
+# 0.2.x runs its server from terminal/ (serve/, the venv) and has the engine's source in engine/; 0.1.x had both at the top
+RUN = STRATA / "terminal" if (STRATA / "terminal" / "serve" / "server.py").exists() else STRATA
+ENGINE_SRC = STRATA / "engine" if RUN != STRATA else STRATA
+VENV_PY = Path(os.environ.get("STRATA_PY") or RUN / ".venv" / "bin" / "python")
 
 
 def fixture() -> dict:
@@ -96,6 +99,12 @@ class TuningTests(unittest.TestCase):
         self.assertEqual(cfg["env"]["STRATA_MMQ_GROUP_SORT"], "1")
         self.assertEqual(cfg["env"]["STRATA_MMQ_RESIDENT_SORT_NE"], "0")
         self.assertEqual(cfg["env"]["STRATA_PIPED_CONCURRENT"], "1")
+        # 0.2.28 with X3 (decision 0010): the batch slots draft, and the io prefetch stays off
+        self.assertEqual(cfg["args"].count("--batch-mtp"), 1)
+        self.assertEqual(cfg["env"]["STRATA_PIPED_MTP"], "1")
+        self.assertEqual(cfg["env"]["STRATA_BATCH_SELF_COMMIT"], "0")
+        self.assertEqual(cfg["env"]["STRATA_IO_PREFETCH"], "0")
+        self.assertEqual(cfg["env"]["STRATA_BATCH_MTP"], "0")
         off = tool.tune_config(cfg, park_mib=0)
         self.assertNotIn("--conversation-cache-mib", off["args"])
         for bad in (-1, 99999, True, "8192"):
@@ -128,12 +137,13 @@ class TuningTests(unittest.TestCase):
         cfg["env"].update({k: "1" for k in tool.ENV_DEFAULTS})
         cfg["split_skip_if_fits"] = True
         tuned = tool.tune_config(cfg)
-        for flag in ("--batch", "--slots", "--batch-mtp", "--adapt-async", "--pipeline-windows",
+        for flag in ("--batch", "--slots", "--adapt-async", "--pipeline-windows",
                      "--vram-reserve-later-mib", "--kv-resident", "--kv-grow", "--mmap-experts",
                      "--resident-cpu-experts", "--layer-split", "--split-skip-if-fits",
                      "--rope-scaling", "--rope-scale"):
             self.assertNotIn(flag, tuned["args"])
         self.assertIn("--no-kv-grow", tuned["args"])
+        self.assertEqual(tuned["args"].count("--batch-mtp"), 1)          # given twice, written once
         self.assertEqual(tool.option_values(tuned["args"], "--prefill"), ["2048"])
         self.assertEqual(tool.option_values(tuned["args"], "--pool-workers"), ["6"])
         self.assertEqual(tool.option_values(tuned["args"], "--spec"), ["4"])
@@ -550,6 +560,21 @@ class FileTests(unittest.TestCase):
             "env STRATA_MMQ_GROUP_SORT 0": lambda c: c["env"].__setitem__("STRATA_MMQ_GROUP_SORT", "0"),
             "env STRATA_MMQ_RESIDENT_SORT_NE 1": lambda c: c["env"].__setitem__("STRATA_MMQ_RESIDENT_SORT_NE", "1"),
             "env STRATA_PIPED_CONCURRENT missing": lambda c: c["env"].pop("STRATA_PIPED_CONCURRENT"),
+            "--batch-mtp removed": drop("--batch-mtp"),
+            "env STRATA_PIPED_MTP 2": lambda c: c["env"].__setitem__("STRATA_PIPED_MTP", "2"),
+            "env STRATA_PIPED_MTP missing": lambda c: c["env"].pop("STRATA_PIPED_MTP"),
+            "env STRATA_BATCH_SELF_COMMIT missing": lambda c: c["env"].pop("STRATA_BATCH_SELF_COMMIT"),
+            "env STRATA_IO_PREFETCH 1": lambda c: c["env"].__setitem__("STRATA_IO_PREFETCH", "1"),
+            "env STRATA_IO_PREFETCH missing": lambda c: c["env"].pop("STRATA_IO_PREFETCH"),
+            # 0.2.x keys this tool does not follow: each changes what the engine runs
+            "user_args": lambda c: c.__setitem__("user_args", ["--spec", "6"]),
+            "user_args empty": lambda c: c.__setitem__("user_args", []),
+            "drafting": lambda c: c.__setitem__("drafting", "off"),
+            "mtp": lambda c: c.__setitem__("mtp", "/elsewhere"),
+            "draft_costs": lambda c: c.__setitem__("draft_costs", {}),
+            "pool_cores": lambda c: c.__setitem__("pool_cores", [0, 1]),
+            "gpu_roles": lambda c: c.__setitem__("gpu_roles", {}),
+            "split_fallback": lambda c: c.__setitem__("split_fallback", {"exe": "x"}),
             "split_skip_if_fits": lambda c: c.__setitem__("split_skip_if_fits", True),
             "gpu_order": lambda c: c.__setitem__("gpu_order", "pci_bus_id"),
             "parallel 4.0": lambda c: c.__setitem__("parallel", 4.0),
@@ -774,7 +799,7 @@ class FileTests(unittest.TestCase):
             self.assertEqual(path.read_text(), "[]")
 
 
-@unittest.skipUnless(VENV_PY.exists() and (STRATA / "serve" / "server.py").exists(),
+@unittest.skipUnless(VENV_PY.exists() and (RUN / "serve" / "server.py").exists(),
                      "machine: the pinned Strata checkout is not here")
 class ServerIntegrationTests(unittest.TestCase):
     """The tuned args through the real server.py, and every emitted flag against the engine's own parser."""
@@ -788,11 +813,11 @@ class ServerIntegrationTests(unittest.TestCase):
     )
 
     def test_server_builds_a_valid_engine_command(self):
-        engine_src = (STRATA / "src" / "program" / "generate.cpp").read_text(errors="replace")
+        engine_src = (ENGINE_SRC / "src" / "program" / "generate.cpp").read_text(errors="replace")
         for profile in tool.PROFILES:
             with self.subTest(profile=profile):
                 cfg = tool.tune_config(fixture(), profile)
-                r = subprocess.run([str(VENV_PY), "-c", self.PROBE, str(STRATA / "serve")],
+                r = subprocess.run([str(VENV_PY), "-c", self.PROBE, str(RUN / "serve")],
                                    input=json.dumps(cfg), capture_output=True, text=True, timeout=120)
                 self.assertEqual(r.returncode, 0, r.stderr[-2000:])
                 out = json.loads(r.stdout.strip().splitlines()[-1])
@@ -830,7 +855,7 @@ class ServerIntegrationTests(unittest.TestCase):
                  ["--pack", "--reasoning-effort", "high", "/p"], ["--x", "1", "--reasoning-effort"],
                  ["--a=b", "--reasoning-effort=high"], ["--reasoning-effort high"],
                  ["--spec-min-p", "--reasoning-effort", "--vram-reserve-mib", "1536"]]
-        r = subprocess.run([str(VENV_PY), "-c", self.SPLIT_PROBE, str(STRATA / "serve")],
+        r = subprocess.run([str(VENV_PY), "-c", self.SPLIT_PROBE, str(RUN / "serve")],
                            input=json.dumps(cases), capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr[-2000:])
         got = json.loads(r.stdout.strip().splitlines()[-1])

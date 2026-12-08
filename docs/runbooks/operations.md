@@ -29,7 +29,7 @@ Expected: `strata-preflight: ok: 4 GPUs, … config matches (--profile deployed 
 ```bash
 sudo journalctl -u strata-q3 -u strata-q3-health -f   # server and preflight
 sudo journalctl -t strata-health -f                    # watchdog (-u and -t cannot be in the same command)
-tail -f ~/dev/strata/strata-iq3_xxs.log               # engine
+tail -f ~/dev/strata/terminal/strata-iq3_xxs.log      # engine
 ```
 
 When the service is healthy, the watchdog writes no records, and `-u strata-q3-health` shows only one Starting/Finished pair every 2 minutes. While the service is starting (`activating`, which includes preflight waiting for memory and the load, up to 75 minutes), even this pair does not appear: this unit sets `After=strata-q3.service`, so a check that comes due waits until the start has finished. In any case, the watchdog does not act on a service that is starting.
