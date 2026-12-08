@@ -112,7 +112,8 @@ the three commits of `patches/strata-0.1.45/` (`git merge-base --is-ancestor`), 
 - `tests/test_check_drift.py` reads 14 functions from `serve/server.py`; 9 of them moved to `serve/server_parts/`.
   `tests/test_configure_strata_q3.py` skips its server tests when `serve/server.py` is not at the tree's root.
 - Step 1: the file is `engine/src/kernels/ngram.cpp`; with the old path `git show` fails and the grep prints nothing,
-  which reads as "the line is missing". At v0.2.28 the line is missing (`engine/src/kernels/ngram.cpp`, no match).
+  which reads as "the line is missing". At v0.2.28 the line is missing; `PleTable::gather_batch` skips the hint for a locked table only on its threaded path
+  (2048 rows or more), and the decode's serial path still hints, so `--no-ple-prefetch` stays.
 - Steps 2 and 6 and [rebuild](rebuild.md): `LLAMA_CPP_COMMIT` is in `terminal/setup.py`, there is no
   `third_party/llama.cpp` to copy, and `bench/build-engine.sh` takes ninja from `~/dev/strata/.venv`, which the new
   venv does not have. The build needed the account's limit lifted to 12 GiB

@@ -725,7 +725,7 @@ the arm check passed, the engine read 31 prompts on a thread of its own, `/metri
 every admission round ran as designed. The log has strata-q3 active again at 11:15:30.
 
 Against N2 (mean of v28c-n2-1 and v28c-n2-2; each change is the mean of the arm's two runs, with each run's change in
-brackets on the metrics the verdicts turn on):
+brackets on X3's four metrics):
 
 | metric | N2 | X1 | X3 | X34 |
 |---|---:|---:|---:|---:|
@@ -748,7 +748,8 @@ users' total, 1.5% on decode4's wall rate, 3.8% on eval4's wall rate, 27.1% on t
 One user's rate is again set by the answers (`results/engine-screen.jsonl`, phase decode). N2's two runs answered the
 three requests with 319, 512 and 253 tokens, at 44.0-44.1, 52.6-53.1 and 40.4-40.5 tok/s. Every other arm answered all
 three otherwise (`text_sha`); X3 gave the same three answers in both runs, as N2 did. X1 and X3 decoded the first two
-within 2.4% of N2's rates (X3: 318 and 512 tokens at 44.3-44.4 and 52.5-52.9 tok/s, +0.7% and -0.3%) and wrote 512
+within 2.4% of N2's rates, run by run (X3: 318 and 512 tokens at 44.3-44.4 and 52.5-52.9 tok/s, +0.7% and -0.3% on the
+means) and wrote 512
 tokens for the third, so their median moved to the second request. X34 is faster on the first two: 48.45 against 44.05
 tok/s (+10.0%, 263 against 319 tokens) and 58.60 against 52.85 (+10.9%, 512 tokens each), as X4 was in the second
 screen. No verdict below turns on this metric.
@@ -759,16 +760,18 @@ Verdicts by the round's criteria:
 - **X3** is not adopted. Both runs beat both N2 runs on all four of its metrics. Three gain more than 10%: four users'
   total +14.9% (37.87 against 32.97), decode4's summed rate +10.5% and eval4's wall rate +20.4% (118.83 against 98.68).
   decode4's wall rate gains 7.8% (106.86 against 99.12; runs 108.25 and 105.46 against 98.39 and 99.85), under the
-  bar. No other metric is worse by more than 5% except the 28K gap, +24.4% (0.553 to 0.688 s, from the runs' medians),
+  bar. No other metric is worse by more than 5% except the 28K gap, +24.4% (0.553 to 0.688 s, from the rounds in
+  `results/engine-screen.jsonl`),
   which is worse by 0.135 s, under the 0.25 s floor.
 - **X34** is not adopted. decode4 gains 8.9% (summed) and 8.4% (wall), under the bar, and the decoders' longest gap is
-  worse by 15.3% at 16K and 35.3% at 28K (0.553 to 0.748 s), where more than 5% stops it.
+  worse by 15.3% at 16K and 35.3% at 28K (0.553 to 0.748 s, `results/engine-screen.jsonl`), where more than 5% stops
+  it.
 
 No arm is adopted, so no quality check follows: the plan gives one to an adopted arm. The plan also says the draft depth
 is swept on the adopted arm, N2 if none. Round 4's plan, written at 07:52 before these results, runs every arm on X3
 instead, and the script started it at 11:17:52 as written. Its reason, that X3 "decoded the requests it answered as
 N2 did at N2's rates", does not hold: X3 answered none of the three decode requests as N2 did, in the second screen
-or here, though it decoded the first two at rates within 0.7% of N2's. Round 4 measures the draft depth on X3 only.
+or here, though it decoded the first two at rates within 0.8% of N2's, run by run. Round 4 measures the draft depth on X3 only.
 
 ### Round 4 on 0.2.28, 11:17-14:49
 
@@ -796,16 +799,17 @@ the run's engine rate beats the mean of X3's two runs on the same request (`resu
 X3's own spread was 0.8% on one user's decode, 0.6% on four users' total, 1.9% and 0.4% on decode4's two rates, 4.3%
 on eval4's wall rate, 11.0% on the 16K gap and 4.4% on the 28K gap. X3's two runs gave the same answer to each of the
 12 decode requests, at rates within 1.2% of each other. The candidates answered many otherwise (`text_sha`; of the 21
-requests X3's runs answer alike, in decode and four): P2 0 and 3, S3 11 and 5, S6 11 and 4, M3 8 and 4, M7 9 and 4
-(and 1 in admit), X34 10 and 5. Answers are reported, not judged.
+requests X3's runs answer alike, 12 in decode, 5 in four and 4 admission joiners, the counts in decode and in four):
+P2 0 and 3, S3 11 and 5, S6 11 and 4, M3 8 and 4, M7 9 and 4 (and 1 joiner), X34 10 and 5. Answers are reported, not judged.
 
 Verdicts by the round's criteria:
 - **X34** goes on to a confirmation. One user decodes 10.7% faster (59.25 against 53.52 tok/s) and wins 12 of 12
   requests; on the nine that both end at 512 tokens it gains 9.6% to 26.8%, and on the two it answers as X3 does
   (requests 1 and 2, counting from 0) 9.6% and 13.2%. The largest move against it is decode4's wall rate, -5.0%
-  (103.66 against 109.07), 4.6 points beyond the spread.
+  (103.66 against 109.07), 4.6 points beyond the spread, 0.4 points short of the limit.
 - **P2** does not go on. Four users' total gains 5.9% (39.92 against 37.71) and eval4's wall rate 5.6%, but the
-  decoders' longest gap while a 28K prompt joins grows by 9.5% (0.685 to 0.750 s, from the runs' medians), 5.1 points
+  decoders' longest gap while a 28K prompt joins grows by 9.5% (0.685 to 0.750 s, from the rounds in
+  `results/engine-screen.jsonl`), 5.1 points
   beyond the spread of 4.4%. The records give the gap to 0.01 s, about 1.5 points here, so the margin is within one
   step of the record. decode4 falls 3.6% (summed) and 4.0% (wall).
 - **S3, S6, M3 and M7** do not go on: one user's decode is -2.2%, -8.3%, +0.0% and -0.8%, and they win 3, 0, 3 and 1
