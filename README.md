@@ -24,23 +24,34 @@ IQ3_S on Strata 0.1.45 (config SHA-256 `e3e5a7b4…`), in decision 0004's runs `
 
 <sub>From the runs' records ([decision 0004](docs/decisions/0004-iq3-s.md)). Left: every request of their `replicate` test, three per prompt and run, with reasoning off, at most 256 tokens per answer and nothing served from the prompt cache (`results/stress.jsonl`). The test is modelled on a [community benchmark on four Tesla P100 cards](https://github.com/Niko1221/Strata/blob/477ac13cbe8e582c20484871ce459d20d82df09d/bench/results/2026-10-06-community-4x-tesla-p100/README.md) in Strata's repository. Right: Strata's `tools/serve_load.py`, at most 512 tokens per answer, three rounds per run (`results/ab3-iq3s-*-serve_load.json`). "All clients together": the tokens all clients received in a round, over the round's time, for a run's median round. "A request": a request's tokens over its time after its first token, for a run's median request.</sub>
 
-On Strata 0.1.43.1 with IQ3_XXS, another quantization of the same model (the engine until 2026-10-19, the model until 2026-10-20):
+On Strata 0.1.45, deployed on 2026-10-19:
 
-- With the per-layer embedding (PLE) table locked in RAM (`--ple-io ram`), the engine still sends one `madvise(MADV_WILLNEED)` hint per PLE row, and so does 0.1.45. OpenZFS turns each hint into an ARC prefetch of the 128 KiB record that holds the row (the dataset's record size: `results/zfs-dataset-20261022.txt`), and reads the record from disk when it is not in the ARC, ZFS's read cache. One 16K-token prompt read 15.5–17.8 GB from disk, and prefill ran at 407–440 tok/s. With `--no-ple-prefetch`, which the service runs with, prefill ran at 692–706 tok/s ([section 4](docs/deployment-record.md#4-problems-found-in-this-deployment-by-impact)).
+- While a 16K-token prompt was read, 0.1.45's concurrent prompt read cut the longest pause of three users who were generating from about 23 s to 0.50–0.61 s with IQ3_XXS ([section 3.8](docs/deployment-record.md#38-strata-0145-and-its-two-switches-engine-experiments)), the quantization of the same model that the service ran before IQ3_S, and to 0.64–0.88 s with IQ3_S (`results/SCREEN-iq3s-k1-vs-k0.md`; the rounds are in `results/engine-screen.jsonl`).
+- GSQ-RCO IQ3_S against IQ3_XXS, two runs of each in the order IQ3_XXS, IQ3_S, IQ3_S, IQ3_XXS and a robustness run of IQ3_S ([decision 0004](docs/decisions/0004-iq3-s.md), `results/AB-iq3s-ab3.md`): IQ3_S read prompts 13.16% (4.4K tokens) and 9.61% (32K) slower, and served 1.92%, 6.47% and 6.53% fewer tokens per second with 1, 2 and 4 clients. It is deployed for its quality: it agrees with Q8_0 more often (top-1 87.69% against 84.46%, Strata's QUANTS.md at v0.1.45) and scores higher on ISTA-DASLab's model card.
+
+The ZFS read-ahead hint problem, measured on Strata 0.1.43.1 with IQ3_XXS: with the per-layer embedding (PLE) table locked in RAM (`--ple-io ram`), the engine still sends one `madvise(MADV_WILLNEED)` hint per PLE row, and so does 0.1.45. OpenZFS turns each hint into an ARC prefetch of the 128 KiB record that holds the row (the dataset's record size: `results/zfs-dataset-20261022.txt`), and reads the record from disk when it is not in the ARC, ZFS's read cache. One 16K-token prompt read 15.5–17.8 GB from disk, and prefill ran at 407–440 tok/s. With `--no-ple-prefetch`, which the service runs with, prefill ran at 692–706 tok/s ([section 4](docs/deployment-record.md#4-problems-found-in-this-deployment-by-impact)).
+
+<details>
+<summary>Earlier, on Strata 0.1.43.1 with IQ3_XXS: speed with short prompts, the layer split, long prompts and conversation parking</summary>
+
+The engine ran until 2026-10-19, the model until 2026-10-20.
+
 - Four users with short prompts reached 100.0 tok/s in total. One user decoded at 48.7–52.0 tok/s with multi-token prediction ([section 3.1](docs/deployment-record.md#31-one-user-and-short-prompts-deployed)).
 - Moving the layer split from 12/24/36 to 13/26/38 raised four-user decode from 85.9 to 100.6 tok/s. IQ3_S runs 13/25/38 ([section 2](docs/deployment-record.md#2-how-the-final-configuration-differs-from-the-original-setup-guide)).
 - Long prompts paused the other users. While a 16K-token prompt was read, users who were generating stopped for about 23 s. When four 16K-token prompts arrived at once, the last user waited 94.4 s for the first token ([section 3.2](docs/deployment-record.md#32-long-inputs-and-concurrent-users-the-main-p100-limit-deployed)).
 - With 8 GiB of RAM for conversation parking, multi-turn conversations stayed cached while six clients competed for four slots. Cache reuse went from 0/16 to 16/16, and the median time to first token from 38.8 s to 20.2 s ([section 3.4](docs/deployment-record.md#34-conversation-parking)).
 
-On Strata 0.1.45, deployed on 2026-10-19:
+</details>
 
-- While a 16K-token prompt was read, 0.1.45's concurrent prompt read cut the longest pause of three users who were generating from about 23 s to 0.50–0.61 s with IQ3_XXS ([section 3.8](docs/deployment-record.md#38-strata-0145-and-its-two-switches-engine-experiments)), and to 0.64–0.88 s with IQ3_S (`results/SCREEN-iq3s-k1-vs-k0.md`; the rounds are in `results/engine-screen.jsonl`).
-- GSQ-RCO IQ3_S against IQ3_XXS, two runs of each in the order IQ3_XXS, IQ3_S, IQ3_S, IQ3_XXS and a robustness run of IQ3_S ([decision 0004](docs/decisions/0004-iq3-s.md), `results/AB-iq3s-ab3.md`): IQ3_S read prompts 13.16% (4.4K tokens) and 9.61% (32K) slower, and served 1.92%, 6.47% and 6.53% fewer tokens per second with 1, 2 and 4 clients. It is deployed for its quality: it agrees with Q8_0 more often (top-1 87.69% against 84.46%, Strata's QUANTS.md at v0.1.45) and scores higher on ISTA-DASLab's model card.
+<details>
+<summary>Strata 0.2.28, measured on 2026-12-08 and not deployed</summary>
 
-On Strata 0.2.28, measured on 2026-12-08 and not deployed ([engine experiments](docs/engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria)):
+The plans, criteria and results are in [engine experiments](docs/engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria).
 
 - Against the deployed engine (0.1.45 with the three fixes, runs of 2026-12-07), 0.2.28 with the deployed config and `STRATA_IO_PREFETCH=0` gave four users with 1.5K-token prompts 14.2% more tokens per second together, and four users decoding from short prompts 1.0% more. A 16K or 28K prompt that joined three decoding users waited 10.9% or 9.8% longer for its first token, while the longest pause of those users fell from 0.70 to 0.49 s or from 0.76 to 0.47 s (`results/SCREEN-0228b-vs-b.md`). Under the criteria set before the runs, the longer wait rules the upgrade out; whether the other gains are worth it anyway is the maintainer's decision, not yet taken.
 - No switch of 0.2.28 was adopted. With `--batch-mtp`, `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`, the four users with 1.5K-token prompts got 14.9% more than on 0.2.28 without them, but the four decoding from short prompts only 7.8% more tokens per wall-clock second, under the 10% gain the criteria asked for (`results/CONFIRM-0228c.md`). With `--pipeline-windows 2` and `STRATA_PW_WITH_BATCH=1` added as well, one user decoded 10.7% faster in one run, and the four decoding from short prompts got 5.0% fewer tokens per wall-clock second (`results/SCREEN-0228d.md`). A confirmation of that waits for the decision on 0.2.28.
+
+</details>
 
 ## Current state of the service
 
@@ -98,7 +109,10 @@ sudo systemctl restart strata-q3   # stops the service for its users for about 9
 | [Changelog](CHANGELOG.md) | Changes by date |
 | [Contributing](CONTRIBUTING.md), [Security policy](SECURITY.md), [Instructions for coding agents](AGENTS.md) | How to report problems and send changes, and the rules for coding agents |
 
-Decision records, in [`docs/decisions/`](docs/decisions/):
+<details>
+<summary>Decision records</summary>
+
+The records are in [`docs/decisions/`](docs/decisions/):
 
 - [0001](docs/decisions/0001-keep-ops-repo-separate-from-strata.md): keep this repository separate from Strata
 - [0002](docs/decisions/0002-repository-layout.md): repository layout
@@ -109,6 +123,8 @@ Decision records, in [`docs/decisions/`](docs/decisions/):
 - [0007](docs/decisions/0007-memory-limit-of-the-maintainers-account.md): the maintainer's account may use at most 6 GiB of RAM and no swap
 - [0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md): the LLM gateway reaches the service through a forwarder on the overlay network
 - [0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md): three upstream fixes on 0.1.45
+
+</details>
 
 ## Changing this repository
 

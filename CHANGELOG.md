@@ -15,6 +15,7 @@ Notable changes to this machine and this repository, newest first. There are no 
 - The A/B stopped the service from 21:40 on 2026-12-07 to 00:14 on 2026-12-08, except from 23:40:00 to 23:40:15. The session that ran its driver ended at 23:05 and took the driver with it, so the service stayed stopped until a start by hand at 23:32 (`results/strata-q3-journal-20261207.txt`). `bench/ab_engine_quiet.sh` says how to start such a call apart from any session.
 - The repository moved to `NYCU-WinLab/strata-p100-deployment`. The live checkout's `origin` names it, since `scripts/deploy.sh` reads the CI runs from `remote.origin.url` and does not follow GitHub's redirect; the commands in `AGENTS.md` and the runbooks name it too.
 - The README gives the results of Strata 0.2.28, says which of the README's numbers were measured before the three fixes, and gives upstream's state of the PLE hint fix on 2026-12-08. It lists the decision records one per line.
+- The README folds its measurements of Strata 0.1.43.1 with IQ3_XXS and of Strata 0.2.28, and the list of decision records, into sections a reader opens on a click. The measurements of the deployed 0.1.45 now come first and stay open, and so does the ZFS read-ahead hint problem, which 0.1.45 still has.
 
 ### Fixed
 
