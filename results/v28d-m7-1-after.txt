@@ -1,0 +1,9 @@
+tag v28d-m7-1  ended at 2026-12-08 14:14:44  engine_screen exit 0
+same engine as before: yes
+idle before the count: yes
+requests counted by /metrics: 49  sent: 49
+load average: 8.24 6.59 4.45
+beside CPU-s after the screen: 0
+engine log error lines: 0
+--- the test unit's journal lines
+--- kernel lines
