@@ -1,0 +1,318 @@
+strata prefill: warmed the BF16 and FP16 GEMM libraries on GPU 0 in 2892 ms (STRATA_PREFILL_WARM=0 skips)
+strata: prompt MMQ sorts the full expert groups (STRATA_MMQ_GROUP_SORT=1): 0 of 48 layers
+strata serve:   CUDA1 prompt path borrows 596 of its 6144 slots (1.11 GiB)
+strata serve:   CUDA2 prompt path borrows 564 of its 5962 slots (1.11 GiB)
+strata serve:   CUDA3 prompt path borrows 527 of its 4874 slots (1.11 GiB)
+strata serve: lend sizing: the prompt path borrows 2324 slots (ring 96 slots at chunk 2048), 2324 of them keep their experts in RAM too
+strata prefill: warmed the BF16 and FP16 GEMM libraries on GPU 1 in 39 ms (STRATA_PREFILL_WARM=0 skips)
+strata prefill: warmed the BF16 and FP16 GEMM libraries on GPU 2 in 2 ms (STRATA_PREFILL_WARM=0 skips)
+strata prefill: warmed the BF16 and FP16 GEMM libraries on GPU 3 in 2 ms (STRATA_PREFILL_WARM=0 skips)
+strata batch: 10 threads that ran on the host thread's core moved off it, for reads beside the slots
+strata prefill: FP16 weight cache 0 MiB (the card keeps 3072 MiB free; STRATA_PF_W16_CACHE_MIB=0 turns it off)
+strata prefill: QSA layers: norm + rope in one pass on, attention gate in the attention epilogue off
+strata prefill: FP16 weight cache 0 MiB (the card keeps 3072 MiB free; STRATA_PF_W16_CACHE_MIB=0 turns it off)
+strata prefill: FP16 weight cache 0 MiB (the card keeps 3072 MiB free; STRATA_PF_W16_CACHE_MIB=0 turns it off)
+strata prefill: FP16 weight cache 0 MiB (the card keeps 3072 MiB free; STRATA_PF_W16_CACHE_MIB=0 turns it off)
+strata batch: read 1996 tokens on a thread of its own in 7564 ms (concurrent, to 1996 of 2003); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 2003 tokens = 0 reused + 2003 read in 8115 ms (246.8 tok/s), 8 generated in 597 ms (13.4 tok/s), drafts accepted 3 of 8, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 61653.6 MB from storage (8769364 major faults) for 48277.0 MB of expert reads
+strata batch: read 1195 tokens on a thread of its own in 5347 ms (concurrent, to 1195 of 1202); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1202 tokens = 0 reused + 1202 read in 5980 ms (201.0 tok/s), 32 generated in 656 ms (48.8 tok/s), drafts accepted 15 of 25, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (33 major faults) for 0.0 MB of expert reads
+strata batch: read 1194 tokens on a thread of its own in 5289 ms (concurrent, to 1194 of 1201); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1201 tokens = 0 reused + 1201 read in 5879 ms (204.3 tok/s), 32 generated in 580 ms (55.2 tok/s), drafts accepted 19 of 31, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (5 major faults) for 0.0 MB of expert reads
+strata batch: read 1212 tokens on a thread of its own in 5375 ms (concurrent, to 1212 of 1219); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1219 tokens = 0 reused + 1219 read in 5972 ms (204.1 tok/s), 32 generated in 581 ms (55.1 tok/s), drafts accepted 16 of 22, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 3948 tokens on a thread of its own in 9711 ms (concurrent, to 3948 of 3955); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 3955 tokens = 0 reused + 3955 read in 10341 ms (382.4 tok/s), 32 generated in 600 ms (53.3 tok/s), drafts accepted 18 of 33, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 4000 tokens on a thread of its own in 9734 ms (concurrent, to 4000 of 4007); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 4007 tokens = 0 reused + 4007 read in 10382 ms (386.0 tok/s), 32 generated in 539 ms (59.4 tok/s), drafts accepted 18 of 27, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 3990 tokens on a thread of its own in 9711 ms (concurrent, to 3990 of 3997); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 3997 tokens = 0 reused + 3997 read in 10372 ms (385.4 tok/s), 32 generated in 618 ms (51.8 tok/s), drafts accepted 18 of 26, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 16006 tokens on a thread of its own in 22892 ms (concurrent, to 16006 of 16013); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 16013 tokens = 0 reused + 16013 read in 23514 ms (681.0 tok/s), 32 generated in 696 ms (46.0 tok/s), drafts accepted 18 of 35, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (10 major faults) for 0.0 MB of expert reads
+strata batch: read 15966 tokens on a thread of its own in 22644 ms (concurrent, to 15966 of 15973); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 15973 tokens = 0 reused + 15973 read in 23364 ms (683.7 tok/s), 32 generated in 490 ms (65.3 tok/s), drafts accepted 20 of 26, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 16000 tokens on a thread of its own in 22718 ms (concurrent, to 16000 of 16007); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 16007 tokens = 0 reused + 16007 read in 23466 ms (682.1 tok/s), 32 generated in 503 ms (63.6 tok/s), drafts accepted 20 of 30, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (3 major faults) for 0.0 MB of expert reads
+strata batch: read 1498 tokens on a thread of its own in 6236 ms (concurrent, to 1498 of 1505); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1505 tokens = 0 reused + 1505 read in 6947 ms (216.6 tok/s), 263 generated in 5418 ms (48.5 tok/s), drafts accepted 123 of 196, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (14 major faults) for 0.0 MB of expert reads
+strata batch: read 1487 tokens on a thread of its own in 6180 ms (concurrent, to 1487 of 1494); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1494 tokens = 0 reused + 1494 read in 6809 ms (219.4 tok/s), 512 generated in 8747 ms (58.5 tok/s), drafts accepted 313 of 476, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (1 major faults) for 0.0 MB of expert reads
+strata batch: read 1457 tokens on a thread of its own in 6173 ms (concurrent, to 1457 of 1464); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1464 tokens = 0 reused + 1464 read in 6795 ms (215.5 tok/s), 512 generated in 8799 ms (58.2 tok/s), drafts accepted 301 of 464, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (1 major faults) for 0.0 MB of expert reads
+strata batch: read 1467 tokens on a thread of its own in 6139 ms (concurrent, to 1467 of 1474); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1474 tokens = 0 reused + 1474 read in 6777 ms (217.5 tok/s), 1 generated in 77 ms (13.0 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 1475 tokens (copied in 150.1 ms)
+strata serve: prompt 1475 tokens = 1474 reused + 1 read in 1 ms (1091.2 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (10 major faults) for 0.0 MB of expert reads
+strata batch: read 1465 tokens on a thread of its own in 6721 ms (concurrent, to 1465 of 1472); the slots decoded 150 rows meanwhile (22.3 rows/s; stage 1: 76 windows, 0.4 ms host each; stage 2: 76 windows, 0.0 ms host each; stage 3: 76 windows, 0.0 ms host each; stage 4: 76 windows, 0.0 ms host each)
+strata batch: slot 1 takes 1472 tokens (copied in 3.7 ms)
+strata serve: prompt 1472 tokens = 0 reused + 1472 read in 7339 ms (200.6 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (16 major faults) for 0.0 MB of expert reads
+strata batch: read 1496 tokens on a thread of its own in 7784 ms (concurrent, to 1496 of 1503); the slots decoded 328 rows meanwhile (42.1 rows/s; stage 1: 184 windows, 0.1 ms host each; stage 2: 184 windows, 0.0 ms host each; stage 3: 184 windows, 0.0 ms host each; stage 4: 184 windows, 0.0 ms host each)
+strata batch: slot 2 takes 1503 tokens (copied in 3.8 ms)
+strata serve: prompt 1503 tokens = 0 reused + 1503 read in 8391 ms (179.1 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 1473 tokens on a thread of its own in 8122 ms (concurrent, to 1473 of 1480); the slots decoded 408 rows meanwhile (50.2 rows/s; stage 1: 222 windows, 0.1 ms host each; stage 2: 222 windows, 0.0 ms host each; stage 3: 222 windows, 0.0 ms host each; stage 4: 222 windows, 0.0 ms host each)
+strata batch: slot 3 takes 1480 tokens (copied in 3.6 ms)
+strata serve: prompt 1480 tokens = 0 reused + 1480 read in 8716 ms (169.8 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (1 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 751 group-steps, 1341 rows in 29959 ms = 44.8 rows/s (admissions included) (590 of 749 proposals kept)
+strata batch: slot 2 gave back 1870 tokens of this conversation (all it holds) in 33.2 ms
+strata serve: prompt 1871 tokens = 1870 reused + 1 read in 88 ms (11.3 tok/s), 144 generated in 1987 ms (72.5 tok/s), drafts accepted 97 of 114, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (3 major faults) for 0.0 MB of expert reads
+strata batch: read 1517 tokens on a thread of its own in 6318 ms (concurrent, to 1517 of 1524); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1524 tokens = 0 reused + 1524 read in 6790 ms (224.4 tok/s), 1 generated in 70 ms (14.3 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (1 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 1525 tokens (copied in 227.8 ms)
+strata serve: prompt 1525 tokens = 1524 reused + 1 read in 0 ms (20853.3 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (2 major faults) for 0.0 MB of expert reads
+strata batch: read 1516 tokens on a thread of its own in 7021 ms (concurrent, to 1516 of 1523); the slots decoded 149 rows meanwhile (21.2 rows/s; stage 1: 91 windows, 0.1 ms host each; stage 2: 91 windows, 0.0 ms host each; stage 3: 91 windows, 0.0 ms host each; stage 4: 91 windows, 0.0 ms host each)
+strata batch: slot 0 takes 1523 tokens (copied in 99.3 ms)
+strata serve: prompt 1523 tokens = 0 reused + 1523 read in 7373 ms (206.6 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (1 major faults) for 0.0 MB of expert reads
+strata batch: read 1487 tokens on a thread of its own in 7330 ms (concurrent, to 1487 of 1494); the slots decoded 246 rows meanwhile (33.6 rows/s; stage 1: 135 windows, 0.1 ms host each; stage 2: 135 windows, 0.0 ms host each; stage 3: 135 windows, 0.0 ms host each; stage 4: 135 windows, 0.0 ms host each)
+strata batch: slot 3 takes 1494 tokens (copied in 95.9 ms)
+strata serve: prompt 1494 tokens = 0 reused + 1494 read in 7662 ms (195.0 tok/s), 1 generated in 29 ms (34.1 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 1498 tokens on a thread of its own in 7697 ms (concurrent, to 1498 of 1505); the slots decoded 310 rows meanwhile (40.3 rows/s; stage 1: 177 windows, 0.1 ms host each; stage 2: 177 windows, 0.0 ms host each; stage 3: 177 windows, 0.0 ms host each; stage 4: 177 windows, 0.0 ms host each)
+strata batch: slot 2 takes 1505 tokens (copied in 3.9 ms)
+strata serve: prompt 1505 tokens = 0 reused + 1505 read in 8022 ms (187.6 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 667 group-steps, 1174 rows in 27718 ms = 42.4 rows/s (admissions included) (507 of 666 proposals kept)
+strata batch: slot 2 gave back 1691 tokens of this conversation (all it holds) in 34.6 ms
+strata serve: prompt 1692 tokens = 1691 reused + 1 read in 93 ms (10.8 tok/s), 325 generated in 5303 ms (61.3 tok/s), drafts accepted 201 of 290, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 54 tokens = 0 reused + 54 read in 737 ms (73.3 tok/s), 1 generated in 61 ms (16.3 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (13 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 55 tokens (copied in 123.9 ms)
+strata serve: prompt 55 tokens = 54 reused + 1 read in 0 ms (21956.8 tok/s), 1 generated in 30 ms (33.5 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 55 tokens (copied in 203.2 ms)
+strata serve: prompt 55 tokens = 0 reused + 55 read in 641 ms (85.8 tok/s), 1 generated in 30 ms (33.7 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (7 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 53 tokens (copied in 196.1 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 620 ms (85.5 tok/s), 1 generated in 31 ms (32.5 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 2 takes 58 tokens (copied in 2.9 ms)
+strata serve: prompt 58 tokens = 0 reused + 58 read in 697 ms (83.2 tok/s), 1 generated in 30 ms (32.9 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 2032 group-steps, 3160 rows in 28931 ms = 109.2 rows/s (admissions included) (1128 of 2031 proposals kept)
+strata batch: slot 0 gave back 862 tokens of this conversation (all it holds) in 153.1 ms
+strata serve: prompt 863 tokens = 862 reused + 1 read in 153 ms (6.5 tok/s), 69 generated in 1862 ms (37.1 tok/s), drafts accepted 27 of 52, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 52 tokens = 0 reused + 52 read in 597 ms (87.1 tok/s), 1 generated in 84 ms (11.9 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 53 tokens (copied in 34.7 ms)
+strata serve: prompt 53 tokens = 52 reused + 1 read in 0 ms (34469.7 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 56 tokens (copied in 2.8 ms)
+strata serve: prompt 56 tokens = 0 reused + 56 read in 650 ms (86.2 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 2 takes 53 tokens (copied in 2.9 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 608 ms (87.2 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 56 tokens (copied in 2.9 ms)
+strata serve: prompt 56 tokens = 0 reused + 56 read in 662 ms (84.6 tok/s), 1 generated in 30 ms (33.1 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 2140 group-steps, 3336 rows in 28210 ms = 118.3 rows/s (admissions included) (1196 of 2139 proposals kept)
+strata batch: slot 0 gave back 958 tokens of this conversation (all it holds) in 149.1 ms
+strata serve: prompt 959 tokens = 958 reused + 1 read in 149 ms (6.7 tok/s), 6 generated in 262 ms (22.9 tok/s), drafts accepted 1 of 6, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 54 tokens = 0 reused + 54 read in 619 ms (87.2 tok/s), 1 generated in 64 ms (15.7 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 2 takes 55 tokens (copied in 46.1 ms)
+strata serve: prompt 55 tokens = 54 reused + 1 read in 63 ms (15.8 tok/s), 1 generated in 29 ms (34.1 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 55 tokens (copied in 3.3 ms)
+strata serve: prompt 55 tokens = 0 reused + 55 read in 628 ms (87.5 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 52 tokens (copied in 3.3 ms)
+strata serve: prompt 52 tokens = 0 reused + 52 read in 602 ms (86.3 tok/s), 1 generated in 29 ms (34.0 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 58 tokens (copied in 2.9 ms)
+strata serve: prompt 58 tokens = 0 reused + 58 read in 684 ms (84.8 tok/s), 1 generated in 30 ms (33.0 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 56 tokens (copied in 2.7 ms)
+strata serve: prompt 56 tokens = 0 reused + 56 read in 650 ms (86.2 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 56 tokens (copied in 2.7 ms)
+strata serve: prompt 56 tokens = 0 reused + 56 read in 656 ms (85.4 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 2 takes 53 tokens (copied in 2.8 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 613 ms (86.4 tok/s), 1 generated in 29 ms (34.3 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 53 tokens (copied in 2.8 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 604 ms (87.8 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 4095 group-steps, 6309 rows in 55180 ms = 114.3 rows/s (admissions included) (2214 of 4094 proposals kept)
+strata batch: slot 2 gave back 869 tokens of this conversation (all it holds) in 154.0 ms
+strata serve: prompt 870 tokens = 869 reused + 1 read in 154 ms (6.5 tok/s), 18 generated in 483 ms (37.2 tok/s), drafts accepted 6 of 9, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 54 tokens = 0 reused + 54 read in 632 ms (85.5 tok/s), 1 generated in 60 ms (16.7 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 55 tokens (copied in 39.4 ms)
+strata serve: prompt 55 tokens = 54 reused + 1 read in 0 ms (22093.1 tok/s), 1 generated in 29 ms (34.4 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 58 tokens (copied in 2.7 ms)
+strata serve: prompt 58 tokens = 0 reused + 58 read in 663 ms (87.5 tok/s), 1 generated in 29 ms (34.3 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 55 tokens (copied in 2.8 ms)
+strata serve: prompt 55 tokens = 0 reused + 55 read in 625 ms (87.9 tok/s), 1 generated in 30 ms (33.7 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 2 takes 52 tokens (copied in 2.9 ms)
+strata serve: prompt 52 tokens = 0 reused + 52 read in 621 ms (83.7 tok/s), 1 generated in 31 ms (32.7 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 56 tokens (copied in 2.8 ms)
+strata serve: prompt 56 tokens = 0 reused + 56 read in 651 ms (86.1 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 53 tokens (copied in 2.7 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 603 ms (87.9 tok/s), 1 generated in 29 ms (34.1 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 53 tokens (copied in 2.7 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 603 ms (87.9 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 2 takes 56 tokens (copied in 2.7 ms)
+strata serve: prompt 56 tokens = 0 reused + 56 read in 650 ms (86.2 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 3985 group-steps, 6214 rows in 53410 ms = 116.3 rows/s (admissions included) (2229 of 3984 proposals kept)
+strata batch: slot 0 gave back 847 tokens of this conversation (all it holds) in 124.2 ms
+strata serve: prompt 848 tokens = 847 reused + 1 read in 124 ms (8.0 tok/s), 1 generated in 29 ms (34.1 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 111 tokens on a thread of its own in 970 ms (concurrent, to 111 of 116); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 116 tokens = 0 reused + 116 read in 1122 ms (103.4 tok/s), 1 generated in 88 ms (11.3 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (13 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 117 tokens (copied in 34.4 ms)
+strata serve: prompt 117 tokens = 116 reused + 1 read in 0 ms (24541.7 tok/s), 1 generated in 30 ms (32.9 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 166 tokens on a thread of its own in 1429 ms (concurrent, to 166 of 171); the slots decoded 28 rows meanwhile (19.6 rows/s; stage 1: 14 windows, 0.1 ms host each; stage 2: 14 windows, 0.0 ms host each; stage 3: 14 windows, 0.0 ms host each; stage 4: 14 windows, 0.0 ms host each)
+strata batch: slot 3 takes 171 tokens (copied in 2.9 ms)
+strata serve: prompt 171 tokens = 0 reused + 171 read in 1556 ms (109.9 tok/s), 1 generated in 30 ms (33.7 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (2 major faults) for 0.0 MB of expert reads
+strata batch: read 172 tokens on a thread of its own in 1542 ms (concurrent, to 172 of 177); the slots decoded 47 rows meanwhile (30.5 rows/s; stage 1: 29 windows, 0.1 ms host each; stage 2: 29 windows, 0.0 ms host each; stage 3: 29 windows, 0.0 ms host each; stage 4: 29 windows, 0.0 ms host each)
+strata batch: slot 2 takes 177 tokens (copied in 3.0 ms)
+strata serve: prompt 177 tokens = 0 reused + 177 read in 1668 ms (106.1 tok/s), 1 generated in 30 ms (33.5 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 108 tokens on a thread of its own in 1178 ms (concurrent, to 108 of 113); the slots decoded 51 rows meanwhile (43.3 rows/s; stage 1: 29 windows, 0.1 ms host each; stage 2: 29 windows, 0.0 ms host each; stage 3: 29 windows, 0.0 ms host each; stage 4: 29 windows, 0.0 ms host each)
+strata batch: slot 0 takes 113 tokens (copied in 2.8 ms)
+strata serve: prompt 113 tokens = 0 reused + 113 read in 1302 ms (86.8 tok/s), 1 generated in 30 ms (33.6 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 gave back 1194 tokens of this conversation (all it holds) in 1.8 ms
+strata batch: slot 3 takes 1213 tokens (copied in 35.7 ms)
+strata serve: prompt 1213 tokens = 1194 reused + 19 read in 211 ms (90.1 tok/s), 1 generated in 30 ms (33.3 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 gave back 1136 tokens of this conversation (all it holds) in 1.8 ms
+strata batch: slot 0 takes 1155 tokens (copied in 35.3 ms)
+strata serve: prompt 1155 tokens = 1136 reused + 19 read in 303 ms (62.7 tok/s), 1 generated in 30 ms (33.3 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 gave back 1139 tokens of this conversation (all it holds) in 22.4 ms
+strata batch: slot 1 takes 1158 tokens (copied in 38.5 ms)
+strata serve: prompt 1158 tokens = 1139 reused + 19 read in 318 ms (59.7 tok/s), 1 generated in 30 ms (33.4 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (7 major faults) for 0.0 MB of expert reads
+strata batch: slot 2 gave back 1200 tokens of this conversation (all it holds) in 1.7 ms
+strata batch: slot 2 takes 1219 tokens (copied in 36.4 ms)
+strata serve: prompt 1219 tokens = 1200 reused + 19 read in 296 ms (64.2 tok/s), 1 generated in 30 ms (33.4 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 3314 group-steps, 5667 rows in 49029 ms = 115.6 rows/s (admissions included) (2353 of 3311 proposals kept)
+strata batch: slot 2 gave back 1622 tokens of this conversation (all it holds) in 54.1 ms
+strata serve: prompt 1623 tokens = 1622 reused + 1 read in 139 ms (7.2 tok/s), 90 generated in 2010 ms (44.8 tok/s), drafts accepted 46 of 75, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 52 tokens = 0 reused + 52 read in 687 ms (75.7 tok/s), 1 generated in 85 ms (11.7 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 53 tokens (copied in 121.8 ms)
+strata serve: prompt 53 tokens = 52 reused + 1 read in 4 ms (237.0 tok/s), 1 generated in 29 ms (34.1 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 53 tokens (copied in 125.3 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 614 ms (86.3 tok/s), 1 generated in 30 ms (33.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 55 tokens (copied in 90.7 ms)
+strata serve: prompt 55 tokens = 0 reused + 55 read in 674 ms (81.7 tok/s), 1 generated in 31 ms (32.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 15964 tokens on a thread of its own in 27013 ms (concurrent, to 15964 of 15971); the slots decoded 597 rows meanwhile (22.1 rows/s; stage 1: 368 windows, 0.1 ms host each; stage 2: 368 windows, 0.0 ms host each; stage 3: 368 windows, 0.0 ms host each; stage 4: 368 windows, 0.0 ms host each)
+strata batch: slot 2 takes 15971 tokens (copied in 11.7 ms)
+strata serve: prompt 15971 tokens = 0 reused + 15971 read in 27315 ms (584.7 tok/s), 1 generated in 30 ms (33.1 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 2054 group-steps, 3410 rows in 52451 ms = 65.0 rows/s (admissions included) (1356 of 2052 proposals kept)
+strata batch: slot 1 gave back 1201 tokens of this conversation (all it holds) in 30.1 ms
+strata serve: prompt 1202 tokens = 1201 reused + 1 read in 162 ms (6.2 tok/s), 19 generated in 496 ms (38.3 tok/s), drafts accepted 9 of 17, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 55 tokens = 0 reused + 55 read in 712 ms (77.3 tok/s), 1 generated in 85 ms (11.7 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 56 tokens (copied in 122.2 ms)
+strata serve: prompt 56 tokens = 55 reused + 1 read in 0 ms (32851.5 tok/s), 1 generated in 29 ms (34.2 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 56 tokens (copied in 223.2 ms)
+strata serve: prompt 56 tokens = 0 reused + 56 read in 654 ms (85.6 tok/s), 1 generated in 31 ms (32.6 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 53 tokens (copied in 2.8 ms)
+strata serve: prompt 53 tokens = 0 reused + 53 read in 638 ms (83.0 tok/s), 1 generated in 31 ms (32.6 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 15982 tokens on a thread of its own in 27020 ms (concurrent, to 15982 of 15989); the slots decoded 624 rows meanwhile (23.1 rows/s; stage 1: 379 windows, 0.1 ms host each; stage 2: 379 windows, 0.0 ms host each; stage 3: 379 windows, 0.0 ms host each; stage 4: 379 windows, 0.0 ms host each)
+strata batch: slot 2 takes 15989 tokens (copied in 284.5 ms)
+strata serve: prompt 15989 tokens = 0 reused + 15989 read in 27322 ms (585.2 tok/s), 1 generated in 30 ms (33.2 tok/s), drafts accepted 0 of 0, 0 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (6 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 2092 group-steps, 3393 rows in 52559 ms = 64.6 rows/s (admissions included) (1301 of 2091 proposals kept)
+strata batch: slot 3 gave back 1166 tokens of this conversation (all it holds) in 54.9 ms
+strata serve: prompt 1167 tokens = 1166 reused + 1 read in 185 ms (5.4 tok/s), 87 generated in 1951 ms (44.6 tok/s), drafts accepted 43 of 77, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 52 tokens = 45 reused + 7 read in 410 ms (17.1 tok/s), 1 generated in 91 ms (11.0 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (4 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 53 tokens (copied in 118.6 ms)
+strata serve: prompt 53 tokens = 52 reused + 1 read in 2 ms (454.3 tok/s), 1 generated in 31 ms (32.2 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 55 tokens (copied in 119.8 ms)
+strata serve: prompt 55 tokens = 48 reused + 7 read in 117 ms (59.7 tok/s), 1 generated in 31 ms (32.2 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 53 tokens (copied in 35.0 ms)
+strata serve: prompt 53 tokens = 46 reused + 7 read in 112 ms (62.7 tok/s), 1 generated in 31 ms (32.2 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 27971 tokens on a thread of its own in 42548 ms (concurrent, to 27971 of 27978); the slots decoded 874 rows meanwhile (20.5 rows/s; stage 1: 534 windows, 0.2 ms host each; stage 2: 534 windows, 0.0 ms host each; stage 3: 534 windows, 0.0 ms host each; stage 4: 534 windows, 0.0 ms host each)
+strata batch: slot 2 takes 27978 tokens (copied in 214.7 ms)
+strata serve: prompt 27978 tokens = 0 reused + 27978 read in 42852 ms (652.9 tok/s), 1 generated in 30 ms (33.0 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 2114 group-steps, 3489 rows in 65323 ms = 53.4 rows/s (admissions included) (1375 of 2113 proposals kept)
+strata batch: slot 3 gave back 1213 tokens of this conversation (all it holds) in 56.3 ms
+strata serve: prompt 1214 tokens = 1213 reused + 1 read in 279 ms (3.6 tok/s), 96 generated in 2353 ms (40.8 tok/s), drafts accepted 45 of 100, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 55 tokens = 48 reused + 7 read in 476 ms (14.7 tok/s), 1 generated in 91 ms (10.9 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 1 takes 56 tokens (copied in 172.3 ms)
+strata serve: prompt 56 tokens = 55 reused + 1 read in 0 ms (3865.5 tok/s), 1 generated in 31 ms (32.1 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 0 takes 53 tokens (copied in 168.2 ms)
+strata serve: prompt 53 tokens = 46 reused + 7 read in 124 ms (56.5 tok/s), 1 generated in 31 ms (32.0 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: slot 3 takes 56 tokens (copied in 49.0 ms)
+strata serve: prompt 56 tokens = 49 reused + 7 read in 125 ms (55.8 tok/s), 1 generated in 31 ms (32.0 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 27977 tokens on a thread of its own in 41880 ms (concurrent, to 27977 of 27984); the slots decoded 820 rows meanwhile (19.6 rows/s; stage 1: 511 windows, 0.1 ms host each; stage 2: 511 windows, 0.0 ms host each; stage 3: 511 windows, 0.0 ms host each; stage 4: 511 windows, 0.0 ms host each)
+strata batch: slot 2 takes 27984 tokens (copied in 309.5 ms)
+strata serve: prompt 27984 tokens = 0 reused + 27984 read in 42185 ms (663.4 tok/s), 1 generated in 30 ms (32.9 tok/s), drafts accepted 0 of 0, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch (pipelined, 4 groups of 1): 2088 group-steps, 3343 rows in 64966 ms = 51.5 rows/s (admissions included) (1255 of 2087 proposals kept)
+strata batch: slot 3 gave back 1168 tokens of this conversation (all it holds) in 58.1 ms
+strata serve: prompt 1169 tokens = 1168 reused + 1 read in 278 ms (3.6 tok/s), 13 generated in 387 ms (33.6 tok/s), drafts accepted 5 of 14, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 2011 tokens on a thread of its own in 7444 ms (concurrent, to 2011 of 2018); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 2018 tokens = 0 reused + 2018 read in 7837 ms (257.5 tok/s), 128 generated in 2911 ms (44.0 tok/s), drafts accepted 62 of 119, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 2177 tokens = 2145 reused + 32 read in 390 ms (82.0 tok/s), 96 generated in 2063 ms (46.5 tok/s), drafts accepted 49 of 83, 2 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata batch: read 1970 tokens on a thread of its own in 7371 ms (concurrent, to 1970 of 1977); the slots decoded 0 rows meanwhile (0.0 rows/s; stage 1: 0 windows, 0.0 ms host each; stage 2: 0 windows, 0.0 ms host each; stage 3: 0 windows, 0.0 ms host each; stage 4: 0 windows, 0.0 ms host each)
+strata serve: prompt 1977 tokens = 0 reused + 1977 read in 7926 ms (249.4 tok/s), 128 generated in 2535 ms (50.5 tok/s), drafts accepted 63 of 102, 1 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
+strata serve: prompt 2136 tokens = 2104 reused + 32 read in 391 ms (81.8 tok/s), 105 generated in 1925 ms (54.5 tok/s), drafts accepted 59 of 97, 2 checkpoints
+strata serve: file tier I/O this request: the OS read 0.0 MB from storage (0 major faults) for 0.0 MB of expert reads
