@@ -747,12 +747,11 @@ users' total, 1.5% on decode4's wall rate, 3.8% on eval4's wall rate, 27.1% on t
 
 One user's rate is again set by the answers (`results/engine-screen.jsonl`, phase decode). N2's two runs answered the
 three requests with 319, 512 and 253 tokens, at 44.0-44.1, 52.6-53.1 and 40.4-40.5 tok/s. Every other arm answered all
-three otherwise (`text_sha`); X3 gave the same three answers in both runs, as N2 did. X1 and X3 decoded the first two
-each run within 2.4% of N2's mean (X3: 318 and 512 tokens at 44.3-44.4 and 52.5-52.9 tok/s, +0.7% and -0.3% on
-the means) and wrote 512
-tokens for the third, so their median moved to the second request. X34 is faster on the first two: 48.45 against 44.05
-tok/s (+10.0%, 263 against 319 tokens) and 58.60 against 52.85 (+10.9%, 512 tokens each), as X4 was in the second
-screen. No verdict below turns on this metric.
+three otherwise (`text_sha`); X3 gave the same three answers in both runs, as N2 did. Each run of X1 and X3 decoded the
+first two within 2.4% of N2's mean (X3: 318 and 512 tokens at 44.3-44.4 and 52.5-52.9 tok/s, +0.7% and -0.3% on the
+means) and wrote 512 tokens for the third, so their median moved to the second request. X34 is faster on the first two:
+48.45 against 44.05 tok/s (+10.0%, 263 against 319 tokens) and 58.60 against 52.85 (+10.9%, 512 tokens each), as X4 was
+in the second screen. No verdict below turns on this metric.
 
 Verdicts by the round's criteria:
 - **X1** is not adopted. Both runs beat both N2 runs on four users' total, but by 8.1% on the mean (35.64 against 32.97
