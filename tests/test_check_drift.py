@@ -4375,7 +4375,7 @@ print("\nPROBE " + json.dumps(out))
         shutil.rmtree(cls.work, True)
 
     def server(self, cfgs):
-        r = subprocess.run([str(self.run_dir / ".venv" / "bin" / "python"), "-I", "-c", self.PROBE, str(self.run_dir),
+        r = subprocess.run([str(self.run_dir / ".venv" / "bin" / "python"), "-I", "-B", "-c", self.PROBE, str(self.run_dir),
                             json.dumps(self.ENV), self.work], input=json.dumps(cfgs), capture_output=True, text=True,
                            timeout=300, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
         self.assertEqual(r.returncode, 0, r.stderr[-3000:])

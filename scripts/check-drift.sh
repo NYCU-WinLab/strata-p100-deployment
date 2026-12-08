@@ -1130,7 +1130,7 @@ else:
     # from here on the commit's files under the server's directory, by their paths from it
     tree = tree if inside == "." else {p[len(inside) + 1:]: v for p, v in tree.items() if p.startswith(inside + "/")}
     started += [os.path.join(strata, p) for p in sorted(tree)
-                if p.startswith(("serve/", "tools/", "strata_control/")) or ("/" not in p and p.endswith(".py"))]
+                if p.startswith(("serve/", "tools/", "strata_control/", "strata_cli/")) or ("/" not in p and p.endswith(".py"))]
     # server.py puts its directory (the tree's root before 0.2.16, terminal/ since) and tools/ there first on its
     # import path, serve/ is its own directory, and the preflight's python3 -c runs in the root: there and in the packages under them, a module the commit does not
     # have shadows one (json.pyc, json.cpython-310-x86_64-linux-gnu.so, a package), ignored or not, and a directory

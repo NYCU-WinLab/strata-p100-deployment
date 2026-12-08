@@ -24,6 +24,12 @@ Notable changes to this machine and this repository, newest first. There are no 
   0.2.x's `server.py` makes it (`GGML_NO_BACKTRACE`, `MALLOC_ARENA_MAX`, `OMP_NUM_THREADS`,
   `STRATA_ROUTE_TAIL_SKIP`). A test runs that model against 0.2.28's own functions.
 - The rebuild runbook still builds the 0.1.45 deployment, and says so at its top.
+- The preflight's memory gate is 45 GiB (42 before): 0.2.28 with X3 took up to 38.2 GiB at start in its five runs
+  (`results/v28[bcd]-x3-*-arm.txt`), and a start at the gate leaves the 6 GiB floor.
+- `bench/` defaults to `~/dev/strata/terminal` for the service's engine, config, venv and log. The prompt corpus of
+  `bench/stress_matrix.py` and `bench/engine_screen.py` is read from `~/dev/strata-0.1.45`, so the screens keep the
+  corpus of every screen so far.
+- The upgrade runbook gives the switch window for a 0.2.x tree, and records what changed for 0.2.x.
 
 ## 2026-12-08
 

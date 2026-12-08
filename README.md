@@ -2,7 +2,7 @@
 
 This repository holds the configuration, operations scripts and measurements of a production service built on [Strata](https://github.com/Niko1221/Strata), an LLM inference engine. The service runs ISTA-DASLab's GSQ-RCO IQ3_S quantization of Qwen3.8-Flash-Next, a mixture-of-experts (MoE) model, on four NVIDIA Tesla P100 16 GB GPUs (Pascal, sm_60). The machine is a VMware VM with a ZFS root file system. The service answers OpenAI-compatible and Anthropic-compatible APIs on `127.0.0.1:8080`, and the members of one lab reach it through their LLM gateway ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)).
 
-The engine splits the model's 48 layers over the four cards, and each token passes them in turn. The cards hold 98% of the experts. The other experts, the per-layer embedding table and the conversations parked between turns are in RAM.
+The engine splits the model's 48 layers over the four cards, and each token passes them in turn. The cards hold 97% of the experts on 0.2.28 with X3 (`results/v28c-x3-1-arm.txt`), and held 98% of the experts on 0.1.45 in the run the figure shows. The other experts, the per-layer embedding table and the conversations parked between turns are in RAM.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/deployment-dark.svg">

@@ -50,7 +50,7 @@ case $MODEL in
   *) echo "unknown model $MODEL (iq3_s or iq3_xxs)" >&2; exit 2 ;;
 esac
 UNIT=strata-q3.service
-STRATA=${STRATA_DIR:-$HOME/dev/strata}
+STRATA=${STRATA_DIR:-$HOME/dev/strata/terminal}
 CFG=$STRATA/strata-iq3_xxs.json
 LOG=$STRATA/strata-iq3_xxs.log
 URL=${SWITCH_URL:-http://127.0.0.1:8080}

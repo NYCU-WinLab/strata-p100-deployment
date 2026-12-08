@@ -50,7 +50,7 @@ Since 2026-12-09 the deployed tree is 0.2.28 ([decision 0010](../decisions/0010-
      cp -a ~/dev/strata-<version>/engine-cuda12 ~/dev/strata-<version>-prod/
      cp -a ~/dev/strata-<version>/third_party/llama.cpp ~/dev/strata-<version>-prod/third_party/   # for bench/build-engine.sh
      ```
-   - The window. `git worktree move` reads a relative target from the directory `-C` names, so give absolute paths. Run the lines one at a time, as on 2026-10-19. If `test.sh` fails, stop there: the service still runs. Put the checkout back to the commit it was on before the pull, and start the watchdog again, as in step 4 of [Deploy by hand](deploy.md#deploy-by-hand). If `cmp` reports a difference or `check-drift.sh` reports drift, do not run the start line until you know the cause:
+   - The window (for a 0.2.x tree, [the window for a 0.2.x tree](#the-window-for-a-02x-tree) instead). `git worktree move` reads a relative target from the directory `-C` names, so give absolute paths. Run the lines one at a time, as on 2026-10-19. If `test.sh` fails, stop there: the service still runs. Put the checkout back to the commit it was on before the pull, and start the watchdog again, as in step 4 of [Deploy by hand](deploy.md#deploy-by-hand). If `cmp` reports a difference or `check-drift.sh` reports drift, do not run the start line until you know the cause:
      ```bash
      sudo systemctl stop strata-q3-health.timer
      git -C ~/dev/p100-q3-deployment pull --ff-only origin main && ~/dev/p100-q3-deployment/scripts/test.sh
@@ -81,48 +81,76 @@ back with the tree:
 
 ## What an upgrade to 0.2.x changes here
 
-Read on 2026-12-08 against v0.2.28 (`e654c3151`, built in `~/dev/strata-0.2.28`), and done on 2026-12-09 for the
-switch to it ([decision 0010](../decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)): the unit, the preflight, the
-watchdog, `check-deployment.sh` and `check-drift.sh` name `~/dev/strata/terminal`, and the tool, the lists and the
-tests follow 0.2.28, except where an item below says otherwise. It has the three commits of `patches/strata-0.1.45/`
-(`git merge-base --is-ancestor`), so no patch is carried.
+Read on 2026-12-08 against v0.2.28 (`e654c3151`, built in `~/dev/strata-0.2.28`) and done on 2026-12-09 for the switch
+to it ([decision 0010](../decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). v0.2.28 has the three commits of
+`patches/strata-0.1.45/` (`git merge-base --is-ancestor`), so no patch is carried.
 
 0.2.16 split the tree: the git root holds `engine/` and `terminal/`, and the server runs from `terminal/`
-(`terminal/serve/server.py:67`, `ROOT = Path(__file__).resolve().parents[1]`). Step 6's "every place that names
-`~/dev/strata` then stays right" no longer holds: each path to the server, the venv, the config, the engine and
-`data/` gains `terminal/`.
+(`terminal/serve/server.py:67`, `ROOT = Path(__file__).resolve().parents[1]`). The server, the venv, the config, the
+engine and `data/` are under `terminal/`, and step 6's "every place that names `~/dev/strata` then stays right" no
+longer holds. What changed here for it:
 
-- `systemd/strata-q3.service` (ask first): `WorkingDirectory` and the three paths of `ExecStart` gain `terminal/`;
-  the server takes the same `--engine strata --config … --port 8080`, as `bench/ab_engine.sh` started it.
-  When the user's preset store holds an active tuning for the config, each start lays it over the config after the
-  preflight has checked it (`terminal/serve/server.py:9981`, `terminal/serve/server_parts/http_api.py:488-516`,
-  `terminal/strata_control/presets.py`); `STRATA_NO_PRESET=1` in the unit turns that off.
-- `scripts/strata-preflight.sh` and `scripts/strata-health.sh` (ask first): their default config path.
-- `tools/configure_strata_q3.py`: `SOURCE_COMMIT` and the audited source. The 13 env keys it sets are all still read.
-  On this machine 0.2.x turns the file tier's io prefetch on unless `STRATA_IO_PREFETCH=0`, and the prefetch turns the
-  concurrent read off ([engine experiments](../engine-experiments.md#the-first-0228-call-is-stopped-a-second-screen)); the tool allows
-  the key but does not require it. Requiring it changes what the preflight refuses (ask first). 0.2.x also reads config
-  keys the tool neither sets nor refuses (`user_args`, `drafting`, `mtp`, `pool_cores`, `draft_costs`, `gpu_roles`,
-  `engine_ready_s`, `batch_telemetry`).
+- `systemd/strata-q3.service`: `WorkingDirectory` and the three paths of `ExecStart` name `~/dev/strata/terminal`. It
+  sets `STRATA_NO_PRESET=1`: otherwise each start lays the active tuning of the user's preset store over the config
+  after the preflight has checked it (`terminal/serve/server_parts/http_api.py:488-516`,
+  `terminal/strata_control/presets.py`). The logrotate rule names the log under `terminal/`.
+- `scripts/strata-preflight.sh`, `scripts/strata-health.sh`, `scripts/check-deployment.sh`: their default directory.
+  The preflight's memory gate is 45 GiB: 0.2.28 with X3 takes up to 38.2 GiB at start, 2.6 GiB more than 0.1.45
+  ([deployment record](../deployment-record.md), "Memory needed to start").
+- `tools/configure_strata_q3.py`: `SOURCE_COMMIT` and the audited source name `e654c3151`. It writes and requires
+  `--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0` and `STRATA_IO_PREFETCH=0` (16 env keys). On this
+  machine 0.2.x turns the file tier's io prefetch on unless `STRATA_IO_PREFETCH=0`, and the prefetch turns the
+  concurrent read off ([engine experiments](../engine-experiments.md#the-first-0228-call-is-stopped-a-second-screen)).
+  It refuses a config with a key of 0.2.x that changes what the engine runs and that it does not follow
+  (`UNFOLLOWED_KEYS`). It still lets through `engine_ready_s` (a timeout) and `args_written` (what `setup.py` wrote).
 - `config/deployed-artifacts.sha256`: the engine directory is `terminal/engine-cuda12/` and has no
-  `libstrata_kq.so`; the config, `data/expert-profile.bin` and the venv move under `terminal/`, and the venv has no
-  `.strata-pip.json`. `config/strata-venv.txt` is written again from `terminal/.venv` (no cmake or ninja; truststore
-  and zstandard added). The test configs of the A/B still name `~/dev/strata/data/expert-profile.bin`.
-- `scripts/check-drift.sh` takes the config's directory as the tree's root; with `terminal/` they differ, and the
-  server's own Python is in `terminal/serve/`, `terminal/serve/server_parts/` and `terminal/strata_control/`. Its
-  model of the engine's environment lacks the two variables 0.2.x adds when unset (`MALLOC_ARENA_MAX`,
-  `GGML_NO_BACKTRACE`; `terminal/strata_control/childenv.py`). `scripts/check-deployment.sh`: its default directory.
-- `tests/test_check_drift.py` reads 14 functions from `serve/server.py`; 9 of them moved to `serve/server_parts/`.
-  `tests/test_configure_strata_q3.py` skips its server tests when `serve/server.py` is not at the tree's root.
+  `libstrata_kq.so`; the config, `data/expert-profile.bin` and the venv are under `terminal/`, and the venv has no
+  `.strata-pip.json`. `config/strata-venv.txt` is written from `terminal/.venv` (no cmake or ninja; truststore and
+  zstandard added).
+- `scripts/check-drift.sh` compares the whole checkout with the pinned commit when the server's directory is its
+  `terminal/`, and checks the server's own Python in `terminal/serve/`, `terminal/serve/server_parts/`,
+  `terminal/strata_control/` and `terminal/strata_cli/`. Its model of the engine's environment follows 0.2.x's
+  `child_env` (`MALLOC_ARENA_MAX`, `GGML_NO_BACKTRACE`, `OMP_NUM_THREADS`, the `STRATA_ROUTE_TAIL_SKIP` default);
+  `tests/test_check_drift.py` holds the model to 0.2.28's own functions when `STRATA_DIR` names a 0.2.x tree.
+- `bench/`: the A/B and model-switch scripts, the robustness and profile runs default to `~/dev/strata/terminal`. The
+  prompt corpus of `bench/stress_matrix.py` and `bench/engine_screen.py` is read from `~/dev/strata-0.1.45` (0.1.45's
+  docs, `corpus_sha` `8c9096f7594a7ce2`, the corpus of every screen so far), not from the deployed tree.
+
+Not yet changed for 0.2.x:
+
 - Step 1: the file is `engine/src/kernels/ngram.cpp`; with the old path `git show` fails and the grep prints nothing,
-  which reads as "the line is missing". At v0.2.28 the line is missing; `PleTable::gather_batch` skips the hint for a locked table only on its threaded path
-  (2048 rows or more), and the decode's serial path still hints, so `--no-ple-prefetch` stays. v0.2.29 (identical to
-  main `3f72fa282`) has `eae0e2f63` and `188b6b1f0`: a locked table gets no row hints on either path, 0 for 64 rows and
-  0 for 4096 in a CPU build (`results/pr2918-reduced-20261208.txt`). Whether `--no-ple-prefetch` can go with it is not
-  measured here.
+  which reads as "the line is missing". At v0.2.28 the line is missing; `PleTable::gather_batch` skips the hint for a
+  locked table only on its threaded path (2048 rows or more), and the decode's serial path still hints, so
+  `--no-ple-prefetch` stays. v0.2.29 (identical to main `3f72fa282`) has `eae0e2f63` and `188b6b1f0`: a locked table
+  gets no row hints on either path, 0 for 64 rows and 0 for 4096 in a CPU build (`results/pr2918-reduced-20261208.txt`).
+  Whether `--no-ple-prefetch` can go with it is not measured here.
 - Steps 2 and 6 and [rebuild](rebuild.md): `LLAMA_CPP_COMMIT` is in `terminal/setup.py`, there is no
-  `third_party/llama.cpp` to copy, and `bench/build-engine.sh` takes ninja from `~/dev/strata/.venv`, which the new
-  venv does not have. The build needed the account's limit lifted to 12 GiB
+  `third_party/llama.cpp` to copy, and `bench/build-engine.sh` takes cmake and ninja from `~/dev/strata/.venv`, which
+  the 0.2.28 tree does not have. The build needed the account's limit lifted to 12 GiB
   ([engine experiments](../engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria)).
+  `bench/make_v045_configs.py` writes 0.1.45's test configs.
 - `/health`, `/v1/models`, `/v1/status`, `/v1/load`, the key handling and the `engine started:` line that the scripts
   read are the same.
+
+### The window for a 0.2.x tree
+
+The commit names paths that exist only after the trees have moved, so `scripts/test.sh` (its check of the units'
+programs) and `scripts/check-drift.sh` pass only after the move, and `scripts/deploy.sh` cannot vet the commit. Run
+`scripts/test.sh --repo-only` on the commit and wait for its `test` run on GitHub first. Prepare the tree with its
+`terminal/engine-cuda12`, `terminal/.venv` and the config (the live config's `api_key`, the paths under
+`terminal/`, then `tools/configure_strata_q3.py`) in `terminal/`, mode 0600. Then, one line at a time:
+
+```bash
+sudo systemctl stop strata-q3-health.timer
+sudo systemctl stop strata-q3                                   # when /metrics says idle
+git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-<old version>   # a name no directory has
+git -C ~/dev/strata-git worktree move ~/dev/strata-<version>-prod ~/dev/strata
+git -C ~/dev/p100-q3-deployment pull --ff-only origin main
+~/dev/p100-q3-deployment/scripts/install-system-files.sh
+cd ~/dev/p100-q3-deployment && scripts/test.sh && scripts/check-drift.sh
+sudo systemctl start strata-q3 && sudo systemctl start strata-q3-health.timer
+scripts/check-deployment.sh && scripts/check-drift.sh
+```
+
+If `test.sh` or `check-drift.sh` fails before the start, find the cause, or roll back ([Rollback](#rollback)): move the trees back,
+check out the previous commit, run `install-system-files.sh` and start.

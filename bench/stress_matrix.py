@@ -3,7 +3,7 @@
 
 Every scenario appends one JSON line (with its start/end unix time, for monitor.py summary --since/--until) to --out.
 
-  replicate   the community 4x P100 report's method (~/dev/strata/bench/results/2026-10-06-community-4x-tesla-p100):
+  replicate   the community 4x P100 report's method (~/dev/strata-0.1.45/bench/results/2026-10-06-community-4x-tesla-p100):
               fresh nonce, reasoning none, temperature 0, 256-token cap; its two canonical prompts, ~4.4K and ~32K-token
               docs prompts
   think4      four different requests at once, the way the lab uses it: reasoning medium, budget 1024, max_tokens 4096
@@ -34,7 +34,9 @@ from pathlib import Path
 
 URL = "http://127.0.0.1:8080"
 KEY = os.environ.get("STRATA_KEY", "")
-ROOT = Path.home() / "dev" / "strata"
+# the 0.1.45 tree (477ac13cb): its docs are the corpus of every screen so far (corpus_sha 8c9096f7594a7ce2) and it has
+# the community report; ~/dev/strata is 0.2.28 since 2026-12-09, whose docs differ and which has no such report
+ROOT = Path(os.environ.get("STRESS_CORPUS_TREE") or Path.home() / "dev" / "strata-0.1.45")
 COMMUNITY = ROOT / "bench" / "results" / "2026-10-06-community-4x-tesla-p100"
 DOCS_QUESTION = ("\n\nThe text above is documentation for an inference engine. In a few short paragraphs, explain what "
                  "the engine does and how it keeps a large mixture-of-experts model fast on a consumer PC.")
