@@ -717,3 +717,54 @@ Criteria (`python3 -B bench/ab_engine_summary.py --arms bench/arms-0228d.json --
 - Answers are reported, not judged.
 - A run that is not usable is measured again under a new tag; it is not judged. A confirmation, and the quality check
   of an adopted arm, get a plan of their own, written before their runs.
+
+### Round 3 on 0.2.28, 07:23-11:15
+
+All eight runs are usable (`results/CONFIRM-0228c.md`, driver log `results/ab_engine-0228c-20261208.log`). In each,
+the arm check passed, the engine read 31 prompts on a thread of its own, `/metrics` counted the 69 requests sent, and
+every admission round ran as designed. The log has strata-q3 active again at 11:15:30.
+
+Against N2 (mean of v28c-n2-1 and v28c-n2-2; each change is the mean of the arm's two runs, with each run's change in
+brackets):
+
+| metric | N2 | X1 | X3 | X34 |
+|---|---:|---:|---:|---:|
+| 4 users, total tok/s | 32.97 | +8.1% (+9.4, +6.9) | +14.9% (+12.5, +17.3) | +15.1% (+14.3, +15.8) |
+| decode4, summed engine decode tok/s | 112.78 | -1.1% | +10.5% (+10.8, +10.2) | +8.9% (+8.1, +9.7) |
+| decode4, tokens per wall second | 99.12 | +2.7% | +7.8% (+9.2, +6.4) | +8.4% (+8.6, +8.2) |
+| decode8, summed engine decode tok/s | 227.62 | -0.9% | +10.3% | +9.6% |
+| decode8, tokens per wall second | 102.90 | +2.9% | +11.4% | +10.1% |
+| eval4, tokens per wall second | 98.68 | -2.2% | +20.4% (+23.1, +17.7) | +15.8% (+12.7, +18.8) |
+| 1 user, engine decode tok/s | 44.05 | +19.4% | +19.6% | +32.6% |
+| 16K joining 3 decoders, TTFT s | 27.61 | +0.1% | +1.6% | -0.9% |
+| ... the decoders' longest gap s | 0.57 | -11.4% | +0.0% | +15.3% |
+| 28K joining 3 decoders, TTFT s | 43.06 | -0.1% | +1.4% | -0.7% |
+| ... the decoders' longest gap s | 0.55 | +3.2% | +24.4% | +35.3% |
+| ... the four requests' makespan s | 72.83 | -0.5% | -8.5% | -7.8% |
+
+The three prompt reads and the 16K prompt alone are within 0.3% of N2 for every arm. N2's own spread was 0.7% on four
+users' total, 1.5% on decode4's wall rate, 3.8% on eval4's wall rate, 27.1% on the 16K gap and 2.7% on the 28K gap.
+
+One user's rate is again set by the answers (`results/engine-screen.jsonl`, phase decode). N2's two runs answered the
+three requests with 319, 512 and 253 tokens, at 44.0-44.1, 52.6-53.1 and 40.4-40.5 tok/s. X1 and X3 decoded the first
+two at N2's rates (X3: 44.3-44.4 and 52.5-52.9 tok/s, +0.7% and -0.3%) and wrote 512 tokens for the third, so their
+median moved to the second request. X34 is faster on the first two: 48.45 against 44.05 tok/s (+10.0%, 263 against 319
+tokens) and 58.60 against 52.85 (+10.9%, 512 tokens each), as X4 was in the second screen. No verdict below turns on
+this metric.
+
+Verdicts by the round's criteria:
+- **X1** is not adopted. Both runs beat both N2 runs on four users' total, but by 8.1% on the mean (35.64 against 32.97
+  tok/s), under the 10% bar.
+- **X3** is not adopted. Both runs beat both N2 runs on all four of its metrics. Three gain more than 10%: four users'
+  total +14.9% (37.87 against 32.97), decode4's summed rate +10.5% and eval4's wall rate +20.4% (118.83 against 98.68).
+  decode4's wall rate gains 7.8% (106.86 against 99.12; runs 108.25 and 105.46 against 98.39 and 99.85), under the
+  bar. No other metric is worse by more than 5% except the 28K gap, +24.4% (0.553 to 0.688 s, from the runs' medians),
+  which is worse by 0.135 s, under the 0.25 s floor.
+- **X34** is not adopted. decode4 gains 8.9% (summed) and 8.4% (wall), under the bar, and the decoders' longest gap is
+  worse by 15.3% at 16K and 35.3% at 28K (0.553 to 0.748 s), where more than 5% stops it.
+
+No arm is adopted, so no quality check follows: the plan gives one to an adopted arm. The plan also says the draft depth
+is swept on the adopted arm, N2 if none. Round 4's plan, written at 07:52 before these results, runs every arm on X3
+instead, and the script started it at 11:17:52 as written. On the solo path X3 decoded the requests it answered as N2
+did at N2's rates (above), so S3, S6, M3 and M7 measure the draft depth for one user on either base; P2 measures
+it for several users on X3 only.
