@@ -4,6 +4,13 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ## 2026-12-09
 
+### Added
+
+- The quality check of X3 on the live service, 02:03-07:52, against 0.1.45 (IQ3_S, four samples per item) with one
+  sample per item: GPQA Diamond 91.41% against 90.28% (+1.14 points, 95% interval -2.07 to +4.34), TMMLU+ 91.04%
+  against 93.19% (-2.15 points, -4.69 to +0.40). By the rule committed before the run ended, no drop, and the service
+  stays on 0.2.28 with X3 (`results/quality-x3-20261209.txt`).
+
 ### Changed
 
 - Deployed at 01:04–01:15: the service was stopped at 01:04:34 and ready at 01:15:11, after a start of 590 s;
