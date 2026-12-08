@@ -1,0 +1,70 @@
+Quality check of Strata 0.2.28 with X3 on the live service, 2026-12-09 02:03-07:52, against 0.1.45 (IQ3_S) of
+2026-10-27..29. Harness ~/dev/p100-q3-eval (driver2.py local: the template's xhigh, no thinking budget, 32,768-token
+context). A = runs/final-20261019 (4 samples per item, seeds 7, 1007, 2007, 3007), B = runs/x3-20261209 (1 sample,
+seed 7). Compared by compare_runs.py (eval repo e4dfe9d); the rule below was committed with it before the run ended.
+Between the runs driver2.py changed only to send the service's API key (eval repo 537be73) and lcb_grader.py, which
+these benchmarks do not use; items, mc_grader.py and score.py have the same sha256, and every prompt the same prompt_sha.
+Results were looked at twice before the end: 41 GPQA items (before the plan) and 88 (04:00, after it was committed).
+
+== plan (runs/x3-20261209/PLAN.txt)
+Quality check of Strata 0.2.28 with X3 (deployment decision 0010), written on 2026-12-09 at 03:0x before any result
+past the first 41 GPQA items was looked at in full (those 41: A 91.46%, B 92.68%, printed once while testing
+compare_runs.py).
+
+A = runs/final-20261019 (0.1.45, IQ3_S, 4 samples per item, seeds 7, 1007, 2007, 3007), B = this run (0.2.28 + X3,
+1 sample, seed 7). Same items, graders and protocol (driver2.py local, xhigh, no thinking budget; items and graders by
+sha256 in info-local.txt). Compared by compare_runs.py per benchmark (GPQA Diamond 198, TMMLU+ 268):
+
+Quality dropped, and the service goes back to 0.1.45 (docs/runbooks/upgrade-strata.md Rollback), when on either
+benchmark the paired difference B - A of the per-item means has its 95% t-interval entirely below 0, or its point
+estimate is below -5 points. Otherwise no drop is found; the result is reported with its interval, which says how
+large a drop this check can and cannot rule out. Failed samples (driver2 errors) are generated again before scoring.
+
+== A: runs/final-20261019/info-local.txt (first 13 lines and server config keys)
+== local started 2026-10-27 20:45:59, 4 samples per item
+harness commit: 727e38adb84658998d63716c42605f6573fb3cf7 (uncommitted changes)
+driver2.py sha256 efe86029318f8b89
+render.py sha256 1a75378f9153523e
+tok.py sha256 5850885c2cb46950
+score.py sha256 38befc2539a675af
+mc_grader.py sha256 2b765f117f60b680
+longctx_grader.py sha256 1575a660a649abc6
+lcb_grader.py sha256 d1af47ffbbfabfdc
+ifbench_grader.py sha256 390dfd6bb2eb6583
+items/gpqa198.jsonl sha256 1ab89d0e51f97510
+items/tmmluplus.jsonl sha256 eea236dd26633673
+items/aime26.jsonl sha256 427ebb15197d8e39
+server config keys: reasoning_close_retry=true, repeat_stop_tokens absent (default 256), reasoning_loop_recovery absent (default false), tool_call_recovery absent (default false), sampling absent (default none), reasoning_budget_tokens=1024, reasoning_effort="medium"
+== local ended 2026-10-29 15:01:48, driver2 exit 0
+
+== B: runs/x3-20261209/info-local.txt
+== local started 2026-12-09 02:03:02, 1 samples per item
+harness commit: 537be73b42837a6abc7cb4903043c35bf4cd9d61 (uncommitted changes)
+driver2.py sha256 9c2400839bb25e20
+render.py sha256 1a75378f9153523e
+tok.py sha256 5850885c2cb46950
+score.py sha256 38befc2539a675af
+mc_grader.py sha256 2b765f117f60b680
+longctx_grader.py sha256 1575a660a649abc6
+lcb_grader.py sha256 e4d919ecaec6e52f
+ifbench_grader.py sha256 390dfd6bb2eb6583
+items/gpqa198.jsonl sha256 1ab89d0e51f97510
+items/tmmluplus.jsonl sha256 eea236dd26633673
+health: {"status": "ok", "max_context": 32768, "model": "qwen3.8-flash-next-iq3_s", "family": null, "images": false, "api_key": true, "image_generation": false, "loaded": true, "service": "strata"}
+engine args: /home/thc1006/dev/strata/terminal/engine-cuda12/strata --serve --pack /home/thc1006/dev/Strata-data/packs/iq3_s --native /home/thc1006/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf --ple-gguf /home/thc1006/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf --expert-profile /home/thc1006/dev/strata/terminal/data/expert-profile.bin --spec-min-p 0.5 --mtp /home/thc1006/dev/Strata-data/mtp/rt --max-context 32768 --kv int8 --expert-cache auto --prefill 2048 --pool-workers 6 --batch-groups auto --vram-reserve-mib 1536 --ple-io ram --spec 4 --conversation-cache-mib 8192 --conversation-cache-slots 8 --conversation-cache-min-tokens 1024 --conversation-cache-min-free-mib 6144 --resident-experts --trim-stage-weights --no-kv-grow --no-ple-prefetch --batch-mtp --layer-split 13,25,38 --batch 4 
+service active since: Wed 2026-12-09 01:15:11 CST
+server config: /home/thc1006/dev/strata/terminal/strata-iq3_xxs.json sha256 f2da5783d3fcd3da
+server config keys: reasoning_close_retry=true, repeat_stop_tokens absent (default 256), reasoning_loop_recovery absent (default false), tool_call_recovery absent (default false), sampling absent (default none), reasoning_budget_tokens=1024, reasoning_effort="medium"
+== local ended 2026-12-09 07:52:05, driver2 exit 0
+
+== closes-local.txt (journal lines over each run)
+A: 2026-10-27 20:45:59 .. 2026-10-29 15:01:47: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 1 repetition-stop lines in the journal
+B: 2026-12-09 02:03:02 .. 2026-12-09 07:52:05: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+
+== ./venv/bin/python -B compare_runs.py runs/final-20261019 runs/x3-20261209
+== gpqa198: 198 items in both (of 198); samples per item A [4], B [1]; left out A {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}, B {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}
+   all samples: A 90.28%  B 91.41%  B-A +1.14 pts (95% -2.07..+4.34), sign-flip p 0.539
+   sample 0 (seed 7): A 179/198 = 90.40% (85.5..93.8)  B 181/198 = 91.41% (86.7..94.6); right only in A 6, only in B 8, McNemar p 0.791
+== tmmluplus: 268 items in both (of 268); samples per item A [4], B [1]; left out A {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}, B {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}
+   all samples: A 93.19%  B 91.04%  B-A -2.15 pts (95% -4.69..+0.40), sign-flip p 0.114
+   sample 0 (seed 7): A 249/268 = 92.91% (89.2..95.4)  B 244/268 = 91.04% (87.0..93.9); right only in A 11, only in B 6, McNemar p 0.332

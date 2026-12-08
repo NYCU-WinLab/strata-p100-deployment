@@ -25,7 +25,7 @@ experiments](../engine-experiments.md)):
   +19.6%, comes from answers of other lengths: each X3 run decoded the first two requests within 0.8% of N2's mean.
   The 28K joiner's decoders' longest gap grows by 0.135 s (0.553 to 0.688 s), under the 0.25 s floor.
 - X3 answers otherwise than N2: of the 18 requests N2's two runs answer alike, X3 answers 6 differently
-  (`results/CONFIRM-0228c.md`). Answers were reported, not judged; no quality check has run on X3.
+  (`results/CONFIRM-0228c.md`). Answers were reported, not judged; the quality check after the switch is under Consequences.
 
 X3 was not measured against 0.1.45 in one call. 0.2.28 runs from `terminal/` of its tree, which changes the paths of
 the unit, the scripts and the checks ([upgrade](../runbooks/upgrade-strata.md#what-an-upgrade-to-02x-changes-here)).
@@ -60,8 +60,12 @@ different calls) is worth a longer first token for a long prompt that joins busy
 - Bad, because a long prompt that joins three decoders waits longer for its first token (0.2.28: +10.9% at 16K, +9.8%
   at 28K against 0.1.45; X3 adds 1.6% at 16K and 1.4% at 28K against N2), and with X3 the longest pause of those
   decoders while a 28K prompt is read is 24.4% longer than with N2 (0.553 to 0.688 s; `results/CONFIRM-0228c.md`).
-- Bad, because the answers change and their quality is not yet measured: a quality check on the live service follows
-  the switch (`~/dev/p100-q3-eval/ab_eval.py`), and a drop is a reason to roll back.
+- Bad, because the answers change, and the quality check after the switch rules out only a large drop. On the live
+  service, one sample per item against 0.1.45's four (`~/dev/p100-q3-eval`, the template's xhigh, no thinking
+  budget): GPQA Diamond 91.41% against 90.28% (+1.14 points, 95% interval -2.07 to +4.34), TMMLU+ 91.04% against
+  93.19% (-2.15 points, -4.69 to +0.40). Neither meets the rule set before the run ended, a rollback when an interval
+  lies wholly below 0 or a difference is below -5 points (`results/quality-x3-20261209.txt`), but a TMMLU+ drop of up
+  to 4.7 points is not ruled out.
 - Bad, because the runbooks for a rebuild and for the next upgrade still describe the 0.1.45 tree in places.
 - Bad, because 0.2.28's server says at each start, and in `/metrics`' `engine.drafting_note`, that the batch slots do
   not draft: it reads `STRATA_PIPED_MTP` from its own environment, not from the config's `env`
