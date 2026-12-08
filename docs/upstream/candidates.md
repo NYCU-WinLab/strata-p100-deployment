@@ -35,8 +35,11 @@ posted. Before posting, the maintainer agrees to the text, as with the earlier p
    `--batch-mtp` with `STRATA_PIPED_MTP=1` gives four users +14.9%, four short decodes +10.5% (summed engine rate) and
    +7.8% (wall), four sampled thinking requests +20.4% (wall), one user +0.7% and -0.3% on the two requests answered
    alike; adding `--pipeline-windows 2` keeps the batch gains (+15.1%, +8.9%, +8.4%), gives one user +10.0% and +10.9%,
-   and lengthens the decoders' longest gap while a 28K prompt joins from 0.553 to 0.748 s. To go to
-   `docs/bench-results/` with the standard benchmark once round 4 is in.
+   and lengthens the decoders' longest gap while a 28K prompt joins from 0.553 to 0.748 s. Round 4
+   (`results/SCREEN-0228d.md`, against `--batch-mtp`) finds `--spec 4` and `--spec-min-p 0.5` best for one user among
+   `--spec 3`, `6` and `--spec-min-p 0.3`, `0.7`; `STRATA_PIPED_MTP=2` gives four users +5.9% and four short decodes
+   -3.6%; `--pipeline-windows 2` gives one user +10.7% and wins all 12 requests. To go to `docs/bench-results/` with
+   the standard benchmark.
 5. **The concurrent read gives the decoders more of the time in 0.2.28 than in 0.1.45.** With three decoders and a
    joining prompt, 0.2.28's decoders stream 72% (16K) and 74% (28K) more chunks while the prompt is read, their longest
    gap is 29-38% shorter and the four requests end about 5% sooner, but the joiner's first token comes 10.9% (16K) and
