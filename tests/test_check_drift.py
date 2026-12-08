@@ -1050,7 +1050,8 @@ class CheckDrift(unittest.TestCase):
             ("strata-q3.service", "LoadState", "bad-setting", "LoadState is bad-setting"),
             ("strata-q3.service", "NeedDaemonReload", "", "changed on disk since the last daemon-reload"),
             ("strata-q3.service", "Environment", "PYTHONUNBUFFERED=0 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 "
-             "MKL_NUM_THREADS=1 STRATA_ENGINE_READY_S=1800", "Environment differs from the repo's in ['PYTHONUNBUFFERED']"),
+             "MKL_NUM_THREADS=1 STRATA_ENGINE_READY_S=1800 STRATA_NO_PRESET=1",
+             "Environment differs from the repo's in ['PYTHONUNBUFFERED']"),
             ("strata-q3.service", "TimeoutStartUSec", "1h 30min", "TimeoutStartSec is '1h 30min'"),
             ("strata-q3.service", "TimeoutStartUSec", "2fortnights", "a time unit this check does not know"),
             ("strata-q3.service", "Environment", "PYTHONUNBUFFERED=1", "Environment differs from the repo's in"),
@@ -1309,7 +1310,8 @@ class CheckDrift(unittest.TestCase):
             ("Environment with a blank, loaded otherwise", unit(
                 r"^(Environment=STRATA\S*)$", r'\1' + '\nEnvironment="A=x y"',
                 loaded={"EnvironmentList": ["PYTHONUNBUFFERED=1", "OMP_NUM_THREADS=1", "OPENBLAS_NUM_THREADS=1",
-                                            "MKL_NUM_THREADS=1", "STRATA_ENGINE_READY_S=1800", "A=x z"]},
+                                            "MKL_NUM_THREADS=1", "STRATA_ENGINE_READY_S=1800", "STRATA_NO_PRESET=1",
+                                            "A=x z"]},
                 says="Environment differs from the repo's in ['A']")),
             ("Environment with an unbalanced quote", unit(r"^(Environment=STRATA\S*)$", r'\1' + "\nEnvironment=G=don't",
                                                           says="Environment: a line of the repo's that this check "
