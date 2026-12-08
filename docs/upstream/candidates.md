@@ -29,23 +29,24 @@ posted. Before posting, the maintainer agrees to the text, as with the earlier p
    0.2.28's switches (`results/SCREEN-0228b.md`, one run each against two baseline runs): `--batch-mtp` with
    `STRATA_PIPED_MTP=1` gives four users +19.5% and one user nothing (as upstream measured on 2 cards; the screen's
    +20.0% for one user is one answer of another length); `--pipeline-windows 2` with `STRATA_PW_WITH_BATCH=1` gives one
-   user +10.5% and +12.9% on the two requests that compare best (59.5 tok/s on 512 tokens, on 4 stages); `STRATA_DOWN_WS=1` with
-   `STRATA_PATTN_SM60=1` +1.4% at most; 8 slots give eight users +49.4% tokens per wall second. Upstream's own numbers
-   for these are from 1 or 2 cards. Round 3 (`results/CONFIRM-0228c.md`, two runs per arm, against 0.2.28 with the
-   deployed config and `STRATA_IO_PREFETCH=0`) repeats the first, and the second on top of it: `--batch-mtp` with
-   `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0` gives four users +14.9%, four short decodes +10.5% (summed
-   engine rate) and +7.8% (wall), four sampled thinking requests +20.4% (wall), one user +0.7% and -0.3% on the first
-   two requests (other answers of 318 and 512 tokens), and lengthens the decoders' longest gap while a 28K prompt joins
-   from 0.553 to 0.688 s (`results/engine-screen.jsonl`). Adding `--pipeline-windows 2` with `STRATA_PW_WITH_BATCH=1`
-   to that setting gives, against it, four users +0.2%, four short decodes +0.5% (wall) and the thinking requests
-   -3.9%, all within its own spread of 2.6-4.5%, four short decodes -1.4% (summed), beyond its 0.5%, and that gap
-   0.748 s; against the deployed config, one user +10.0% and +10.9% (the first answer 263 against 319 tokens).
-   `STRATA_ADAPT_NOWAIT=1` gives four users +8.1%. Round 4 (`results/SCREEN-0228d.md`, one run each against two runs of
-   `--batch-mtp` with `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`): for one user, none of `--spec 3`,
-   `--spec 6`, `--spec-min-p 0.3` and `0.7` is faster than `--spec 4` with `--spec-min-p 0.5` by more than the
-   baseline's spread of 0.8% (-8.3% to +0.0%); `STRATA_PIPED_MTP=2` gives four users +5.9% and four short decodes -3.6% (summed) and
-   -4.0% (wall); `--pipeline-windows 2` with `STRATA_PW_WITH_BATCH=1` gives one user +10.7%, faster on all 12
-   requests, and four short decodes -5.0% (wall). To go to `docs/bench-results/` with the standard benchmark.
+   user +10.5% and +12.9% on the two requests that compare best (59.5 tok/s on 512 tokens, on 4 stages);
+   `STRATA_DOWN_WS=1` with `STRATA_PATTN_SM60=1` +1.4% at most; 8 slots give eight users +49.4% tokens per wall second.
+   Upstream's own numbers for these are from 1 or 2 cards. Round 3 (`results/CONFIRM-0228c.md`, two runs per arm,
+   against 0.2.28 with the deployed config and `STRATA_IO_PREFETCH=0`) repeats the first, and the second on top of it:
+   `--batch-mtp` with `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0` gives four users +14.9%, four short decodes
+   +10.5% (summed engine rate) and +7.8% (wall), four sampled thinking requests +20.4% (wall), one user +0.7% and -0.3%
+   on the first two requests (other answers of 318 and 512 tokens), and lengthens the decoders' longest gap while a 28K
+   prompt joins from 0.553 to 0.688 s (`results/engine-screen.jsonl`). Adding `--pipeline-windows 2` with
+   `STRATA_PW_WITH_BATCH=1` to that setting gives, against it, four users +0.2%, four short decodes +0.5% (wall) and the
+   thinking requests -3.9%, each within its own spread (4.2%, 2.6% and 4.5%), four short decodes -1.4% (summed), beyond
+   its 0.5%, and that gap 0.748 s; against the baseline, one user +10.0% and +10.9% (the first answer 263 against 319
+   tokens). `STRATA_ADAPT_NOWAIT=1` gives four users +8.1%. Round 4 (`results/SCREEN-0228d.md`, one run each against two
+   runs of round 3's baseline with `--batch-mtp`, `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`): for one user,
+   none of `--spec 3`, `--spec 6`, `--spec-min-p 0.3` and `0.7` is faster than `--spec 4` with `--spec-min-p 0.5` by
+   more than the baseline's spread of 0.8% (-8.3% to +0.0%); `STRATA_PIPED_MTP=2` gives four users +5.9% and four short
+   decodes -3.6% (summed) and -4.0% (wall); `--pipeline-windows 2` with `STRATA_PW_WITH_BATCH=1` gives one user +10.7%,
+   faster on all 12 requests, and four short decodes -5.0% (wall). To go to `docs/bench-results/` with the standard
+   benchmark.
 5. **The concurrent read gives the decoders more of the time in 0.2.28 than in 0.1.45.** With three decoders and a
    joining prompt, 0.2.28's decoders stream 72% (16K) and 74% (28K) more chunks while the prompt is read, their longest
    gap is 29-38% shorter and the four requests end about 5% sooner, but the joiner's first token comes 10.9% (16K) and
