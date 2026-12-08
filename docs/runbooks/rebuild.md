@@ -1,5 +1,12 @@
 # Rebuilding the deployment from scratch
 
+> Since 2026-12-09 the service runs Strata 0.2.28 from `~/dev/strata/terminal`
+> ([decision 0010](../decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). This runbook still builds the 0.1.45
+> deployment of [decision 0009](../decisions/0009-three-upstream-fixes-on-0.1.45.md), which the repository at this
+> commit no longer describes: its config, lists and unit name `terminal/` paths. It has not been rewritten or rehearsed
+> for 0.2.28; [What an upgrade to 0.2.x changes here](upgrade-strata.md#what-an-upgrade-to-02x-changes-here) lists
+> what differs.
+
 - When to use: on a new VM, to build today's deployment where none of it exists.
 - Not covered: the machine that runs the service now ("this machine" below), and the loss of only `~/dev/strata`, `~/dev/Strata-data` or `~/cuda-12.9` on it. No procedure for a partial loss has been worked out or run. What each directory holds comes from these steps: `~/cuda-12.9` from step 2, `~/dev/strata` from steps 3, 5, 6 and 9, `~/dev/Strata-data` from steps 4, 5 (the IQ3_XXS pack and the MTP files), 7 and 8.
 - Do not run any step of this runbook on this machine (where `systemctl is-enabled strata-q3` already prints `enabled`). The steps are blocks to paste, without `set -e`, so a line that fails does not stop the lines after it. Here:

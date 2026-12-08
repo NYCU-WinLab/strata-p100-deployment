@@ -12,16 +12,20 @@ StartLimitBurst=4
 Type=simple
 User=thc1006
 Group=thc1006
-WorkingDirectory=/home/thc1006/dev/strata
+WorkingDirectory=/home/thc1006/dev/strata/terminal
 Environment=PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 # how long server.py waits for the engine's READY (its default is 900 s; the engine inherits this variable).  IQ3_S's
 # first start read its experts from the rotational disk at about 60 MB/s and was still loading at 900 s
 # (results/ab-iq3s-1-switch.txt); 1800 s is what strata-wait-ready.sh allows
 Environment=STRATA_ENGINE_READY_S=1800
+# 0.2.x lays the active tuning of the user's preset store over the config at each start, after the preflight has
+# checked the config (terminal/serve/server_parts/http_api.py, terminal/strata_control/presets.py); this turns it off
+Environment=STRATA_NO_PRESET=1
 # GPUs present, RAM available for the locked PLE table, config unchanged, no second copy (scripts/strata-preflight.sh)
 ExecStartPre=/home/thc1006/dev/p100-q3-deployment/scripts/strata-preflight.sh
-# server.py directly, not run-iq3_xxs.sh or ./setup.sh: setup's start path rewrites "--prefill 2048" to "auto"
-ExecStart=/home/thc1006/dev/strata/.venv/bin/python /home/thc1006/dev/strata/serve/server.py --engine strata --config /home/thc1006/dev/strata/strata-iq3_xxs.json --port 8080
+# server.py directly, not run-iq3_xxs.sh or ./setup.sh: setup's start path rewrites "--prefill 2048" to "auto".  Since
+# 0.2.16 the server, its venv and the config are under terminal/ of the tree
+ExecStart=/home/thc1006/dev/strata/terminal/.venv/bin/python /home/thc1006/dev/strata/terminal/serve/server.py --engine strata --config /home/thc1006/dev/strata/terminal/strata-iq3_xxs.json --port 8080
 # "active" only once the model is loaded
 ExecStartPost=/home/thc1006/dev/p100-q3-deployment/scripts/strata-wait-ready.sh
 # the preflight may wait up to 25 min for memory and 2 min for the GPUs; a load takes ~9 min (538-548 s with IQ3_S:

@@ -1,0 +1,75 @@
+---
+status: accepted
+date: 2026-12-09
+decision-makers: thc1006
+---
+
+# Run Strata 0.2.28 with the batch slots' MTP drafts (X3)
+
+## Context and Problem Statement
+
+The service ran Strata 0.1.45 with three upstream fixes ([decision 0009](0009-three-upstream-fixes-on-0.1.45.md)).
+v0.2.28 has all three (`git merge-base --is-ancestor`), and it was built here from source for sm_60 in
+`~/dev/strata-0.2.28` (engine sha256 `53a42c67…`; the prebuilt package needs a newer driver than the frozen R535).
+Four screens of `bench/ab_engine_quiet.sh` measured it on this machine on 2026-12-08 ([engine
+experiments](../engine-experiments.md)):
+
+- 0.2.28 against 0.1.45 with the fixes (`results/SCREEN-0228b-vs-b.md`): four users' total +14.2% (32.82 against
+  28.73 tok/s); a 16K prompt joining three decoders waits 10.9% longer for its first token (27.76 against 25.03 s), a
+  28K prompt 9.8% longer (43.22 against 39.38 s); the decoders' longest gap falls 29.4% and 37.7%. By the first
+  plan's rule (no metric worse by more than 5%) 0.2.28 does not go on.
+- X3 against 0.2.28 without it (N2), two runs each (`results/CONFIRM-0228c.md`): X3 is `--batch-mtp`,
+  `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`, so the four batch slots draft with the MTP layer too. Four
+  users' total +14.9% (37.87 against 32.97 tok/s), decode4's summed rate +10.5%, eval4's wall rate +20.4%; decode4's
+  wall rate +7.8%, under the 10% bar of that round's criteria, so X3 was not adopted by them. One user's decode rate,
+  +19.6%, comes from answers of other lengths: each X3 run decoded the first two requests within 0.8% of N2's mean. The 28K joiner's decoders' longest gap grows by 0.135 s (0.553 to 0.688 s), under the 0.25 s floor.
+- X3 answers otherwise than N2: of the 18 requests N2's two runs answer alike, X3 answers 6 differently
+  (`results/CONFIRM-0228c.md`). Answers were reported, not judged; no quality check has run on X3.
+
+X3 was not measured against 0.1.45 in one call. 0.2.28 runs from `terminal/` of its tree, which changes the paths of
+the unit, the scripts and the checks ([upgrade](../runbooks/upgrade-strata.md#what-an-upgrade-to-02x-changes-here)).
+
+## Considered Options
+
+1. 0.2.28 with X3
+2. 0.2.28 without X3
+3. Stay on 0.1.45 with the fixes
+
+## Decision Outcome
+
+Chosen option: 1, the maintainer's decision of 2026-12-08, against the criteria, which adopted neither 0.2.28 nor X3:
+more tokens for several users at once (four users' total +14.2% from 0.2.28 and +14.9% from X3 on top, measured in
+different calls) is worth a longer first token for a long prompt that joins busy decoders.
+
+- The deployed config is the one X3's runs used, but for four paths: `exe`, `cwd`, `log` and `--expert-profile` name
+  `~/dev/strata/terminal` (the expert profile is the same file, sha256 `8f59b4aa…`). The engine is the binary those
+  runs used.
+- `configure_strata_q3.py` writes X3's switches and `STRATA_IO_PREFETCH=0`, and the preflight refuses a config
+  without them. It also refuses a config that holds a key of 0.2.x that changes what the engine runs and that the tool
+  does not follow (`user_args`, `drafting`, `mtp`, `draft_costs`, `pool_cores`, `gpu_roles`, `split_fallback`).
+- The unit sets `STRATA_NO_PRESET=1`: 0.2.x would otherwise lay the user's saved tuning over the config at each start,
+  after the preflight checked it.
+
+### Consequences
+
+- Good, because a batch of four users gets more tokens per second.
+- Bad, because a long prompt that joins three decoders waits longer for its first token (0.2.28: +10.9% at 16K, +9.8%
+  at 28K against 0.1.45; X3 adds 1.6% at 16K against N2).
+- Bad, because the answers change and their quality is not yet measured: a quality check on the live service follows
+  the switch (`~/dev/p100-q3-eval/ab_eval.py`), and a drop is a reason to roll back.
+- Bad, because the runbooks for a rebuild and for the next upgrade still describe the 0.1.45 tree in places.
+
+### Confirmation
+
+`scripts/check-drift.sh` reports no drift: the tree at `e654c3151`, the engine and config of
+`config/deployed-artifacts.sha256`, and the engine's command line and environment as 0.2.28's `server.py` makes them
+from the config. `scripts/check-deployment.sh` reports no problems.
+
+## More Information
+
+- Rollback: [upgrade runbook](../runbooks/upgrade-strata.md#rollback); the 0.1.45 tree with the fixes is kept at
+  `~/dev/strata-0.1.45-fixes`.
+- X34 (X3 with `--pipeline-windows 2`) went on to a confirmation in round 4 (`results/SCREEN-0228d.md`); it needs a
+  plan of its own, against X3.
+- v0.2.29 skips the PLE row hints of a locked table on both paths
+  (`results/pr2918-reduced-20261208.txt`); whether `--no-ple-prefetch` can go is not measured here.
