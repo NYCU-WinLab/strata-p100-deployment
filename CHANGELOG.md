@@ -6,6 +6,9 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ### Changed
 
+- Deployed at 01:04–01:15: the service was stopped at 01:04:34 and ready at 01:15:11, after a start of 590 s;
+  `check-drift.sh` reported no drift before and after the start, and `scripts/test.sh` passed beside the service
+  (`results/deploy-0228-x3-20261209.txt`).
 - The service runs Strata 0.2.28 with the batch slots' MTP drafts (X3: `--batch-mtp`, `STRATA_PIPED_MTP=1`,
   `STRATA_BATCH_SELF_COMMIT=0`) and `STRATA_IO_PREFETCH=0`, the maintainer's decision against the criteria of the
   engine experiments ([decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). The engine is the

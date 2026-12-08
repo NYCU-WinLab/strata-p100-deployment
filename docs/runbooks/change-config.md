@@ -19,7 +19,7 @@
 3. Write the change: run the same line again without `--dry-run`. When there are changes, the tool first backs up the old file as `~/dev/strata/terminal/strata-iq3_xxs.json.before-p100-q3` (if that file exists, it adds `.1`, `.2`, … in order).
 4. Apply and check:
    ```bash
-   sudo systemctl restart strata-q3      # about 9 minutes (550–556 s for IQ3_S: `results/ab3-iq3s-*-switch.txt`)
+   sudo systemctl restart strata-q3      # about 9–10 minutes (590 s on 0.2.28 with X3: `results/deploy-0228-x3-20261209.txt`)
    scripts/check-deployment.sh
    ```
 5. When you keep the change, update the expected state in the repo:

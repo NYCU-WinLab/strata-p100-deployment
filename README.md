@@ -87,7 +87,7 @@ scripts/check-deployment.sh        # service status; exits with 1 if it finds a 
 scripts/check-drift.sh             # whether the machine and the running service match the repository
 scripts/test.sh                    # repository self-test; run it before each commit (CI also runs the stub harnesses)
 scripts/deploy.sh                  # whether origin/main can be deployed here (runs its checks); --apply deploys it
-sudo systemctl restart strata-q3   # stops the service for its users for about 9 minutes (550–556 s for IQ3_S: results/ab3-iq3s-*-switch.txt)
+sudo systemctl restart strata-q3   # stops the service for its users for about 9–10 minutes (590 s on 0.2.28 with X3: results/deploy-0228-x3-20261209.txt)
 ```
 
 ## Documentation

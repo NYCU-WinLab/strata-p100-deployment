@@ -18,7 +18,7 @@ Expected: the last line of `check-deployment.sh` is `no problems found`, and the
 Use only systemctl (the reason is in [section 5 of the deployment record](../deployment-record.md)):
 
 ```bash
-sudo systemctl restart strata-q3   # start/stop also work; usable after about 9 minutes (550–556 s for IQ3_S: `results/ab3-iq3s-*-switch.txt`)
+sudo systemctl restart strata-q3   # start/stop also work; usable after about 9–10 minutes (590 s on 0.2.28 with X3: `results/deploy-0228-x3-20261209.txt`)
 sudo journalctl -u strata-q3 --since -15min | grep -E 'strata-preflight|strata-wait-ready'
 ```
 

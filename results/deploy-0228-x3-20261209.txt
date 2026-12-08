@@ -1,0 +1,387 @@
+# The switch to Strata 0.2.28 with X3 (decision 0010), by docs/runbooks/upgrade-strata.md "The window for a 0.2.x
+# tree", on <host>, 2026-12-09. Each command as run, then its output. Before it: PR #20 (merged as cc9ca88), its
+# test run on GitHub passed; on the prepared tree STRATA_DIR=~/dev/strata-0.2.28-prod python3 -B -m unittest
+# tests.test_configure_strata_q3 tests.test_check_drift.ModelOfServerPy02 tests.test_check_drift.ModelOfServerPy: 52 OK.
+$ sudo -n systemctl stop strata-q3-health.timer # 01:04:29
+(exit 0) 01:04:30
+# /metrics before the stop: idle 0 0 (01:04:30)
+$ sudo -n systemctl stop strata-q3 # 01:04:34
+(exit 0) 01:04:46
+$ git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.1.45-fixes # 01:04:46
+(exit 0) 01:04:46
+$ git -C ~/dev/strata-git worktree move ~/dev/strata-0.2.28-prod ~/dev/strata # 01:04:46
+(exit 0) 01:04:46
+$ git -C ~/dev/p100-q3-deployment pull --ff-only origin main # 01:04:49
+From https://github.com/NYCU-WinLab/strata-p100-deployment
+ * branch            main       -> FETCH_HEAD
+Updating 7ae051a..cc9ca88
+Fast-forward
+ AGENTS.md                                          |   4 +-
+ CHANGELOG.md                                       |  30 +++
+ README.md                                          |  25 +--
+ bench/ab_engine.sh                                 |   4 +-
+ bench/ab_engine_quiet.sh                           |   2 +-
+ bench/ab_model_run.sh                              |   2 +-
+ bench/engine_screen.py                             |   4 +-
+ bench/make_engine_configs.py                       |   2 +-
+ bench/run_profile.sh                               |   4 +-
+ bench/run_robustness.sh                            |   8 +-
+ bench/stress_matrix.py                             |   7 +-
+ bench/switch_model.sh                              |   2 +-
+ config/deployed-artifacts.sha256                   |  18 +-
+ config/strata-iq3_xxs.deployed.json                |  17 +-
+ config/strata-iq3_xxs.setup.json                   |   8 +-
+ config/strata-venv.txt                             |  22 +-
+ .../0010-strata-0.2.28-with-batch-mtp-drafts.md    |  93 ++++++++
+ docs/deployment-record.md                          |  17 +-
+ docs/reference/system-changes.md                   |   6 +-
+ docs/runbooks/change-config.md                     |  20 +-
+ docs/runbooks/operations.md                        |   2 +-
+ docs/runbooks/rebuild.md                           |   7 +
+ docs/runbooks/upgrade-strata.md                    | 123 ++++++++---
+ docs/upstream/candidates.md                        |  15 ++
+ results/README.md                                  |   1 +
+ results/drafting-note-0228-20261209.txt            |  25 +++
+ scripts/check-deployment.sh                        |   2 +-
+ scripts/check-drift.sh                             |  82 +++++--
+ scripts/strata-health.sh                           |   2 +-
+ scripts/strata-preflight.sh                        |  11 +-
+ systemd/strata-q3.logrotate                        |   2 +-
+ systemd/strata-q3.service                          |  18 +-
+ tests/run_robustness_stubs.sh                      |   8 +-
+ tests/test_check_drift.py                          | 243 +++++++++++++++++++--
+ tests/test_configure_strata_q3.py                  |  45 +++-
+ tests/test_start_path.py                           |  18 ++
+ tools/configure_strata_q3.py                       |  42 +++-
+ 37 files changed, 753 insertions(+), 188 deletions(-)
+ create mode 100644 docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md
+ create mode 100644 results/drafting-note-0228-20261209.txt
+(exit 0) 01:04:50
+$ scripts/install-system-files.sh # 01:04:50
+install  /etc/systemd/system/strata-q3.service
+same     /etc/systemd/system/strata-q3-health.service
+same     /etc/systemd/system/strata-q3-health.timer
+same     /etc/systemd/system/zfs-arc-max.service
+same     /etc/systemd/system/strata-gateway-proxy.socket
+same     /etc/systemd/system/strata-gateway-proxy.service
+same     /etc/systemd/system/user-1003.slice.d/50-memory.conf
+install  /etc/logrotate.d/strata-q3
+install  /usr/local/sbin/strata-q3-health
+(exit 0) 01:04:51
+$ systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- choom -n 500 -- scripts/check-drift.sh # 01:04:55
+== installed files, and what systemd loaded of each unit
+ok     /etc/systemd/system/strata-q3.service
+ok     strata-q3.service (loaded: as the repo's file, 26 settings)
+ok     /etc/systemd/system/strata-q3-health.service
+ok     strata-q3-health.service (loaded: as the repo's file, 12 settings)
+ok     /etc/systemd/system/strata-q3-health.timer
+ok     strata-q3-health.timer (loaded: as the repo's file, 5 settings)
+ok     /etc/systemd/system/zfs-arc-max.service
+ok     zfs-arc-max.service (loaded: as the repo's file, 8 settings)
+ok     /etc/systemd/system/strata-gateway-proxy.socket
+ok     strata-gateway-proxy.socket (loaded: as the repo's file and this machine's drop-in, 12 settings)
+ok     /etc/systemd/system/strata-gateway-proxy.service
+ok     strata-gateway-proxy.service (loaded: as the repo's file, 12 settings)
+ok     /etc/systemd/system/user-1003.slice.d/50-memory.conf
+note   user-1003.slice: /run/systemd/system.control/user-1003.slice.d/50-MemoryMax.conf (systemctl set-property --runtime) holds the repo's values
+note   user-1003.slice: /run/systemd/system.control/user-1003.slice.d/50-MemorySwapMax.conf (systemctl set-property --runtime) holds the repo's values
+ok     user-1003.slice (loaded: as the repo's drop-ins, 2 settings; its cgroup holds its MemoryMax, MemorySwapMax)
+ok     /etc/logrotate.d/strata-q3
+ok     /usr/local/sbin/strata-q3-health
+ok     zfs_arc_max = 2147483648
+ok     zfs_arc_shrinker_limit = 0
+== host units (config/host-units.conf)
+ok     default target multi-user.target
+ok     system cups.service disabled, inactive
+ok     system cups.socket disabled, inactive
+ok     system cups.path disabled, inactive
+ok     system cups-browsed.service disabled, inactive
+ok     system avahi-daemon.socket disabled, inactive
+ok     system avahi-daemon.service masked, inactive
+ok     system ModemManager.service masked, inactive
+ok     system fwupd.service masked, inactive
+ok     system fwupd-refresh.timer disabled, inactive
+ok     system packagekit.service masked, inactive
+ok     system colord.service masked, inactive
+ok     system switcheroo-control.service masked, inactive
+ok     system power-profiles-daemon.service masked, inactive
+ok     system kerneloops.service disabled, inactive
+ok     system upower.service masked, inactive
+ok     system udisks2.service masked, inactive
+ok     system accounts-daemon.service masked, inactive
+ok     system rtkit-daemon.service masked, inactive
+ok     system docker.service disabled, inactive
+ok     system docker.socket disabled, inactive
+ok     system containerd.service disabled, inactive
+ok     system snapd.service disabled, inactive
+ok     system snapd.socket disabled, inactive
+ok     system snapd.seeded.service disabled, inactive
+ok     system motd-news.timer disabled, inactive
+ok     system update-notifier-download.timer disabled, inactive
+ok     system update-notifier-motd.timer disabled, inactive
+ok     system man-db.timer disabled, inactive
+ok     system e2scrub_all.timer disabled, inactive
+ok     user pipewire.socket masked, inactive
+ok     user pipewire.service masked, inactive
+ok     user pipewire-media-session.service masked, inactive
+ok     user snap.snapd-desktop-integration.snapd-desktop-integration.service masked, inactive
+== Strata config
+ok     /home/thc1006/dev/strata/terminal/strata-iq3_xxs.json (api_key set: compared without it)
+ok     setup's config + configure_strata_q3.py --profile deployed --model iq3_s = the deployed snapshot
+== deployed files (sha256, config/deployed-artifacts.sha256)
+ok     strata/terminal/engine-cuda12/strata
+ok     strata/terminal/engine-cuda12/BUILD.json
+skip   strata/terminal/strata-iq3_xxs.json (api_key set: checked above)
+ok     strata/terminal/data/expert-profile.bin
+ok     strata/terminal/.venv/pyvenv.cfg
+ok     /home/thc1006/cuda-12.9/targets/x86_64-linux/lib/libcudart.so.12.9.79
+ok     /home/thc1006/cuda-12.9/targets/x86_64-linux/lib/libcublas.so.12.9.1.4
+ok     /home/thc1006/cuda-12.9/targets/x86_64-linux/lib/libcublasLt.so.12.9.1.4
+ok     Strata-data/mtp/rt/dense.bin
+ok     Strata-data/mtp/rt/dense.txt
+ok     Strata-data/mtp/rt/draft_vocab.bin
+ok     Strata-data/mtp/rt/experts.bin
+ok     Strata-data/packs/iq3_s/index.txt
+ok     Strata-data/packs/iq3_s/native_experts.txt
+skip   Strata-data/packs/iq3_s/dense.bin (--full: 1 GiB)
+skip   Strata-data/packs/iq3_s/experts.bin (--full: 46 GiB)
+ok     Strata-data/packs/iq3_s/tokenizer/chat_template.jinja
+ok     Strata-data/packs/iq3_s/tokenizer/merges.txt
+ok     Strata-data/packs/iq3_s/tokenizer/token_type.json
+ok     Strata-data/packs/iq3_s/tokenizer/vocab.json
+ok     Strata-data/packs/iq3_s/conversions.json
+ok     Strata-data/packs/iq3_s/experts.bin.src.json
+ok     Strata-data/packs/iq3_s/tokenizer/tokenizer.json
+skip   Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf (--full: 51 GiB)
+skip   Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf (--full: 26 GiB)
+== the Strata tree, its venv and its shared settings; the service's checkout (/home/thc1006/dev/p100-q3-deployment)
+ok     /home/thc1006/dev/strata is at e654c31512de7dce66cd767c210ffb28d8e26fb9
+ok     /home/thc1006/dev/strata: its 8818 files are the pinned commit's
+ok     /home/thc1006/dev/strata/terminal: where server.py imports from, the commit's modules and the list's only, and their cached bytecode is what they compile to
+ok     /home/thc1006/dev/strata/terminal/.venv: the packages config/strata-venv.txt lists, with the RECORDs it pins, file by file as their RECORDs give them, no other file, and their cached bytecode what their sources compile to
+ok     no .pth, usercustomize or sitecustomize in the service user's site-packages (/home/thc1006/.local/lib/python*)
+ok     no shared settings file (/home/thc1006/dev/strata/terminal/strata-iq3_xxs.shared-settings.json)
+ok     /home/thc1006/dev/p100-q3-deployment: its commit cc9ca88, file by file, and no other file where the service runs code from
+== the running service
+note   strata-q3.service is inactive: what runs is not compared (scripts/check-deployment.sh reports the state)
+
+no drift
+(exit 0) 01:05:17
+$ sudo -n systemctl start --no-block strata-q3 # 01:05:20
+(exit 0) 01:05:20
+# strata-q3 active at 01:15:20; journal: strata-wait-ready: loaded after 590 s (01:15:11)
+$ sudo -n systemctl start strata-q3-health.timer # 01:15:27
+(exit 0) 01:15:27
+$ scripts/check-deployment.sh # 01:15:27
+
+== service ==
+strata-q3.service            active / enabled
+strata-q3-health.timer       active / enabled
+zfs-arc-max.service          active / enabled
+strata-gateway-proxy.socket  active / enabled
+
+== API ==
+{"status":"ok","loaded":true,"model":"qwen3.8-flash-next-iq3_s","max_context":32768}
+qwen3.8-flash-next-iq3_s
+{"engine":"0.1.75.0","concurrency":{"serving":4,"requested":4},"context":32768,"activity":{"requests":0,"in_flight":0,"last_request_at":null}}
+
+== engine log (last start) ==
+[strata] 2026-12-09 01:05:22 engine started: ~/dev/strata/terminal/engine-cuda12/strata --serve --pack ~/dev/Strata-data/packs/iq3_s --native ~/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002
+strata generate: layer split across 4 GPUs: CUDA0, then CUDA1,2,3 (split 13,25,38)
+strata generate: layer split: CUDA0 loads the dense weights of layers 0-12 only
+strata generate: PLE table locked in RAM (--ple-io ram) in 7.1 s
+strata generate: layer split: CUDA1 loads the dense weights of layers 13-24 only
+strata generate: layer split: CUDA1 PCIe probe 10.3 GB/s (best of 10.1 10.2 10.3 10.3) -> pcie_frac 0.28
+strata generate: layer split: CUDA1 holds its weights; 14.60 GiB free (its session follows the split search)
+strata generate: layer split: CUDA2 loads the dense weights of layers 25-37 only
+strata generate: layer split: CUDA2 PCIe probe 11.4 GB/s (best of 11.1 11.2 11.4 10.9) -> pcie_frac 0.31
+strata generate: layer split: CUDA2 holds its weights; 14.51 GiB free (its session follows the split search)
+strata generate: layer split: CUDA3 loads the dense weights of layers 38-47 only
+strata generate: layer split: CUDA3 PCIe probe 11.2 GB/s (best of 11.2 11.0 11.1 10.7) -> pcie_frac 0.31
+strata generate: layer split: CUDA3 holds its weights; 14.76 GiB free (its session follows the split search)
+strata generate: layer split: CUDA1 holds its weights, session [13, 25); 14.45 GiB free
+strata generate: layer split: CUDA2 holds its weights, session [25, 38); 14.36 GiB free
+strata generate: layer split: CUDA3 holds its weights, session [38, 48) and the head; 14.12 GiB free
+strata generate: --batch-groups auto: 4 groups of 1 slot
+strata generate: --batch: 4 slot sessions on CUDA0 (0.16 GiB each); 13.69 GiB free
+strata generate: --batch: 4 slot sessions on CUDA1 (0.15 GiB each); 13.83 GiB free
+strata generate: --batch: 4 slot sessions on CUDA2 (0.16 GiB each); 13.73 GiB free
+strata generate: --batch: 4 slot sessions on CUDA3 (0.15 GiB each); 13.54 GiB free
+strata generate: --batch 4: the slot sessions take 0.62 GiB of VRAM on CUDA0 that the expert cache would otherwise hold
+strata generate: --batch-mtp: 4 slot drafters on CUDA3 (53 MiB of private K/V state and buffers each, sharing the solo drafter's weights); 12.49 GiB free there
+strata generate: 6 pool workers on logical processors 1,2,3,4,5,6, the host thread on 0 (draining too) (--host-core first)
+strata aux cpus: threads that are neither pool workers nor the host go to CPUs 7 (off at start; a request's aux_cpus=1 turns it on)
+strata generate: expert cache auto: 13.62 GiB free, 1536 MiB reserved (+0 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6228 slots
+strata generate: expert cache 6656 slots, 11.63 GiB of VRAM; policy is
+strata generate: layer split, CUDA1: 13.76 GiB free of 15.89, room for experts 11.92 GiB
+strata generate: layer split: CUDA1 runs layers 13-24, expert cache 6144 slots (11.45 GiB), 6144 of its 6144 profiled pairs; slot 0 verified
+strata generate: layer split, CUDA2: 13.66 GiB free of 15.89, room for experts 11.82 GiB
+strata generate: layer split: CUDA2 runs layers 25-37, expert cache 6041 slots (11.82 GiB), 6041 of its 6656 profiled pairs; slot 0 verified
+strata generate: layer split, CUDA3: 12.42 GiB free of 15.89, room for experts 10.37 GiB
+strata generate: layer split: CUDA3 runs layers 38-47, expert cache 4948 slots (10.36 GiB), 4948 of its 5120 profiled pairs; slot 0 verified
+strata generate: layer split: CUDA0 runs layers 0-12
+strata generate: R4 hit path ON - resident experts are computed on the GPU
+strata generate: 6 expert-pool workers + the host thread
+strata generate: token graph hit path: 23789 resident experts, decided on the device
+FileExpertSource: mapped pinned cache complement ready: resident 6.00 GiB, pinned 6.00 GiB in 32 s; 6.00 GiB page-locked after taking the pages in steps; 
+strata generate: resident RAM mode: 6.00 GiB of experts in RAM (page-locked), 6656 in the GPU cache; adaptive swaps exchange them with the GPU cache (no file reads)
+strata verify: window up to 6 tokens, 74.6 MiB of device buffers (100% VRAM resident: zero-doorbell graph)
+strata verify: window up to 6 tokens, 74.6 MiB of device buffers (100% VRAM resident: zero-doorbell graph)
+-- requests since this start, errors/warnings in their lines:
+   prompt lines: 0
+   error or warning lines: 0
+
+== GPU ==
+0, 14368 MiB, 16384 MiB, 0 %, 38, 1189 MHz, 33.58 W
+1, 14034 MiB, 16384 MiB, 0 %, 36, 1189 MHz, 32.57 W
+2, 14514 MiB, 16384 MiB, 0 %, 36, 1189 MHz, 33.32 W
+3, 14704 MiB, 16384 MiB, 0 %, 37, 1189 MHz, 32.39 W
+
+== RAM / ARC / swap ==
+MemTotal:       65846904 kB
+MemAvailable:   21313944 kB
+Mlocked:        28125136 kB
+SwapTotal:       2097148 kB
+SwapFree:        2017484 kB
+ARC max:  2.00 GiB
+ARC size: 2.02 GiB
+account (user-1003.slice): 0.50 GiB in use, 0.00 GiB of it locked
+VmLck:	28125136 kB
+VmPin:	       0 kB
+VmRSS:	39432884 kB
+engine memlock limit: unlimited unlimited
+
+== health checks and service events (the last 12 of the last 2 h; needs sudo for the system journal) ==
+十二 09 01:05:21 <host> strata-preflight.sh[967971]: strata-preflight: ok: 4 GPUs, 58 GiB usable, config matches (--profile deployed --model iq3_s) in everything that decides memory and placement
+十二 09 01:15:11 <host> strata-wait-ready.sh[968018]: strata-wait-ready: loaded after 590 s
+十二 09 01:15:11 <host> systemd[1]: Started Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+
+no problems found
+(exit 0) 01:15:30
+$ systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- choom -n 500 -- scripts/check-drift.sh # 01:15:33
+== installed files, and what systemd loaded of each unit
+ok     /etc/systemd/system/strata-q3.service
+ok     strata-q3.service (loaded: as the repo's file, 26 settings; its cgroup holds its MemorySwapMax)
+ok     /etc/systemd/system/strata-q3-health.service
+ok     strata-q3-health.service (loaded: as the repo's file, 12 settings)
+ok     /etc/systemd/system/strata-q3-health.timer
+ok     strata-q3-health.timer (loaded: as the repo's file, 5 settings)
+ok     /etc/systemd/system/zfs-arc-max.service
+ok     zfs-arc-max.service (loaded: as the repo's file, 8 settings)
+ok     /etc/systemd/system/strata-gateway-proxy.socket
+ok     strata-gateway-proxy.socket (loaded: as the repo's file and this machine's drop-in, 12 settings)
+ok     /etc/systemd/system/strata-gateway-proxy.service
+ok     strata-gateway-proxy.service (loaded: as the repo's file, 12 settings)
+ok     /etc/systemd/system/user-1003.slice.d/50-memory.conf
+note   user-1003.slice: /run/systemd/system.control/user-1003.slice.d/50-MemoryMax.conf (systemctl set-property --runtime) holds the repo's values
+note   user-1003.slice: /run/systemd/system.control/user-1003.slice.d/50-MemorySwapMax.conf (systemctl set-property --runtime) holds the repo's values
+ok     user-1003.slice (loaded: as the repo's drop-ins, 2 settings; its cgroup holds its MemoryMax, MemorySwapMax)
+ok     /etc/logrotate.d/strata-q3
+ok     /usr/local/sbin/strata-q3-health
+ok     zfs_arc_max = 2147483648
+ok     zfs_arc_shrinker_limit = 0
+== host units (config/host-units.conf)
+ok     default target multi-user.target
+ok     system cups.service disabled, inactive
+ok     system cups.socket disabled, inactive
+ok     system cups.path disabled, inactive
+ok     system cups-browsed.service disabled, inactive
+ok     system avahi-daemon.socket disabled, inactive
+ok     system avahi-daemon.service masked, inactive
+ok     system ModemManager.service masked, inactive
+ok     system fwupd.service masked, inactive
+ok     system fwupd-refresh.timer disabled, inactive
+ok     system packagekit.service masked, inactive
+ok     system colord.service masked, inactive
+ok     system switcheroo-control.service masked, inactive
+ok     system power-profiles-daemon.service masked, inactive
+ok     system kerneloops.service disabled, inactive
+ok     system upower.service masked, inactive
+ok     system udisks2.service masked, inactive
+ok     system accounts-daemon.service masked, inactive
+ok     system rtkit-daemon.service masked, inactive
+ok     system docker.service disabled, inactive
+ok     system docker.socket disabled, inactive
+ok     system containerd.service disabled, inactive
+ok     system snapd.service disabled, inactive
+ok     system snapd.socket disabled, inactive
+ok     system snapd.seeded.service disabled, inactive
+ok     system motd-news.timer disabled, inactive
+ok     system update-notifier-download.timer disabled, inactive
+ok     system update-notifier-motd.timer disabled, inactive
+ok     system man-db.timer disabled, inactive
+ok     system e2scrub_all.timer disabled, inactive
+ok     user pipewire.socket masked, inactive
+ok     user pipewire.service masked, inactive
+ok     user pipewire-media-session.service masked, inactive
+ok     user snap.snapd-desktop-integration.snapd-desktop-integration.service masked, inactive
+== Strata config
+ok     /home/thc1006/dev/strata/terminal/strata-iq3_xxs.json (api_key set: compared without it)
+ok     setup's config + configure_strata_q3.py --profile deployed --model iq3_s = the deployed snapshot
+== deployed files (sha256, config/deployed-artifacts.sha256)
+ok     strata/terminal/engine-cuda12/strata
+ok     strata/terminal/engine-cuda12/BUILD.json
+skip   strata/terminal/strata-iq3_xxs.json (api_key set: checked above)
+ok     strata/terminal/data/expert-profile.bin
+ok     strata/terminal/.venv/pyvenv.cfg
+ok     /home/thc1006/cuda-12.9/targets/x86_64-linux/lib/libcudart.so.12.9.79
+ok     /home/thc1006/cuda-12.9/targets/x86_64-linux/lib/libcublas.so.12.9.1.4
+ok     /home/thc1006/cuda-12.9/targets/x86_64-linux/lib/libcublasLt.so.12.9.1.4
+ok     Strata-data/mtp/rt/dense.bin
+ok     Strata-data/mtp/rt/dense.txt
+ok     Strata-data/mtp/rt/draft_vocab.bin
+ok     Strata-data/mtp/rt/experts.bin
+ok     Strata-data/packs/iq3_s/index.txt
+ok     Strata-data/packs/iq3_s/native_experts.txt
+skip   Strata-data/packs/iq3_s/dense.bin (--full: 1 GiB)
+skip   Strata-data/packs/iq3_s/experts.bin (--full: 46 GiB)
+ok     Strata-data/packs/iq3_s/tokenizer/chat_template.jinja
+ok     Strata-data/packs/iq3_s/tokenizer/merges.txt
+ok     Strata-data/packs/iq3_s/tokenizer/token_type.json
+ok     Strata-data/packs/iq3_s/tokenizer/vocab.json
+ok     Strata-data/packs/iq3_s/conversions.json
+ok     Strata-data/packs/iq3_s/experts.bin.src.json
+ok     Strata-data/packs/iq3_s/tokenizer/tokenizer.json
+skip   Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf (--full: 51 GiB)
+skip   Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf (--full: 26 GiB)
+== the Strata tree, its venv and its shared settings; the service's checkout (/home/thc1006/dev/p100-q3-deployment)
+ok     /home/thc1006/dev/strata is at e654c31512de7dce66cd767c210ffb28d8e26fb9
+ok     /home/thc1006/dev/strata: its 8818 files are the pinned commit's
+ok     /home/thc1006/dev/strata/terminal: where server.py imports from, the commit's modules and the list's only, and their cached bytecode is what they compile to
+ok     /home/thc1006/dev/strata/terminal/.venv: the packages config/strata-venv.txt lists, with the RECORDs it pins, file by file as their RECORDs give them, no other file, and their cached bytecode what their sources compile to
+ok     no .pth, usercustomize or sitecustomize in the service user's site-packages (/home/thc1006/.local/lib/python*)
+ok     no shared settings file (/home/thc1006/dev/strata/terminal/strata-iq3_xxs.shared-settings.json)
+ok     /home/thc1006/dev/p100-q3-deployment: its commit cc9ca88, file by file, and no other file where the service runs code from
+== the running service
+note   /home/thc1006/dev/strata/terminal, where the service imports from, changed after its start (newer than it: strata-iq3_xxs.log, tools): an entry was added, removed or renamed there, or its mode or owner changed; if a module that the service had imported was removed or renamed, the service runs code that is no longer on disk (restart)
+note   /home/thc1006/dev/strata/terminal/serve/__pycache__, where the service imports from, changed after its start (newer than it: keepawake.cpython-310.pyc, nonblocking_out.cpython-310.pyc, prometheus.cpython-310.pyc, replicas.cpython-310.pyc): an entry was added, removed or renamed there, or its mode or owner changed; if a module that the service had imported was removed or renamed, the service runs code that is no longer on disk (restart)
+note   /home/thc1006/dev/strata/terminal/strata_control/__pycache__, where the service imports from, changed after its start (newer than it: owner_transport.cpython-310.pyc, posix_owner.cpython-310.pyc, profiles.cpython-310.pyc, qwen4_family.cpython-310.pyc): an entry was added, removed or renamed there, or its mode or owner changed; if a module that the service had imported was removed or renamed, the service runs code that is no longer on disk (restart)
+note   /home/thc1006/dev/strata/terminal/tools, where the service imports from, changed after its start (newer than it: __pycache__): an entry was added, removed or renamed there, or its mode or owner changed; if a module that the service had imported was removed or renamed, the service runs code that is no longer on disk (restart)
+note   /home/thc1006/dev/strata/terminal/tools/__pycache__, where the service imports from, changed after its start (newer than it: strata_tokenizer.cpython-310.pyc): an entry was added, removed or renamed there, or its mode or owner changed; if a module that the service had imported was removed or renamed, the service runs code that is no longer on disk (restart)
+ok     strata-q3.service runs what the files above say
+
+no drift
+(exit 0) 01:16:01
+$ sha256sum /proc/<engine pid>/exe; its args and environment; the engine log; a request with the local key # 01:17
+53a42c672e7164d3
+--batch-mtp --layer-split 13,25,38 --batch 4
+STRATA_BATCH_SELF_COMMIT=0 STRATA_IO_PREFETCH=0 STRATA_NO_PRESET=1 STRATA_PIPED_MTP=1
+strata generate: STRATA_PIPED_MTP: 4 pipelined groups of 1 slot draft up to 1 MTP proposal per slot each window
+strata generate: --batch-mtp: 4 slot drafters on CUDA3 (53 MiB of private K/V state and buffers each, sharing the solo drafter's weights); 12.49 GiB free there
+strata generate: session is up (engine 0.1.75.0)
+strata serve: layer split: 97% of the experts resident, the prompt path's streamed ring 96 slots
+reply: 'ok', 2 tokens
+$ journalctl -u strata-q3 --since 01:05 | grep -E "preflight|wait-ready|Started|Drafting"
+十二 09 01:05:21 <host> strata-preflight.sh[967971]: strata-preflight: ok: 4 GPUs, 58 GiB usable, config matches (--profile deployed --model iq3_s) in everything that decides memory and placement
+十二 09 01:05:22 <host> python[968017]: [strata] Drafting: none in parallel slots (one token per request and step); a single request still drafts
+十二 09 01:15:11 <host> strata-wait-ready.sh[968018]: strata-wait-ready: loaded after 590 s
+十二 09 01:15:11 <host> systemd[1]: Started Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+$ systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 -- choom -n 500 -- scripts/test.sh # 01:17, beside the service
+== systemd units: their programs (every Exec line of every unit and drop-in), then systemd-analyze verify
+read 6 Exec lines in 6 units and 1 drop-ins
+systemd-analyze verify: no findings for systemd/*
+
+all checks passed
+(exit 0)
+$ grep MemAvailable /proc/meminfo # 02:05:23, the quality check of ~/dev/p100-q3-eval running
+MemAvailable:   19392640 kB
