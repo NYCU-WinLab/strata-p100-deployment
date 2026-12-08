@@ -114,7 +114,9 @@ longer holds. What changed here for it:
   `terminal/`, and checks the server's own Python in `terminal/serve/`, `terminal/serve/server_parts/`,
   `terminal/strata_control/` and `terminal/strata_cli/`. Its model of the engine's environment follows 0.2.x's
   `child_env` (`MALLOC_ARENA_MAX`, `GGML_NO_BACKTRACE`, `OMP_NUM_THREADS`, the `STRATA_ROUTE_TAIL_SKIP` default);
-  `tests/test_check_drift.py` holds the model to 0.2.28's own functions when `STRATA_DIR` names a 0.2.x tree.
+  `tests/test_check_drift.py` holds the model to 0.2.28's own functions in the 0.2.x tree (`STRATA_DIR`, else
+  `~/dev/strata`, else `~/dev/strata-0.2.28-prod`), and the 0.1.x model to 0.1.45's in `~/dev/strata`,
+  `~/dev/strata-0.1.45-fixes` or `~/dev/strata-0.1.45-orig`.
 - `bench/`: the A/B, model-switch, model-run, robustness and profile scripts and `make_engine_configs.py` default to
   `~/dev/strata/terminal`. The prompt corpus of `bench/stress_matrix.py` and `bench/engine_screen.py` is read from
   `~/dev/strata-0.1.45-orig` (0.1.45's docs at `477ac13cb`, `corpus_sha` `8c9096f7594a7ce2`, which the engine screens
