@@ -91,11 +91,12 @@ the three commits of `patches/strata-0.1.45/` (`git merge-base --is-ancestor`), 
 
 - `systemd/strata-q3.service` (ask first): `WorkingDirectory` and the three paths of `ExecStart` gain `terminal/`;
   the server takes the same `--engine strata --config … --port 8080`, as `bench/ab_engine.sh` started it.
-  Every start overlays a saved tuning from `strata_control/presets.py` on the config after the preflight has checked it
-  (`terminal/serve/server_parts/http_api.py:488-516`); `STRATA_NO_PRESET=1` in the unit turns that off.
+  When the user's preset store holds an active tuning for the config, each start lays it over the config after the
+  preflight has checked it (`terminal/serve/server.py:9981`, `terminal/serve/server_parts/http_api.py:488-516`,
+  `terminal/strata_control/presets.py`); `STRATA_NO_PRESET=1` in the unit turns that off.
 - `scripts/strata-preflight.sh` and `scripts/strata-health.sh` (ask first): their default config path.
 - `tools/configure_strata_q3.py`: `SOURCE_COMMIT` and the audited source. The 13 env keys it sets are all still read.
-  On Linux 0.2.x turns the file tier's io prefetch on unless `STRATA_IO_PREFETCH=0`, and the prefetch turns the
+  On this machine 0.2.x turns the file tier's io prefetch on unless `STRATA_IO_PREFETCH=0`, and the prefetch turns the
   concurrent read off ([engine experiments](../engine-experiments.md#the-first-0228-call-is-stopped-a-second-screen)); the tool allows
   the key but does not require it. Requiring it changes what the preflight refuses (ask first). 0.2.x also reads config
   keys the tool neither sets nor refuses (`user_args`, `drafting`, `mtp`, `pool_cores`, `draft_costs`, `gpu_roles`,
@@ -110,7 +111,9 @@ the three commits of `patches/strata-0.1.45/` (`git merge-base --is-ancestor`), 
   `GGML_NO_BACKTRACE`; `terminal/strata_control/childenv.py`). `scripts/check-deployment.sh`: its default directory.
 - `tests/test_check_drift.py` reads 14 functions from `serve/server.py`; 9 of them moved to `serve/server_parts/`.
   `tests/test_configure_strata_q3.py` skips its server tests when `serve/server.py` is not at the tree's root.
-- Step 2 and [rebuild](rebuild.md): `LLAMA_CPP_COMMIT` is in `terminal/setup.py`, there is no
+- Step 1: the file is `engine/src/kernels/ngram.cpp`; with the old path `git show` fails and the grep prints nothing,
+  which reads as "the line is missing". At v0.2.28 the line is missing (`engine/src/kernels/ngram.cpp`, no match).
+- Steps 2 and 6 and [rebuild](rebuild.md): `LLAMA_CPP_COMMIT` is in `terminal/setup.py`, there is no
   `third_party/llama.cpp` to copy, and `bench/build-engine.sh` takes ninja from `~/dev/strata/.venv`, which the new
   venv does not have. The build needed the account's limit lifted to 12 GiB
   ([engine experiments](../engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria)).
