@@ -3,7 +3,7 @@
 `scripts/deploy.sh` brings this checkout up to `origin/main`. Why it works this way: [decision 0003](../decisions/0003-ci-on-github-deploy-by-pull.md) and [decision 0006](../decisions/0006-harnesses-in-ci-checks-by-hand.md).
 
 - When to use: `main` on GitHub has commits that this checkout does not, for example a merged pull request or a change pushed from another clone. A commit made in this checkout is already in place: the service runs it at its next start.
-- Prerequisites: the `test` workflow has finished on the newest commit (`gh run list -R thc1006/strata-p100-deployment -w test.yml -L 3`; this checkout has two GitHub remotes, so `gh` needs `-R`).
+- Prerequisites: the `test` workflow has finished on the newest commit (`gh run list -R NYCU-WinLab/strata-p100-deployment -w test.yml -L 3`; this checkout has two GitHub remotes, so `gh` needs `-R`).
 - Last verified: on 2026-10-18, steps 1 and 2 in a clone of this repository deployed `ab95f6c`, with the real `test` run on GitHub and that commit's checks on this machine (`results/deploy-sh-first-run-20261018.txt`). On 2026-10-27, the steps to deploy by hand deployed `7886a39` to this checkout without a restart of the service; step 2 was not run as a separate command (`results/deploy-review-fixes-20261027.txt`).
 
 ## Steps
@@ -30,7 +30,7 @@
 | `strata-q3.service is …` (activating, reloading, with a job queued, …) | Wait until the service has started or stopped. If the state stays unknown, look at `systemctl status strata-q3`. |
 | `the newest run of test.yml for … is queued`, `in_progress`, or `missing` right after a push | Wait for the run. A commit whose message has `[skip ci]` gets no run, so `missing` stays: push another commit. |
 | `the newest run of test.yml for … is completed failure` | Fix the commit. For another conclusion, such as `cancelled`, run the workflow again on GitHub. |
-| `cannot read the runs of test.yml`, `… is unreadable` | No network, or GitHub's limit of 60 requests an hour without a token, or `remote.origin.url` no longer names the repository. |
+| `cannot read the runs of test.yml`, `… is unreadable` | No network, or GitHub's limit of 60 requests an hour without a token, or `remote.origin.url` no longer names the repository. A moved repository's API answers with a redirect, which the script does not follow: `git remote set-url origin <new URL>` (on 2026-12-08, after the move to NYCU-WinLab). |
 | `scripts/test.sh of … failed`, `scripts/check-drift.sh of … failed` | See [When a check of the new commit fails](#when-a-check-of-the-new-commit-fails). |
 | `another scripts/deploy.sh is running` | Wait until it finishes. |
 | `interrupted` | Ctrl-C, SIGTERM or SIGHUP stopped the script before the fast-forward. It ended the check it was running and what it could find of what that check started; a `note` line names each process that this clean-up killed (another user's process is named, not killed). Run it again. An interrupt during the fast-forward lets git finish, and the script then says whether the commit is deployed. Once the script has said how the run ended, an interrupt changes nothing. |
@@ -61,7 +61,7 @@ The script stops before its other checks when the commits change one of these, a
    ```bash
    git symbolic-ref --short HEAD && git status --porcelain --untracked-files=all && git ls-files -v | grep -E '^([a-z]|S) '
    git fetch origin main && git rev-parse HEAD origin/main
-   gh api "repos/thc1006/strata-p100-deployment/actions/workflows/test.yml/runs?head_sha=<sha>&event=push&branch=main" -q '.workflow_runs | max_by(.run_number) | "\(.status) \(.conclusion)"'
+   gh api "repos/NYCU-WinLab/strata-p100-deployment/actions/workflows/test.yml/runs?head_sha=<sha>&event=push&branch=main" -q '.workflow_runs | max_by(.run_number) | "\(.status) \(.conclusion)"'
    ```
    Expected: `main` and nothing else from the first line, two commits from the second, and `completed success` from the third. `null null` means that there is no run yet: wait for it.
 2. Read what the commits change in the checks:

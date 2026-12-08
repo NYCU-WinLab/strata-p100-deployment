@@ -13,6 +13,7 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 - The service runs Strata 0.1.45 with three upstream fixes, applied from `patches/strata-0.1.45/` and built here ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md)): a park no longer reuses K/V that belongs to another conversation (#1503), a streaming client that stops reading frees the engine after 60 s (#4271, part 1), and the sm_60 `vmad` fallback of `__dp4a` cannot share a register with an input (#4274). `config/deployed-artifacts.sha256` pins `58912b24b` and the new engine. The A/B against the deployed engine looked for regressions and found none: no metric worse by more than its limit, and the same answers to the 12 requests of the prefill and decode phases (`results/AB-backports-0.1.45.md`). The [rebuild](docs/runbooks/rebuild.md) applies the patches in steps 3 and 6.
 - The A/B stopped the service from 21:40 on 2026-12-07 to 00:14 on 2026-12-08, except from 23:40:00 to 23:40:15. The session that ran its driver ended at 23:05 and took the driver with it, so the service stayed stopped until a start by hand at 23:32 (`results/strata-q3-journal-20261207.txt`). `bench/ab_engine_quiet.sh` says how to start such a call apart from any session.
+- The repository moved to `NYCU-WinLab/strata-p100-deployment`. The live checkout's `origin` names it, since `scripts/deploy.sh` reads the CI runs from `remote.origin.url` and does not follow GitHub's redirect; the commands in `AGENTS.md` and the runbooks name it too.
 
 ### Fixed
 

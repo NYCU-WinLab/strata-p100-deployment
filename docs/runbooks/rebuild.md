@@ -45,7 +45,7 @@ Not rehearsed. The versions are this machine's (`results/host-state-20261030.txt
 ### 1. The ops repo
 
 ```bash
-git clone https://github.com/thc1006/strata-p100-deployment.git ~/dev/p100-q3-deployment
+git clone https://github.com/NYCU-WinLab/strata-p100-deployment.git ~/dev/p100-q3-deployment
 ```
 `strata-q3.service` calls the scripts in `scripts/` by this absolute path.
 

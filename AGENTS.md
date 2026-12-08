@@ -58,7 +58,7 @@ at the next start of the service. Other people use the service.
 ## Done means
 
 - `scripts/test.sh` passes. Report its last lines.
-- After a push, the `test` workflow passes on GitHub (`gh run list -R thc1006/strata-p100-deployment -w test.yml -L 3`;
+- After a push, the `test` workflow passes on GitHub (`gh run list -R NYCU-WinLab/strata-p100-deployment -w test.yml -L 3`;
   the checkout has two GitHub remotes). It runs the stub harnesses, which `scripts/test.sh` here skips.
 - A change to `tools/configure_strata_q3.py` comes with a unit test in `tests/` that fails without the change.
 - After the commit, `scripts/check-drift.sh` still reports `no drift`, or the drift is the intended change and the
