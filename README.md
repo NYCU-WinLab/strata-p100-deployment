@@ -2,20 +2,20 @@
 
 This repository holds the configuration, operations scripts and measurements of a production service built on [Strata](https://github.com/Niko1221/Strata), an LLM inference engine. The service runs ISTA-DASLab's GSQ-RCO IQ3_S quantization of Qwen3.8-Flash-Next, a mixture-of-experts (MoE) model, on four NVIDIA Tesla P100 16 GB GPUs (Pascal, sm_60). The machine is a VMware VM with a ZFS root file system. The service answers OpenAI-compatible and Anthropic-compatible APIs on `127.0.0.1:8080`, and the members of one lab reach it through their LLM gateway ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)).
 
-The engine splits the model's 48 layers over the four cards, and each token passes them in turn. 98% of the experts fit in the cards' memory. The other experts, the per-layer embedding table and the parked conversations are in RAM.
+The engine splits the model's 48 layers over the four cards, and each token passes them in turn. The cards hold 98% of the experts. The other experts, the per-layer embedding table and the conversations parked between turns are in RAM.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/deployment-dark.svg">
   <img src="docs/images/deployment.svg" width="960" alt="The service: clients, server.py, one Strata engine on four Tesla P100 cards with their layers and memory, and host RAM.">
 </picture>
 
-<sub>As the engine ran in decision 0004's run `ab3-iq3s-1` on 2026-10-20: its arguments and its lines at the load (`results/ab3-iq3s-1-arm.txt`), and the most memory in use on each card and the most RAM locked during the run (`results/ab3-iq3s-1-monitor.csv`). The watchdog interval comes from `systemd/strata-q3-health.timer`.</sub>
+<sub>The engine as it ran in decision 0004's run `ab3-iq3s-1` on 2026-10-20: its arguments and start-up lines (`results/ab3-iq3s-1-arm.txt`), and the most memory in use on each card and the most RAM locked during the run (`results/ab3-iq3s-1-monitor.csv`). The watchdog interval comes from `systemd/strata-q3-health.timer`.</sub>
 
 ## What the measurements show
 
 All numbers but the QUANTS.md figures come from this machine. The [deployment record](docs/deployment-record.md) gives the method, the raw files and the limits of each one.
 
-IQ3_S on Strata 0.1.45 (config SHA-256 `e3e5a7b4…`), in decision 0004's runs `ab3-iq3s-1` and `ab3-iq3s-2` of 2026-10-20. With one request at a time, the first token came 2.3–2.8 s after a short prompt was sent, 11.0–11.8 s after 4.4K tokens and 41.0–41.8 s after 32K. With four clients at once, a run's median round gave 94.6–95.0 tokens per second together, and its median request 26.9–27.0 tokens per second after its first token.
+IQ3_S on Strata 0.1.45 (config SHA-256 `e3e5a7b4…`), in decision 0004's runs `ab3-iq3s-1` and `ab3-iq3s-2` of 2026-10-20, before the three fixes of decision 0009 (their A/B found no measure worse by more than its limit: `results/AB-backports-0.1.45.md`). With one request at a time, the first token came 2.3–2.8 s after a short prompt was sent, 11.0–11.8 s after 4.4K tokens and 41.0–41.8 s after 32K. With four clients at once, a run's median round gave 94.6–95.0 tokens per second together, and its median request 26.9–27.0 tokens per second after its first token.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-dark.svg">
@@ -24,9 +24,9 @@ IQ3_S on Strata 0.1.45 (config SHA-256 `e3e5a7b4…`), in decision 0004's runs `
 
 <sub>From the runs' records ([decision 0004](docs/decisions/0004-iq3-s.md)). Left: every request of their `replicate` test, three per prompt and run, with reasoning off, at most 256 tokens per answer and nothing served from the prompt cache (`results/stress.jsonl`). The test is modelled on a [community benchmark on four Tesla P100 cards](https://github.com/Niko1221/Strata/blob/477ac13cbe8e582c20484871ce459d20d82df09d/bench/results/2026-10-06-community-4x-tesla-p100/README.md) in Strata's repository. Right: Strata's `tools/serve_load.py`, at most 512 tokens per answer, three rounds per run (`results/ab3-iq3s-*-serve_load.json`). "All clients together": the tokens all clients received in a round, over the round's time, for a run's median round. "A request": a request's tokens over its time after its first token, for a run's median request.</sub>
 
-On Strata 0.1.43.1 with IQ3_XXS (the engine until 2026-10-19, the model until 2026-10-20):
+On Strata 0.1.43.1 with IQ3_XXS, another quantization of the same model (the engine until 2026-10-19, the model until 2026-10-20):
 
-- With the per-layer embedding (PLE) table locked in RAM (`--ple-io ram`), the engine still sends one `madvise(MADV_WILLNEED)` hint per PLE row, and so does 0.1.45. OpenZFS turns each hint into an ARC prefetch of the 128 KiB record that holds the row (the dataset's record size: `results/zfs-dataset-20261022.txt`), and reads the record from disk when it is not in the ARC. One 16K-token prompt read 15.5–17.8 GB from disk, and prefill ran at 407–440 tok/s; with `--no-ple-prefetch`, at 692–706 tok/s ([section 4](docs/deployment-record.md#4-problems-found-in-this-deployment-by-impact)).
+- With the per-layer embedding (PLE) table locked in RAM (`--ple-io ram`), the engine still sends one `madvise(MADV_WILLNEED)` hint per PLE row, and so does 0.1.45. OpenZFS turns each hint into an ARC prefetch of the 128 KiB record that holds the row (the dataset's record size: `results/zfs-dataset-20261022.txt`), and reads the record from disk when it is not in the ARC, ZFS's read cache. One 16K-token prompt read 15.5–17.8 GB from disk, and prefill ran at 407–440 tok/s. With `--no-ple-prefetch`, which the service runs with, prefill ran at 692–706 tok/s ([section 4](docs/deployment-record.md#4-problems-found-in-this-deployment-by-impact)).
 - Four users with short prompts reached 100.0 tok/s in total. One user decoded at 48.7–52.0 tok/s with multi-token prediction ([section 3.1](docs/deployment-record.md#31-one-user-and-short-prompts-deployed)).
 - Moving the layer split from 12/24/36 to 13/26/38 raised four-user decode from 85.9 to 100.6 tok/s. IQ3_S runs 13/25/38 ([section 2](docs/deployment-record.md#2-how-the-final-configuration-differs-from-the-original-setup-guide)).
 - Long prompts paused the other users. While a 16K-token prompt was read, users who were generating stopped for about 23 s. When four 16K-token prompts arrived at once, the last user waited 94.4 s for the first token ([section 3.2](docs/deployment-record.md#32-long-inputs-and-concurrent-users-the-main-p100-limit-deployed)).
@@ -34,24 +34,24 @@ On Strata 0.1.43.1 with IQ3_XXS (the engine until 2026-10-19, the model until 20
 
 On Strata 0.1.45, deployed on 2026-10-19:
 
-- While a 16K-token prompt was read, 0.1.45's concurrent prompt read kept the stop of three decoding users under a second: 0.50–0.61 s with IQ3_XXS ([section 3.8](docs/deployment-record.md#38-strata-0145-and-its-two-switches-engine-experiments)) and 0.64–0.88 s with IQ3_S in its screen (`results/SCREEN-iq3s-k1-vs-k0.md`; the rounds are in `results/engine-screen.jsonl`).
-- GSQ-RCO IQ3_S against IQ3_XXS, four runs in the order ABBA and a robustness run ([decision 0004](docs/decisions/0004-iq3-s.md), `results/AB-iq3s-ab3.md`): IQ3_S read prompts 13.16% (4.4K tokens) and 9.61% (32K) slower, and served 1.92%, 6.47% and 6.53% fewer tokens per second with 1, 2 and 4 clients. It is deployed for its quality: it agrees with Q8_0 more often (top-1 87.69% against 84.46%, Strata's QUANTS.md at v0.1.45) and scores higher on ISTA-DASLab's model card.
+- While a 16K-token prompt was read, 0.1.45's concurrent prompt read cut the longest pause of three users who were generating from about 23 s to 0.50–0.61 s with IQ3_XXS ([section 3.8](docs/deployment-record.md#38-strata-0145-and-its-two-switches-engine-experiments)), and to 0.64–0.88 s with IQ3_S (`results/SCREEN-iq3s-k1-vs-k0.md`; the rounds are in `results/engine-screen.jsonl`).
+- GSQ-RCO IQ3_S against IQ3_XXS, two runs of each in the order IQ3_XXS, IQ3_S, IQ3_S, IQ3_XXS and a robustness run ([decision 0004](docs/decisions/0004-iq3-s.md), `results/AB-iq3s-ab3.md`): IQ3_S read prompts 13.16% (4.4K tokens) and 9.61% (32K) slower, and served 1.92%, 6.47% and 6.53% fewer tokens per second with 1, 2 and 4 clients. It is deployed for its quality: it agrees with Q8_0 more often (top-1 87.69% against 84.46%, Strata's QUANTS.md at v0.1.45) and scores higher on ISTA-DASLab's model card.
 
 On Strata 0.2.28, measured on 2026-12-08 and not deployed ([engine experiments](docs/engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria)):
 
-- Against the deployed engine, four users received 14.2% more tokens per second together, and a 16K or 28K prompt that joined three decoding users waited 10.9% and 9.8% longer for its first token (`results/SCREEN-0228b-vs-b.md`).
-- None of its switches met the criteria set before the runs (`results/CONFIRM-0228c.md`, `results/SCREEN-0228d.md`). The closest, `--batch-mtp` with `STRATA_PIPED_MTP=1`, gave four users 14.9% more than 0.2.28 without it, but four short decodes only 7.8% more tokens per wall second, under the 10% bar.
+- Against the deployed engine (0.1.45 with the three fixes, runs of 2026-12-07; `results/SCREEN-0228b-vs-b.md`), four users with 1.5K-token prompts received 14.2% more tokens per second together, and four users decoding from short prompts 1.0–1.3% more. A 16K or 28K prompt that joined three users who were generating waited 10.9% or 9.8% longer for its first token, while their longest pause fell by 29.4% or 37.7%. Under the criteria set before the runs, the longer wait keeps 0.2.28 from going on.
+- No switch of 0.2.28 was adopted. The closest, `--batch-mtp` with `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`, gave the four users with 1.5K-token prompts 14.9% more than 0.2.28 without it, but the four decoding from short prompts 7.8% more tokens per wall-clock second, under the 10% bar (`results/CONFIRM-0228c.md`). Adding `--pipeline-windows 2` to it made one user decode 10.7% faster (`results/SCREEN-0228d.md`); a confirmation of that waits for the decision on 0.2.28.
 
 ## Current state of the service
 
 | Item | Details |
 |---|---|
-| Service | `strata-q3.service`, 4 slots, 32K context each, an API key set |
+| Service | `strata-q3.service`, 4 slots (requests served at once), 32K context each; clients need an API key |
 | Access | `127.0.0.1:8080`, and `strata-gateway-proxy.socket` for the lab's LLM gateway, on the overlay network's interface only ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)) |
 | Engine | Strata 0.1.45 (commit `477ac13cb`) with three upstream fixes ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md), [`patches/`](patches/README.md)) in `~/dev/strata`, built with CUDA 12.9 for `sm_60` only, with `STRATA_MMQ_GROUP_SORT=1` and `STRATA_PIPED_CONCURRENT=1` ([decision 0005](docs/decisions/0005-strata-0.1.45-group-sort-concurrent-read.md)) |
 | Model | ISTA-DASLab's Qwen3.8-Flash-Next GSQ-RCO IQ3_S (revision `ed59f92`), since 2026-10-20 ([decision 0004](docs/decisions/0004-iq3-s.md)); IQ3_XXS before |
-| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`, SHA-256 `e3e5a7b4…` |
-| Upstream | ZFS read-ahead hint problem: [follow-up comment on issue #2281](https://github.com/Niko1221/Strata/issues/2281#issuecomment-6216816902) and [PR #2918](https://github.com/Niko1221/Strata/pull/2918), open. Upstream stopped the hints for a locked table in `eae0e2f63` and `188b6b1f0`, released in 0.2.29; not measured here |
+| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`; without its `api_key` it matches `config/strata-iq3_xxs.deployed.json` (SHA-256 `e3e5a7b4…`) |
+| Upstream | ZFS read-ahead hint problem: [follow-up comment on issue #2281](https://github.com/Niko1221/Strata/issues/2281#issuecomment-6216816902) (closed) and [PR #2918](https://github.com/Niko1221/Strata/pull/2918) (open). Upstream stopped the hints for a locked table in `eae0e2f63` and `188b6b1f0`, first released in 0.2.29, after the 0.2.28 measured here. As of 2026-12-08 |
 
 ## Repository layout
 
@@ -71,14 +71,14 @@ On Strata 0.2.28, measured on 2026-12-08 and not deployed ([engine experiments](
 
 ## Install and use
 
-[Rebuilding the deployment from scratch](docs/runbooks/rebuild.md) is the procedure for today's deployment (0.1.45 with its three fixes, and IQ3_S) on a new VM that replaces this machine. It has not been run on one; most of its file steps were rehearsed in a sandbox on this machine on 2026-10-30. Do not run its steps on this machine: they would change the files the service runs. To reinstall only the files in `/etc` and `/usr/local/sbin`, run `scripts/install-system-files.sh` (with `--dry-run` first to see what it would install).
+[Rebuilding the deployment from scratch](docs/runbooks/rebuild.md) is the procedure for today's deployment (0.1.45 with its three fixes, and IQ3_S) on a new VM that replaces this machine. It has not been run on one. Most of its file steps were rehearsed in a sandbox on this machine on 2026-10-30, before the three fixes; applying them was not rehearsed. Do not run its steps on this machine: they would change the files the service runs. To reinstall only the files in `/etc` and `/usr/local/sbin`, run `scripts/install-system-files.sh` (with `--dry-run` first to see what it would install).
 
 ```bash
 scripts/check-deployment.sh        # service status; exits with 1 if it finds a problem
 scripts/check-drift.sh             # whether the machine and the running service match the repository
 scripts/test.sh                    # repository self-test; run it before each commit (CI also runs the stub harnesses)
 scripts/deploy.sh                  # whether origin/main can be deployed here (runs its checks); --apply deploys it
-sudo systemctl restart strata-q3   # ready after about 9 minutes (550–556 s for IQ3_S: results/ab3-iq3s-*-switch.txt)
+sudo systemctl restart strata-q3   # stops the service for its users for about 9 minutes (550–556 s for IQ3_S: results/ab3-iq3s-*-switch.txt)
 ```
 
 ## Documentation
