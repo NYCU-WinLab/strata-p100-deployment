@@ -768,3 +768,46 @@ is swept on the adopted arm, N2 if none. Round 4's plan, written at 07:52 before
 instead, and the script started it at 11:17:52 as written. On the solo path X3 decoded the requests it answered as N2
 did at N2's rates (above), so S3, S6, M3 and M7 measure the draft depth for one user on either base; P2 measures
 it for several users on X3 only.
+
+### Round 4 on 0.2.28, 11:17-14:49
+
+All eight runs are usable (`results/SCREEN-0228d.md`, driver log `results/ab_engine-0228d-20261208.log`). In each,
+the arm check passed, the engine read 29 prompts on a thread of its own, `/metrics` counted the 49 requests sent, and
+every admission round ran as designed. strata-q3 was active again at 14:49:18; `scripts/check-drift.sh` then reported
+no drift and `scripts/check-deployment.sh` no problems.
+
+Against X3 (mean of v28d-x3-1 and v28d-x3-2; each candidate has one run). "Wins" counts the decode requests on which
+the run's engine rate beats the mean of X3's two runs on the same request (`results/engine-screen.jsonl`, phase decode):
+
+| metric | X3 | P2 | S3 | S6 | M3 | M7 | X34 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 user, engine decode tok/s (median of 12) | 53.52 | -0.3% | -2.2% | -8.3% | +0.0% | -0.8% | +10.7% |
+| ... wins of 12 | | 2 | 3 | 0 | 3 | 1 | 12 |
+| 4 users, total tok/s | 37.71 | +5.9% | +5.6% | +0.0% | +2.8% | +2.8% | -0.5% |
+| decode4, summed engine decode tok/s | 124.28 | -3.6% | +1.0% | +0.7% | -0.8% | +0.7% | -1.0% |
+| decode4, tokens per wall second | 109.07 | -4.0% | +0.0% | +0.4% | -2.6% | -2.5% | -5.0% |
+| eval4, tokens per wall second | 113.73 | +5.6% | -1.6% | +2.8% | -1.4% | +2.5% | -1.1% |
+| 16K joining 3 decoders, TTFT s | 28.15 | +1.2% | +0.2% | -0.1% | -0.8% | -0.2% | -2.7% |
+| ... the decoders' longest gap s | 0.59 | -0.4% | -7.2% | +14.8% | -2.1% | -13.9% | -1.3% |
+| 28K joining 3 decoders, TTFT s | 44.03 | +1.6% | +0.1% | -0.3% | +0.3% | -0.4% | -2.7% |
+| ... the decoders' longest gap s | 0.68 | +9.5% | +2.9% | +27.0% | +1.5% | -2.2% | +0.7% |
+
+X3's own spread was 0.8% on one user's decode, 0.6% on four users' total, 1.9% and 0.4% on decode4's two rates, 4.3%
+on eval4's wall rate, 11.0% on the 16K gap and 4.4% on the 28K gap. X3's two runs gave the same answer to each of the
+12 decode requests, at rates within 1.2% of each other.
+
+Verdicts by the round's criteria:
+- **X34** goes on to a confirmation. One user decodes 10.7% faster (59.25 against 53.52 tok/s) and wins 12 of 12
+  requests; on the nine that both end at 512 tokens it gains 9.6% to 26.8%. The largest move against it is decode4's wall
+  rate, -5.0% (103.66 against 109.07), 4.6 points beyond the spread.
+- **P2** does not go on. Four users' total gains 5.9% (39.92 against 37.71) and eval4's wall rate 5.6%, but the
+  decoders' longest gap while a 28K prompt joins grows by 9.5% (0.685 to 0.750 s, from the runs' medians), 5.1 points
+  beyond the spread of 4.4%. decode4 falls 3.6% (summed) and 4.0% (wall).
+- **S3, S6, M3 and M7** do not go on: one user's decode is -2.2%, -8.3%, +0.0% and -0.8%, and they win 3, 0, 3 and 1
+  of the 12 requests. M3's one large win (+31.2%, request 8) is an answer of 512 tokens where X3 stopped at 248.
+  `--spec 4` and `--spec-min-p 0.5` stay.
+
+What follows needs the maintainer. X34 is measured against X3, which round 3 did not adopt against N2 (decode4's wall
+rate +7.8%, under the 10% bar), and 0.2.28 itself makes a prompt that joins three decoders wait about 10% longer for
+its first token than the deployed engine does. A confirmation of X34 gets a plan of its own once the maintainer has
+decided whether an upgrade to 0.2.28 with X3 is wanted.
