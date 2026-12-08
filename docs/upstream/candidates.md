@@ -31,8 +31,12 @@ posted. Before posting, the maintainer agrees to the text, as with the earlier p
    +20.0% for one user is one answer of another length); `--pipeline-windows 2` with `STRATA_PW_WITH_BATCH=1` gives one
    user +10.5% and +12.9% on the two requests that compare best (59.5 tok/s on 512 tokens, on 4 stages); `STRATA_DOWN_WS=1` with
    `STRATA_PATTN_SM60=1` +1.4% at most; 8 slots give eight users +49.4% tokens per wall second. Upstream's own numbers
-   for these are from 1 or 2 cards. To go to `docs/bench-results/` with the standard benchmark once round 3 has
-   confirmed or rejected them.
+   for these are from 1 or 2 cards. Round 3 (`results/CONFIRM-0228c.md`, two runs per arm) repeats them:
+   `--batch-mtp` with `STRATA_PIPED_MTP=1` gives four users +14.9%, four short decodes +10.5% (summed engine rate) and
+   +7.8% (wall), four sampled thinking requests +20.4% (wall), one user +0.7% and -0.3% on the two requests answered
+   alike; adding `--pipeline-windows 2` keeps the batch gains (+15.1%, +8.9%, +8.4%), gives one user +10.0% and +10.9%,
+   and lengthens the decoders' longest gap while a 28K prompt joins from 0.553 to 0.748 s. To go to
+   `docs/bench-results/` with the standard benchmark once round 4 is in.
 5. **The concurrent read gives the decoders more of the time in 0.2.28 than in 0.1.45.** With three decoders and a
    joining prompt, 0.2.28's decoders stream 72% (16K) and 74% (28K) more chunks while the prompt is read, their longest
    gap is 29-38% shorter and the four requests end about 5% sooner, but the joiner's first token comes 10.9% (16K) and
