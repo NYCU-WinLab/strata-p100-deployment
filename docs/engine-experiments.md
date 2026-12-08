@@ -725,7 +725,7 @@ the arm check passed, the engine read 31 prompts on a thread of its own, `/metri
 every admission round ran as designed. The log has strata-q3 active again at 11:15:30.
 
 Against N2 (mean of v28c-n2-1 and v28c-n2-2; each change is the mean of the arm's two runs, with each run's change in
-brackets on X3's four metrics):
+brackets where the verdict uses them):
 
 | metric | N2 | X1 | X3 | X34 |
 |---|---:|---:|---:|---:|
@@ -748,8 +748,8 @@ users' total, 1.5% on decode4's wall rate, 3.8% on eval4's wall rate, 27.1% on t
 One user's rate is again set by the answers (`results/engine-screen.jsonl`, phase decode). N2's two runs answered the
 three requests with 319, 512 and 253 tokens, at 44.0-44.1, 52.6-53.1 and 40.4-40.5 tok/s. Every other arm answered all
 three otherwise (`text_sha`); X3 gave the same three answers in both runs, as N2 did. X1 and X3 decoded the first two
-within 2.4% of N2's rates, run by run (X3: 318 and 512 tokens at 44.3-44.4 and 52.5-52.9 tok/s, +0.7% and -0.3% on the
-means) and wrote 512
+each run within 2.4% of N2's mean (X3: 318 and 512 tokens at 44.3-44.4 and 52.5-52.9 tok/s, +0.7% and -0.3% on
+the means) and wrote 512
 tokens for the third, so their median moved to the second request. X34 is faster on the first two: 48.45 against 44.05
 tok/s (+10.0%, 263 against 319 tokens) and 58.60 against 52.85 (+10.9%, 512 tokens each), as X4 was in the second
 screen. No verdict below turns on this metric.
@@ -771,7 +771,8 @@ No arm is adopted, so no quality check follows: the plan gives one to an adopted
 is swept on the adopted arm, N2 if none. Round 4's plan, written at 07:52 before these results, runs every arm on X3
 instead, and the script started it at 11:17:52 as written. Its reason, that X3 "decoded the requests it answered as
 N2 did at N2's rates", does not hold: X3 answered none of the three decode requests as N2 did, in the second screen
-or here, though it decoded the first two at rates within 0.8% of N2's, run by run. Round 4 measures the draft depth on X3 only.
+or here, though each of its runs decoded the first two within 0.8% of N2's mean. Round 4 measures the
+draft depth on X3 only.
 
 ### Round 4 on 0.2.28, 11:17-14:49
 
