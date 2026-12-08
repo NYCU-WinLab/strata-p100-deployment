@@ -34,7 +34,7 @@ at the next start of the service. Other people use the service.
 ## Never, unless the maintainer asks for it in this session
 
 - Start, stop, restart or reset `strata-q3.service` or `strata-q3-health.timer`, or kill the engine or `server.py`.
-  A restart takes about 9 minutes (550–556 s for IQ3_S: `results/ab3-iq3s-*-switch.txt`), and a stop during the load
+  A restart takes about 9–10 minutes (550–556 s for IQ3_S on 0.1.45: `results/ab3-iq3s-*-switch.txt`; 0.2.28 with X3's first start, on 2026-12-09, was ready after 590 s: `results/deploy-0228-x3-20261209.txt`), and a stop during the load
   leaves the service failed.
 - Run anything in `bench/`. The A/B scripts stop and restart the production service, the tracing scripts use `sudo`,
   and the load tests keep the GPUs busy for up to an hour (a robustness run with a 30-minute soak took 59.8–60.4
