@@ -59,7 +59,7 @@ The engine ran until 2026-10-19, the model until 2026-10-20.
 | Access | `127.0.0.1:8080`, and `strata-gateway-proxy.socket` for the lab's LLM gateway, on the overlay network's interface only ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)) |
 | Engine | Strata 0.2.28 (commit `e654c3151`) in `~/dev/strata`, run from its `terminal/`, built with CUDA 12.9 for `sm_60` only, with X3 (`--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0`) and `STRATA_IO_PREFETCH=0` since 2026-12-09 ([decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). It has the three fixes of [decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md); 0.1.45 with them is kept at `~/dev/strata-0.1.45-fixes` |
 | Model | ISTA-DASLab's Qwen3.8-Flash-Next GSQ-RCO IQ3_S (revision `ed59f92`), since 2026-10-20 ([decision 0004](docs/decisions/0004-iq3-s.md)); IQ3_XXS before |
-| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`; without its `api_key` it matches `config/strata-iq3_xxs.deployed.json` (SHA-256 `570ee916…`) |
+| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`; without its `api_key` it matches `config/strata-iq3_xxs.deployed.json` (SHA-256 `87f0f16c…`) |
 | Upstream | ZFS read-ahead hint problem: on 2026-12-08, issue #2281 is closed ([follow-up comment](https://github.com/Niko1221/Strata/issues/2281#issuecomment-6216816902)), [PR #2918](https://github.com/Niko1221/Strata/pull/2918) is open, now for the hints of a table whose lock was refused, and upstream has stopped the hints for a locked table in `eae0e2f63` and `188b6b1f0`, first released in 0.2.29, after the 0.2.28 measured here |
 
 ## Repository layout

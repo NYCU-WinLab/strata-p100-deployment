@@ -149,12 +149,12 @@ ENV_DEFAULTS = {
     "STRATA_BATCH_SELF_COMMIT": "0",
 }
 # Keys 0.2.x reads from the config that change the engine's command line, its drafter or its cards, and that this tool
-# neither writes nor follows: "user_args" are laid over "args" at each start, "drafting" picks the drafter, "mtp" and
-# "draft_costs" its file and its costs, "pool_cores" the CPU pool's cores, "gpu_roles" the cards' order and roles,
-# "split_fallback" a second engine, "gpu_none" no card, "arch" another model path (engines.py), "threads" a --threads
-# argument and the CPU pool's size, "batch_telemetry" the engine's telemetry environment.  A config with one of them
-# would run what the preflight never checked
-UNFOLLOWED_KEYS = ("user_args", "drafting", "mtp", "draft_costs", "pool_cores", "gpu_roles", "split_fallback",
+# neither writes nor follows: "user_args" are laid over "args" at each start, "mtp" and "draft_costs" the drafter's
+# file and its costs, "pool_cores" the CPU pool's cores, "gpu_roles" the cards' order and roles, "split_fallback" a
+# second engine, "gpu_none" no card, "arch" another model path (engines.py), "threads" the engine's OMP_NUM_THREADS
+# when the args name no --pool-workers (server.py _configured_pool_workers), "batch_telemetry" the engine's telemetry
+# environment.  A config with one of them would run what the preflight never checked
+UNFOLLOWED_KEYS = ("user_args", "mtp", "draft_costs", "pool_cores", "gpu_roles", "split_fallback",
                    "gpu_none", "arch", "threads", "batch_telemetry")
 # The differences a start may have and only warns about (strata-preflight.sh): the tuning steps (--prefill,
 # --pool-workers, --vram-reserve-mib) and the fields the web Settings view edits.  Every other difference in
@@ -169,7 +169,7 @@ ENGINE_DEFAULT_RESERVE_MIB = 700     # generate.cpp Options::vram_reserve_mib, u
 # flags server.py takes out of args itself (both "--x v" and "--x=v"; server.py lift_reasoning_effort_arg, #1641)
 SERVER_LIFTED = {"--reasoning-effort"}
 SERVER_FIELDS = ("cuda", "gpu", "gpu_order", "layer_split", "parallel", "split_skip_if_fits", "reasoning_effort",
-                 "reasoning_budget_tokens", "fit_max_tokens", "reasoning_close_retry", "open_browser")
+                 "reasoning_budget_tokens", "fit_max_tokens", "reasoning_close_retry", "open_browser", "drafting")
 
 
 class ConfigError(ValueError):
@@ -477,6 +477,10 @@ def tune_config(cfg: dict[str, Any], profile: str = "deployed",
         "fit_max_tokens": False,
         "reasoning_close_retry": True,
         "open_browser": False,
+        # the MTP drafter by name: the same arguments as Auto, but with Auto, 0.2.x starts the engine again without a
+        # drafter when a card runs out of memory during the load (server.py nodraft_retry_args), a command line the
+        # preflight never checked
+        "drafting": "mtp",
     })
     env = dict(out.get("env") or {})
     env.update(ENV_DEFAULTS)

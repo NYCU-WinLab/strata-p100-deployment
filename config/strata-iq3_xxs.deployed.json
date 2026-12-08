@@ -76,6 +76,7 @@
   "reasoning_budget_tokens": 1024,
   "fit_max_tokens": false,
   "reasoning_close_retry": true,
+  "drafting": "mtp",
   "env": {
     "STRATA_RESIDENT_HEADROOM_GIB": "6",
     "STRATA_ROUTE_TAIL_SKIP": "0",

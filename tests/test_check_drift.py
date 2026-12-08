@@ -4320,7 +4320,14 @@ class TerminalLayout(unittest.TestCase):
 
 
 # the Strata tree whose server.py the machine tests below read (STRATA_DIR: another one, as tests/test_configure_strata_q3.py)
-TREE = Path(os.environ.get("STRATA_DIR") or STRATA)
+# the 0.2.x tree: STRATA_DIR, else the deployed tree, else the one prepared for the switch of 2026-12-09
+TREE = Path(os.environ.get("STRATA_DIR") or next(
+    (t for t in (STRATA, "/home/thc1006/dev/strata-0.2.28-prod") if Path(t, "terminal", "serve", "server.py").is_file()),
+    STRATA))
+# a 0.1.x tree (server.py at its top) for the model of 0.1.x, which a rollback deploys: the deployed tree until
+# 2026-12-09, then the trees kept for the rollback
+TREE01 = next((t for t in (STRATA, "/home/thc1006/dev/strata-0.1.45-fixes", "/home/thc1006/dev/strata-0.1.45-orig")
+               if Path(t, "serve", "server.py").is_file()), STRATA)
 
 
 @unittest.skipUnless((TREE / "terminal" / "serve" / "server.py").is_file() and (TREE / "terminal" / ".venv" / "bin" / "python").exists(),
@@ -4341,8 +4348,9 @@ class Tok:
         return [151644] if t == "system" else [1, 2]
 out = []
 for cfg in json.load(sys.stdin):
+    own = cfg.pop("__env0", None)                       # a case's own environment of server.py
     os.environ.clear()
-    os.environ.update(env0)
+    os.environ.update(env0 if own is None else own)
     os.chdir(work)
     try:
         s.split_joined_args(cfg)
@@ -4352,7 +4360,8 @@ for cfg in json.load(sys.stdin):
         exe = cfg["exe"] if os.path.isabs(cfg["exe"]) else os.path.abspath(os.path.join(cfg.get("cwd") or ".", cfg["exe"]))
         extra = [*(s.effort_end_args(cfg, exe, Tok()) or []), *s.loop_think_id_args(cfg, exe, Tok())]
         argv = [exe, "--serve", *s.engine_args(cfg, exe, announce=False), *extra]
-        out.append({"argv": argv, "cwd": os.path.realpath(cfg.get("cwd") or "."), "env": env})
+        out.append({"argv": argv, "cwd": os.path.realpath(cfg.get("cwd") or "."), "env": env,
+                    "retry": s.nodraft_retry_args(cfg, exe) is not None or s.mtp_retry_args(cfg, exe) is not None})
     except Exception as e:
         out.append({"error": type(e).__name__})
 print("\nPROBE " + json.dumps(out))
@@ -4365,6 +4374,7 @@ print("\nPROBE " + json.dumps(out))
                                     {"split_joined", "lift_effort", "gpu_list", "layer_split_value", "locale_there",
                                      "pool_workers", "expected"})
         cls.chk["V02"] = True
+        cls.no_omp = {k: v for k, v in cls.ENV.items() if k != "OMP_NUM_THREADS"}
         cls.work = tempfile.mkdtemp()
         os.mkdir(os.path.join(cls.work, "lib"))
         cls.base = json.loads((ROOT / "config" / "strata-iq3_xxs.deployed.json").read_text())
@@ -4382,8 +4392,10 @@ print("\nPROBE " + json.dumps(out))
         return json.loads(r.stdout.rsplit("\nPROBE ", 1)[1])
 
     def model(self, cfg):
-        self.chk["server_env"], self.chk["server_cwd"] = dict(self.ENV), self.work
-        return self.chk["expected"](copy.deepcopy(cfg))
+        cfg = copy.deepcopy(cfg)
+        own = cfg.pop("__env0", None)
+        self.chk["server_env"], self.chk["server_cwd"] = dict(self.ENV if own is None else own), self.work
+        return self.chk["expected"](cfg)
 
     def test_the_model_is_server_pys(self):
         def rep(old, new):
@@ -4414,6 +4426,15 @@ print("\nPROBE " + json.dumps(out))
             ("--batch in args", lambda c: c["args"].extend(["--batch", "2"])),
             ("--layer-split in args", lambda c: c["args"].extend(["--layer-split", "10,20,30"])),
             ("cwd relative", lambda c: c.update(cwd="lib")),
+            ("no drafting key (Auto)", lambda c: c.pop("drafting")),
+            # without OMP_NUM_THREADS, server.py sets it from the last --pool-workers or --threads
+            ("no OMP_NUM_THREADS", lambda c: c.update(__env0=self.no_omp)),
+            ("no OMP_NUM_THREADS, a later --threads 3", lambda c: (c.update(__env0=self.no_omp),
+                                                                   c["args"].extend(["--threads", "3"]))),
+            ("no OMP_NUM_THREADS, a later --pool-workers x", lambda c: (c.update(__env0=self.no_omp),
+                                                                       c["args"].extend(["--pool-workers", "x"]))),
+            ("no OMP_NUM_THREADS, a later --pool-workers 0", lambda c: (c.update(__env0=self.no_omp),
+                                                                       c["args"].extend(["--pool-workers", "0"]))),
         ]
         cfgs = []
         for _, change in same:
@@ -4428,14 +4449,18 @@ print("\nPROBE " + json.dumps(out))
                 self.assertEqual(odd, [])
                 self.assertEqual((m_argv, m_cwd), (srv["argv"], srv["cwd"]))
                 self.assertEqual(m_env, srv["env"])
-        for key, value in (("user_args", ["--spec", "6"]), ("drafting", "off"), ("gpu_roles", {}), ("batch_telemetry", True)):
+                # with "drafting": "mtp" no start is made again with other arguments; with Auto, one is (the reason
+                # the tool writes the key)
+                self.assertEqual(srv["retry"], name == "no drafting key (Auto)")
+        for key, value in (("user_args", ["--spec", "6"]), ("drafting", "off"), ("drafting", "auto"), ("gpu_roles", {}), ("batch_telemetry", True)):
             with self.subTest(f"{key} is not followed"):
                 cfg = copy.deepcopy(self.base)
                 cfg[key] = value
                 self.assertIn(key, self.model(cfg)[3])
 
 
-@unittest.skipUnless(Path(STRATA, "serve", "server.py").is_file(), "machine: needs the Strata tree at ~/dev/strata")
+@unittest.skipUnless(Path(TREE01, "serve", "server.py").is_file(),
+                     "machine: needs a 0.1.x Strata tree at ~/dev/strata, ~/dev/strata-0.1.45-fixes or -orig")
 class ModelOfServerPy(unittest.TestCase):
     """What check-drift.sh's model of server.py makes of a config (the engine's command line, directory and
     environment), against what server.py's own functions make of it: taken from the pinned source with ast, not
@@ -4448,7 +4473,7 @@ class ModelOfServerPy(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        tree = ast.parse(Path(STRATA, "serve", "server.py").read_text())
+        tree = ast.parse(Path(TREE01, "serve", "server.py").read_text())
         nodes = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name in cls.SERVER_FUNCTIONS) or
                  (isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "PARALLEL_MAX" for t in n.targets))]
         cls.srv = {"os": os, "re": re, "struct": struct, "sys": sys, "Path": Path, "json": json,

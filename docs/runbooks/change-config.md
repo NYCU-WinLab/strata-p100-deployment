@@ -57,7 +57,7 @@ Both are ISTA-DASLab's quantizations of the same checkpoint. They share the PLE 
    Expected: shard 1 has 54,817,524,224 bytes (`results/iq3s-model-files-20261019.txt`). The hard link takes no space.
 2. Build its pack with Strata's packer, as setup does, without writing into the Strata tree. The command is 0.1.45's (`~/dev/strata-0.1.45-fixes` since 2026-12-09); 0.2.28 has the packer at `terminal/tools/iq_pack.py` and no `third_party/llama.cpp`, and its command is not checked here:
    ```bash
-   cd ~/dev/strata && PYTHONDONTWRITEBYTECODE=1 STRATA_GGUF_PY=third_party/llama.cpp/gguf-py nice -n 19 ionice -c 3 \
+   cd ~/dev/strata-0.1.45-fixes && PYTHONDONTWRITEBYTECODE=1 STRATA_GGUF_PY=third_party/llama.cpp/gguf-py nice -n 19 ionice -c 3 \
      .venv/bin/python tools/iq_pack.py --gguf $M/IQ3_S/$f --out ~/dev/Strata-data/packs/iq3_s --experts-bin
    ```
    Expected: the last line is `experts.bin: 48 layers, 46.84 GiB` (IQ3_S's routed experts in `results/iq3s-memory-budget-20261019.txt`).

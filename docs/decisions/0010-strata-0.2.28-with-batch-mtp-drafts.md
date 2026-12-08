@@ -22,7 +22,8 @@ experiments](../engine-experiments.md)):
   `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`, so the four batch slots draft with the MTP layer too. Four
   users' total +14.9% (37.87 against 32.97 tok/s), decode4's summed rate +10.5%, eval4's wall rate +20.4%; decode4's
   wall rate +7.8%, under the 10% bar of that round's criteria, so X3 was not adopted by them. One user's decode rate,
-  +19.6%, comes from answers of other lengths: each X3 run decoded the first two requests within 0.8% of N2's mean. The 28K joiner's decoders' longest gap grows by 0.135 s (0.553 to 0.688 s), under the 0.25 s floor.
+  +19.6%, comes from answers of other lengths: each X3 run decoded the first two requests within 0.8% of N2's mean.
+  The 28K joiner's decoders' longest gap grows by 0.135 s (0.553 to 0.688 s), under the 0.25 s floor.
 - X3 answers otherwise than N2: of the 18 requests N2's two runs answer alike, X3 answers 6 differently
   (`results/CONFIRM-0228c.md`). Answers were reported, not judged; no quality check has run on X3.
 
@@ -41,13 +42,15 @@ Chosen option: 1, the maintainer's decision of 2026-12-08, against the criteria,
 more tokens for several users at once (four users' total +14.2% from 0.2.28 and +14.9% from X3 on top, measured in
 different calls) is worth a longer first token for a long prompt that joins busy decoders.
 
-- The deployed config is the one X3's runs used, but for four paths: `exe`, `cwd`, `log` and `--expert-profile` name
-  `~/dev/strata/terminal` (the expert profile is the same file, sha256 `8f59b4aa…`). The engine is the binary those
+- The deployed config is the one X3's runs used, but for four paths and `"drafting": "mtp"`: `exe`, `cwd`, `log` and
+  `--expert-profile` name `~/dev/strata/terminal` (the expert profile is the same file, sha256 `8f59b4aa…`). The engine is the binary those
   runs used.
-- `configure_strata_q3.py` writes X3's switches and `STRATA_IO_PREFETCH=0`, and the preflight refuses a config
-  without them. It also refuses a config that holds a key of 0.2.x that changes what the engine runs and that the tool
-  does not follow (`user_args`, `drafting`, `mtp`, `draft_costs`, `pool_cores`, `gpu_roles`, `split_fallback`, `gpu_none`,
-  `arch`, `threads`, `batch_telemetry`).
+- `configure_strata_q3.py` writes X3's switches, `STRATA_IO_PREFETCH=0` and `"drafting": "mtp"`, and the preflight
+  refuses a config without them. `"drafting": "mtp"` gives the engine the same arguments as Auto, but with Auto 0.2.28
+  starts the engine again without a drafter when a card runs out of memory during the load
+  (`terminal/serve/server.py`, `nodraft_retry_args`). The preflight also refuses a config that holds a key of 0.2.x
+  that changes what the engine runs and that the tool does not follow (`user_args`, `mtp`, `draft_costs`,
+  `pool_cores`, `gpu_roles`, `split_fallback`, `gpu_none`, `arch`, `threads`, `batch_telemetry`).
 - The unit sets `STRATA_NO_PRESET=1`: 0.2.x would otherwise lay the user's saved tuning over the config at each start,
   after the preflight checked it.
 

@@ -3,7 +3,7 @@
 # strata source pin: e654c31512de7dce66cd767c210ffb28d8e26fb9 (v0.2.28), engine strata 0.2.28, BUILD.json src git-e654c3151 (the binary every 0.2.28 run of results/ used: "Engines: 53a42c672e7164d3" in results/CONFIRM-0228c.md).  Since 0.2.16 the server, its venv, the config and the engine are under the tree's terminal/
 53a42c672e7164d33ee69e29ade8f05ecea69f406c85b909f3ed60db2a028683  strata/terminal/engine-cuda12/strata
 19b35e698e60fe3c167ccf046fdecd34723d0d51fd4da05d395aa76aa574b60b  strata/terminal/engine-cuda12/BUILD.json
-570ee916c50ef8a327553680e8022c1795ea892f575ad1aa0e827989d9f706a9  strata/terminal/strata-iq3_xxs.json
+87f0f16c1f80570fbac123c292e608727022e036cf482f6c0773f76d9a951c45  strata/terminal/strata-iq3_xxs.json
 8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf  strata/terminal/data/expert-profile.bin
 # the venv's settings: the system's python, without its site-packages
 db6c8a96f25493eda9f74f23f0b5f248a8b50a5b469b15c5ee7313875b416364  strata/terminal/.venv/pyvenv.cfg

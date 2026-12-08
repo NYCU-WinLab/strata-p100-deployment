@@ -95,10 +95,13 @@ longer holds. What changed here for it:
   after the preflight has checked it (`terminal/serve/server_parts/http_api.py:488-516`,
   `terminal/strata_control/presets.py`). The logrotate rule names the log under `terminal/`.
 - `scripts/strata-preflight.sh`, `scripts/strata-health.sh`, `scripts/check-deployment.sh`: their default directory.
-  The preflight's memory gate is 45 GiB: 0.2.28 with X3 takes up to 38.2 GiB at start, 2.6 GiB more than 0.1.45
+  The preflight's memory gate is 45 GiB: 0.2.28 with X3 takes up to 38.2 GiB at start, about 2–3 GiB more than 0.1.45 (the two are
+  measured at different points)
   ([deployment record](../deployment-record.md), "Memory needed to start").
 - `tools/configure_strata_q3.py`: `SOURCE_COMMIT` and the audited source name `e654c3151`. It writes and requires
-  `--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0` and `STRATA_IO_PREFETCH=0` (16 env keys). On this
+  `--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0` and `STRATA_IO_PREFETCH=0` (16 env keys), and
+  `"drafting": "mtp"`: the arguments of Auto, but Auto starts the engine again without a drafter when a card runs out
+  of memory during the load (`nodraft_retry_args`). On this
   machine 0.2.x turns the file tier's io prefetch on unless `STRATA_IO_PREFETCH=0`, and the prefetch turns the
   concurrent read off ([engine experiments](../engine-experiments.md#the-first-0228-call-is-stopped-a-second-screen)).
   It refuses a config with a key of 0.2.x that changes what the engine runs and that it does not follow
@@ -112,9 +115,10 @@ longer holds. What changed here for it:
   `terminal/strata_control/` and `terminal/strata_cli/`. Its model of the engine's environment follows 0.2.x's
   `child_env` (`MALLOC_ARENA_MAX`, `GGML_NO_BACKTRACE`, `OMP_NUM_THREADS`, the `STRATA_ROUTE_TAIL_SKIP` default);
   `tests/test_check_drift.py` holds the model to 0.2.28's own functions when `STRATA_DIR` names a 0.2.x tree.
-- `bench/`: the A/B and model-switch scripts, the robustness and profile runs default to `~/dev/strata/terminal`. The
-  prompt corpus of `bench/stress_matrix.py` and `bench/engine_screen.py` is read from `~/dev/strata-0.1.45` (0.1.45's
-  docs, `corpus_sha` `8c9096f7594a7ce2`, the corpus of every screen so far), not from the deployed tree.
+- `bench/`: the A/B, model-switch, model-run, robustness and profile scripts and `make_engine_configs.py` default to
+  `~/dev/strata/terminal`. The prompt corpus of `bench/stress_matrix.py` and `bench/engine_screen.py` is read from
+  `~/dev/strata-0.1.45-orig` (0.1.45's docs at `477ac13cb`, `corpus_sha` `8c9096f7594a7ce2`, which the engine screens
+  used from the IQ3_S screen on), not from the deployed tree.
 
 Not yet changed for 0.2.x:
 
@@ -135,22 +139,36 @@ Not yet changed for 0.2.x:
 ### The window for a 0.2.x tree
 
 The commit names paths that exist only after the trees have moved, so `scripts/test.sh` (its check of the units'
-programs) and `scripts/check-drift.sh` pass only after the move, and `scripts/deploy.sh` cannot vet the commit. Run
-`scripts/test.sh --repo-only` on the commit and wait for its `test` run on GitHub first. Prepare the tree with its
-`terminal/engine-cuda12`, `terminal/.venv` and the config (the live config's `api_key`, the paths under
-`terminal/`, then `tools/configure_strata_q3.py`) in `terminal/`, mode 0600. Then, one line at a time:
+programs) and `scripts/check-drift.sh` pass only after the move, and `scripts/deploy.sh` cannot vet the commit. A full
+`scripts/test.sh` takes about 25 minutes (1501 s and 1519 s in `results/test-sh-20261030.txt` and `results/test-sh-1bde1d2-20261030.txt`, with fewer
+tests than now),
+so it runs before the window on the prepared tree and after the start, not while the service is down.
+
+Before the window, with the service running: prepare the tree with its `terminal/engine-cuda12`, `terminal/.venv`
+and the config in `terminal/` (the live config's `api_key`, the paths under `terminal/`, then
+`tools/configure_strata_q3.py`), mode 0600. Wait for the commit's `test` run on GitHub, and on the commit run, each in
+the capped scope of [AGENTS.md](../../AGENTS.md):
+
+```bash
+scripts/test.sh --repo-only
+STRATA_DIR=~/dev/strata-<version>-prod python3 -B -m unittest tests.test_configure_strata_q3 tests.test_check_drift.ModelOfServerPy02
+```
+
+The window, one line at a time (`~/dev/strata-0.1.45-fixes` was the old tree's name on 2026-12-09; give it a name no
+directory has):
 
 ```bash
 sudo systemctl stop strata-q3-health.timer
 sudo systemctl stop strata-q3                                   # when /metrics says idle
-git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-<old version>   # a name no directory has
+git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.1.45-fixes
 git -C ~/dev/strata-git worktree move ~/dev/strata-<version>-prod ~/dev/strata
 git -C ~/dev/p100-q3-deployment pull --ff-only origin main
 ~/dev/p100-q3-deployment/scripts/install-system-files.sh
-cd ~/dev/p100-q3-deployment && scripts/test.sh && scripts/check-drift.sh
+cd ~/dev/p100-q3-deployment && scripts/check-drift.sh           # no drift (the service is stopped: what runs is not compared)
 sudo systemctl start strata-q3 && sudo systemctl start strata-q3-health.timer
 scripts/check-deployment.sh && scripts/check-drift.sh
 ```
 
-If `test.sh` or `check-drift.sh` fails before the start, find the cause, or roll back ([Rollback](#rollback)): move the trees back,
-check out the previous commit, run `install-system-files.sh` and start.
+Then run `scripts/test.sh` in the capped scope, beside the service. If `check-drift.sh` reports drift before the
+start, find the cause, or roll back ([Rollback](#rollback)): move the trees back, check out the previous commit, run
+`install-system-files.sh` and start.
