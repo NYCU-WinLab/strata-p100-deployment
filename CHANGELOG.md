@@ -16,6 +16,7 @@ Notable changes to this machine and this repository, newest first. There are no 
 - The repository moved to `NYCU-WinLab/strata-p100-deployment`. The live checkout's `origin` names it, since `scripts/deploy.sh` reads the CI runs from `remote.origin.url` and does not follow GitHub's redirect; the commands in `AGENTS.md` and the runbooks name it too.
 - The README gives the results of Strata 0.2.28, says which of the README's numbers were measured before the three fixes, and gives upstream's state of the PLE hint fix on 2026-12-08. It lists the decision records one per line.
 - The README folds its measurements of Strata 0.1.43.1 with IQ3_XXS and of Strata 0.2.28, and the list of decision records, into sections a reader opens on a click. The measurements of the deployed 0.1.45 now come first and stay open, and so does the ZFS read-ahead hint problem, which 0.1.45 still has.
+- Upstream PR #2918, on 2026-12-08: upstream's `eae0e2f63` and `188b6b1f0` (in v0.2.29) stop the row hints for a locked table, but the threaded path that `188b6b1f0` keeps hinting for a table whose lock was refused sends none. The PR now changes that one line (`hint()` returns on `locked` only) and adds a test that counts the hints; `docs/upstream/pr-2918-reduced.md`, `docs/upstream/pr-2918-triage-reply.md` and `results/pr2918-reduced-20261208.txt`. The upgrade runbook says what v0.2.29 changes for the hints.
 
 ### Fixed
 
