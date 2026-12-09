@@ -22,7 +22,7 @@ at the next start of the service. Other people use the service.
   `--full` also hashes the files over 1 GiB. From another checkout or worktree it passes only at the commit of the
   live checkout; `--candidate` compares the machine with that tree instead, for a commit to be deployed (as
   `scripts/deploy.sh` does).
-- `python3 tools/configure_strata_q3.py ~/dev/strata/terminal/strata-iq3_xxs.json $(sed -e 's/#.*//' config/profile.conf) --dry-run`: shows what
+- `python3 tools/configure_strata_q3.py ~/dev/strata/strata-iq3_xxs.json $(sed -e 's/#.*//' config/profile.conf) --dry-run`: shows what
   the tool would change in the live config without writing it.
 - `python3 docs/images/readme_figures.py`: draws the README's figures from the records of the runs named in its
   `RUNS`, and the watchdog interval from `systemd/strata-q3-health.timer`. `tests/test_readme_figures.py` fails when
@@ -42,7 +42,7 @@ at the next start of the service. Other people use the service.
 - Run `sudo`, `scripts/install-system-files.sh`, or anything that writes to `/etc`, `/usr/local/sbin` or `~/dev/strata`.
 - Run any step of `docs/runbooks/rebuild.md` on this machine, or write to `~/cuda-12.9` or `~/dev/Strata-data`. The
   runbook is for a new VM; here its steps would change the files the service runs, and steps 14 and 15 stop it.
-- Run `tools/configure_strata_q3.py` on `~/dev/strata/terminal/strata-iq3_xxs.json` without `--dry-run`.
+- Run `tools/configure_strata_q3.py` on `~/dev/strata/strata-iq3_xxs.json` without `--dry-run`.
 - Run `scripts/deploy.sh --apply`. It changes what the service runs at its next start.
 - Edit a file in `results/`. These are raw measurements; new results come only from new runs.
 - Change a number in the documentation without the raw file in `results/` that supports it.

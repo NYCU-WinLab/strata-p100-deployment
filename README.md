@@ -2,7 +2,7 @@
 
 This repository holds the configuration, operations scripts and measurements of a production service built on [Strata](https://github.com/Niko1221/Strata), an LLM inference engine. The service runs ISTA-DASLab's GSQ-RCO IQ3_S quantization of Qwen3.8-Flash-Next, a mixture-of-experts (MoE) model, on four NVIDIA Tesla P100 16 GB GPUs (Pascal, sm_60). The machine is a VMware VM with a ZFS root file system. The service answers OpenAI-compatible and Anthropic-compatible APIs on `127.0.0.1:8080`, and the members of one lab reach it through their LLM gateway ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)).
 
-The engine splits the model's 48 layers over the four cards, and each token passes them in turn. The cards hold 97% of the experts on 0.2.28 with X3 (`results/v28c-x3-1-arm.txt`), and held 98% of the experts on 0.1.45 in the run the figure shows. The other experts, the per-layer embedding table and the conversations parked between turns are in RAM.
+The engine splits the model's 48 layers over the four cards, and each token passes them in turn. The cards hold 98% of the experts. The other experts, the per-layer embedding table and the conversations parked between turns are in RAM.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/deployment-dark.svg">
@@ -14,13 +14,6 @@ The engine splits the model's 48 layers over the four cards, and each token pass
 ## What the measurements show
 
 All numbers but the QUANTS.md figures come from this machine. The [deployment record](docs/deployment-record.md) gives the method, the raw files and the limits of each one.
-
-Since 2026-12-09 the service runs Strata 0.2.28 with X3 ([decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). It was measured on 2026-12-08; the plans, criteria and results are in [engine experiments](docs/engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria):
-
-- Against the engine deployed then (0.1.45 with the three fixes, runs of 2026-12-07), 0.2.28 with the config deployed then and `STRATA_IO_PREFETCH=0` gave four users with 1.5K-token prompts 14.2% more tokens per second together, and four users decoding from short prompts 1.0% more. A 16K or 28K prompt that joined three decoding users waited 10.9% or 9.8% longer for its first token, while the longest pause of those users fell from 0.70 to 0.49 s or from 0.76 to 0.47 s (`results/SCREEN-0228b-vs-b.md`). Under the criteria set before the runs, the longer wait ruled the upgrade out.
-- The criteria adopted no switch of 0.2.28. With `--batch-mtp`, `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0` (X3), the four users with 1.5K-token prompts got 14.9% more than on 0.2.28 without them, but the four decoding from short prompts only 7.8% more tokens per wall-clock second, under the 10% gain the criteria asked for (`results/CONFIRM-0228c.md`). With `--pipeline-windows 2` and `STRATA_PW_WITH_BATCH=1` added as well, one user decoded 10.7% faster in one run, and the four decoding from short prompts got 5.0% fewer tokens per wall-clock second (`results/SCREEN-0228d.md`). A confirmation of that needs a plan of its own, against X3.
-
-The maintainer upgraded against those criteria, for more tokens to several users at once. X3's answers differ from 0.2.28's without it. A quality check on the live service found no drop against 0.1.45 by the rule set before it ended, on GPQA Diamond and TMMLU+; it rules out only a drop larger than about 5 points (`results/quality-x3-20261209.txt`).
 
 IQ3_S on Strata 0.1.45 (config SHA-256 `e3e5a7b4…`), in decision 0004's runs `ab3-iq3s-1` and `ab3-iq3s-2` of 2026-10-20, before the three fixes of decision 0009. The fixes' A/B found no metric worse by more than its limit (`results/AB-backports-0.1.45.md`). With one request at a time, the first token came 2.3–2.8 s after a short prompt was sent, 11.0–11.8 s after 4.4K tokens and 41.0–41.8 s after 32K. With four clients at once, a run's median round gave 94.6–95.0 tokens per second together, and its median request 26.9–27.0 tokens per second after its first token.
 
@@ -50,6 +43,16 @@ The engine ran until 2026-10-19, the model until 2026-10-20.
 
 </details>
 
+<details>
+<summary>Strata 0.2.28, measured on 2026-12-08, run on 2026-12-09 and rolled back</summary>
+
+The plans, criteria and results are in [engine experiments](docs/engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria).
+
+- Against the deployed engine (0.1.45 with the three fixes, runs of 2026-12-07), 0.2.28 with the deployed config and `STRATA_IO_PREFETCH=0` gave four users with 1.5K-token prompts 14.2% more tokens per second together, and four users decoding from short prompts 1.0% more. A 16K or 28K prompt that joined three decoding users waited 10.9% or 9.8% longer for its first token, while the longest pause of those users fell from 0.70 to 0.49 s or from 0.76 to 0.47 s (`results/SCREEN-0228b-vs-b.md`). Under the criteria set before the runs, the longer wait rules the upgrade out; whether the other gains are worth it anyway is the maintainer's decision, not yet taken.
+- No switch of 0.2.28 was adopted. With `--batch-mtp`, `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`, the four users with 1.5K-token prompts got 14.9% more than on 0.2.28 without them, but the four decoding from short prompts only 7.8% more tokens per wall-clock second, under the 10% gain the criteria asked for (`results/CONFIRM-0228c.md`). With `--pipeline-windows 2` and `STRATA_PW_WITH_BATCH=1` added as well, one user decoded 10.7% faster in one run, and the four decoding from short prompts got 5.0% fewer tokens per wall-clock second (`results/SCREEN-0228d.md`). A confirmation of that waits for the decision on 0.2.28.
+- The maintainer switched to 0.2.28 with X3 on 2026-12-09 against those criteria ([decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)), with a quality check on the live service and a rollback rule set before it. Against 0.1.45 with four samples per item each, TMMLU+ scored 91.60% against 93.19% (B - A -1.59 points, 95% interval -3.03 to -0.14: `results/quality-x3-tmmluplus-k4-20261209.txt`), wholly below 0, so the service went back to 0.1.45 with the three fixes. GPQA Diamond, one sample per item against four, scored 91.41% against 90.28% (`results/quality-x3-20261209.txt`).
+
+</details>
 
 ## Current state of the service
 
@@ -57,9 +60,9 @@ The engine ran until 2026-10-19, the model until 2026-10-20.
 |---|---|
 | Service | `strata-q3.service`, 4 slots (requests served at once), 32K context each; clients need an API key |
 | Access | `127.0.0.1:8080`, and `strata-gateway-proxy.socket` for the lab's LLM gateway, on the overlay network's interface only ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)) |
-| Engine | Strata 0.2.28 (commit `e654c3151`) in `~/dev/strata`, run from its `terminal/`, built with CUDA 12.9 for `sm_60` only, with X3 (`--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0`) and `STRATA_IO_PREFETCH=0` since 2026-12-09 ([decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). It has the three fixes of [decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md); 0.1.45 with them is kept at `~/dev/strata-0.1.45-fixes` |
+| Engine | Strata 0.1.45 (commit `477ac13cb`) with three upstream fixes ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md), [`patches/`](patches/README.md)) in `~/dev/strata`, built with CUDA 12.9 for `sm_60` only, with `STRATA_MMQ_GROUP_SORT=1` and `STRATA_PIPED_CONCURRENT=1` ([decision 0005](docs/decisions/0005-strata-0.1.45-group-sort-concurrent-read.md)) |
 | Model | ISTA-DASLab's Qwen3.8-Flash-Next GSQ-RCO IQ3_S (revision `ed59f92`), since 2026-10-20 ([decision 0004](docs/decisions/0004-iq3-s.md)); IQ3_XXS before |
-| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`; without its `api_key` it matches `config/strata-iq3_xxs.deployed.json` (SHA-256 `87f0f16c…`) |
+| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`; without its `api_key` it matches `config/strata-iq3_xxs.deployed.json` (SHA-256 `e3e5a7b4…`) |
 | Upstream | ZFS read-ahead hint problem: on 2026-12-08, issue #2281 is closed ([follow-up comment](https://github.com/Niko1221/Strata/issues/2281#issuecomment-6216816902)), [PR #2918](https://github.com/Niko1221/Strata/pull/2918) is open, now for the hints of a table whose lock was refused, and upstream has stopped the hints for a locked table in `eae0e2f63` and `188b6b1f0`, first released in 0.2.29, after the 0.2.28 measured here |
 
 ## Repository layout
@@ -80,14 +83,14 @@ The engine ran until 2026-10-19, the model until 2026-10-20.
 
 ## Install and use
 
-[Rebuilding the deployment from scratch](docs/runbooks/rebuild.md) is the procedure for the deployment of 0.1.45 with its three fixes and IQ3_S on a new VM that replaces this machine; it has not been rewritten for 0.2.28. It has not been run on one. Most of its file steps were rehearsed in a sandbox on this machine on 2026-10-30, before the three fixes; applying and building them (steps 3 and 6) was not rehearsed. Do not run its steps on this machine: they would change the files the service runs. To reinstall only the files in `/etc` and `/usr/local/sbin`, run `scripts/install-system-files.sh` (with `--dry-run` first to see what it would install).
+[Rebuilding the deployment from scratch](docs/runbooks/rebuild.md) is the procedure for today's deployment (0.1.45 with its three fixes, and IQ3_S) on a new VM that replaces this machine. It has not been run on one. Most of its file steps were rehearsed in a sandbox on this machine on 2026-10-30, before the three fixes; applying and building them (steps 3 and 6) was not rehearsed. Do not run its steps on this machine: they would change the files the service runs. To reinstall only the files in `/etc` and `/usr/local/sbin`, run `scripts/install-system-files.sh` (with `--dry-run` first to see what it would install).
 
 ```bash
 scripts/check-deployment.sh        # service status; exits with 1 if it finds a problem
 scripts/check-drift.sh             # whether the machine and the running service match the repository
 scripts/test.sh                    # repository self-test; run it before each commit (CI also runs the stub harnesses)
 scripts/deploy.sh                  # whether origin/main can be deployed here (runs its checks); --apply deploys it
-sudo systemctl restart strata-q3   # stops the service for its users for about 9–10 minutes (590 s on 0.2.28 with X3: results/deploy-0228-x3-20261209.txt)
+sudo systemctl restart strata-q3   # stops the service for its users for about 9 minutes (550–556 s for IQ3_S: results/ab3-iq3s-*-switch.txt)
 ```
 
 ## Documentation
@@ -121,7 +124,7 @@ The records are in [`docs/decisions/`](docs/decisions/):
 - [0007](docs/decisions/0007-memory-limit-of-the-maintainers-account.md): the maintainer's account may use at most 6 GiB of RAM and no swap
 - [0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md): the LLM gateway reaches the service through a forwarder on the overlay network
 - [0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md): three upstream fixes on 0.1.45
-- [0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md): Strata 0.2.28 with the batch slots' MTP drafts (X3)
+- [0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md): Strata 0.2.28 with the batch slots' MTP drafts (X3), rolled back
 
 </details>
 

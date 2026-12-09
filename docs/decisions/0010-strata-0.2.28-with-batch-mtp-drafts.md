@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: deprecated   # rolled back on 2026-12-09: see Confirmation
 date: 2026-12-09
 decision-makers: thc1006
 ---
@@ -77,6 +77,13 @@ different calls) is worth a longer first token for a long prompt that joins busy
 `scripts/check-drift.sh` reports no drift: the tree at `e654c3151`, the engine and config of
 `config/deployed-artifacts.sha256`, and the engine's command line and environment as 0.2.28's `server.py` makes them
 from the config. `scripts/check-deployment.sh` reports no problems.
+
+The quality check's second step rolled the decision back. On TMMLU+ the maintainer asked for three more samples per
+item, so both runs had the same four seeds: X3 scored 91.60% against 0.1.45's 93.19%, B - A -1.59 points with a 95%
+interval of -3.03 to -0.14 (`results/quality-x3-tmmluplus-k4-20261209.txt`). That interval lies wholly below 0, which
+the rule committed before the run counts as a drop, so on 2026-12-09 the service went back to 0.1.45 with the three
+fixes by [Evaluating and upgrading Strata](../runbooks/upgrade-strata.md#rollback). It was a second look at the same
+benchmark, so the 95% is not exact over both looks. Whether the drop comes from 0.2.28 or from X3 was not measured.
 
 ## Pros and Cons of the Options
 

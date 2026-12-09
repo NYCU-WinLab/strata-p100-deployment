@@ -178,10 +178,8 @@ LIVE_CFG=$(sed -n 's/^[[:blank:]]*ExecStart[[:blank:]]*=.* --config \([^ ]*\).*/
 LIVE_REPO=$(sed -n 's#^[[:blank:]]*ExecStartPre[[:blank:]]*=[[:blank:]]*[-@:+!]*\(/[^ ]*\)/scripts/strata-preflight\.sh.*#\1#p' \
   "$D/systemd/$UNIT" 2>/dev/null)
 live=${LIVE_CFG:-/nonexistent/strata-iq3_xxs.json}
-# the server's directory (the config's): the Strata tree's top before 0.2.16, its terminal/ since then
 STRATA_DIR=$(dirname "$live")
-case $STRATA_DIR in */terminal) STRATA_TOP=${STRATA_DIR%/terminal} ;; *) STRATA_TOP=$STRATA_DIR ;; esac
-DEV=$(dirname "$STRATA_TOP")
+DEV=$(dirname "$STRATA_DIR")
 bad=0
 ok()    { printf 'ok     %s\n' "$1"; }
 drift() { printf 'DRIFT  %s\n' "$1"; bad=1; }
@@ -870,12 +868,10 @@ done < "$list"
 echo "== the Strata tree, its venv and its shared settings; the service's checkout (${LIVE_REPO:-unknown})"
 pin=$(sed -n 's/^# strata source pin: \([0-9a-f]\{40\}\).*/\1/p' "$D/config/deployed-artifacts.sha256" 2>/dev/null | head -1)
 python3 -I -S - "$STRATA_DIR" "$pin" "$D/config/deployed-artifacts.sha256" "$DEV" "$D/config/strata-venv.txt" "$live" \
-  "${LIVE_REPO:-}" "$D" "$CANDIDATE" "$D/systemd/$UNIT" "$ROOT" "$tmp" "$GIT_TIMEOUT" "$STRATA_TOP" <<'EOF' || bad=1
+  "${LIVE_REPO:-}" "$D" "$CANDIDATE" "$D/systemd/$UNIT" "$ROOT" "$tmp" "$GIT_TIMEOUT" <<'EOF' || bad=1
 import base64, collections, csv, glob, hashlib, importlib.machinery, importlib.util, io, itertools, marshal, os, pwd, \
     re, stat, subprocess, sys
-strata, pin, manifest, dev, venv_list, live, live_repo, here, candidate, unit_file, sysroot, tmp, git_limit, top = sys.argv[1:15]
-# strata: the server's directory, where its config, its venv and its code are; top: the git checkout it is in (the same
-# directory before 0.2.16; since then strata is top/terminal).  inside: strata's path in the commit
+strata, pin, manifest, dev, venv_list, live, live_repo, here, candidate, unit_file, sysroot, tmp, git_limit = sys.argv[1:14]
 bad, oks, notes = [], [], []
 SUFFIXES = tuple(importlib.machinery.all_suffixes())     # .py, .pyc and the extension modules' suffixes
 TAG = sys.implementation.cache_tag
@@ -1100,39 +1096,34 @@ if not same_python:
     bad.append(f"this check's python ({os.path.realpath(sys.executable)}) is not the service's "
                f"({os.path.realpath(venv_python)}): the cached bytecode can be checked only with that one")
 tree = None
-inside = os.path.relpath(strata, top)
-if not top_is(top):
-    bad.append(f"{top} is not the top of a git checkout of its own")
-elif inside not in (".", "terminal"):
-    bad.append(f"{strata} is neither the top of its git checkout nor its terminal/")
+if not top_is(strata):
+    bad.append(f"{strata} is not the top of a git checkout of its own")
 else:
-    head = head_of(top)
+    head = head_of(strata)
     if not pin:
         bad.append("config/deployed-artifacts.sha256 has no '# strata source pin: <commit>' line")
     elif head != pin:
-        bad.append(f"{top} is at {head or 'an unreadable commit'}, the list pins {pin}")
+        bad.append(f"{strata} is at {head or 'an unreadable commit'}, the list pins {pin}")
     else:
-        oks.append(f"{top} is at {pin}")
-    tree = tree_of(top, pin or "HEAD")
+        oks.append(f"{strata} is at {pin}")
+    tree = tree_of(strata, pin or "HEAD")
     if tree is None:
-        bad.append(f"{top}: git ls-tree of the pinned commit failed")
+        bad.append(f"{strata}: git ls-tree of the pinned commit failed")
 if tree is None:
     complete = False
 else:
+    started += [os.path.join(strata, p) for p in sorted(tree)
+                if p.startswith(("serve/", "tools/")) or ("/" not in p and p.endswith(".py"))]
     try:
-        diffs = compare(top, tree, pin or "HEAD")
+        diffs = compare(strata, tree, pin or "HEAD")
     except OSError as e:
         diffs = [str(e)]
     if diffs:
-        bad.append(f"{top} differs from the pinned commit in {len(diffs)} files: " + "; ".join(diffs[:5]))
+        bad.append(f"{strata} differs from the pinned commit in {len(diffs)} files: " + "; ".join(diffs[:5]))
     else:
-        oks.append(f"{top}: its {len(tree)} files are the pinned commit's")
-    # from here on the commit's files under the server's directory, by their paths from it
-    tree = tree if inside == "." else {p[len(inside) + 1:]: v for p, v in tree.items() if p.startswith(inside + "/")}
-    started += [os.path.join(strata, p) for p in sorted(tree)
-                if p.startswith(("serve/", "tools/", "strata_control/", "strata_cli/")) or ("/" not in p and p.endswith(".py"))]
-    # server.py puts its directory (the tree's root before 0.2.16, terminal/ since) and tools/ there first on its
-    # import path, serve/ is its own directory, and the preflight's python3 -c runs in the root: there and in the packages under them, a module the commit does not
+        oks.append(f"{strata}: its {len(tree)} files are the pinned commit's")
+    # server.py puts the tree's root and tools/ first on its import path, serve/ is its own directory, and the
+    # preflight's python3 -c runs in the root: there and in the packages under them, a module the commit does not
     # have shadows one (json.pyc, json.cpython-310-x86_64-linux-gnu.so, a package), ignored or not, and a directory
     # the commit has no file in is a namespace package (jsonschema/validators.py, without __init__.py, is what
     # serve/structured.py imports when jsonschema is not installed), unless it holds a listed file (engine-cuda12/)
@@ -1384,12 +1375,10 @@ EOF
 
 echo "== the running service"
 python3 -I -S - "$UNIT" "$D/systemd/$UNIT" "$ENGINE_RE" "$live" "$D/config/deployed-artifacts.sha256" "$DEV" "$URL" \
-  "${LIVE_REPO:-/nonexistent}" "$STRATA_DIR" "$pin" "$ROOT" "$tmp" "$STRATA_TOP" <<'EOF' || bad=1
+  "${LIVE_REPO:-/nonexistent}" "$STRATA_DIR" "$pin" "$ROOT" "$tmp" <<'EOF' || bad=1
 import datetime, grp, hashlib, io, json, locale, os, pwd, re, shlex, stat, struct, subprocess, sys, time, urllib.parse, \
     urllib.request
-unit, unit_file, engine_re, live, manifest, dev, url, repo, strata, pin, sysroot, tmp, top = sys.argv[1:14]
-# a server of 0.2.16 or later runs from the tree's terminal/, and builds the engine's environment otherwise (expected())
-V02 = os.path.realpath(strata) != os.path.realpath(top)
+unit, unit_file, engine_re, live, manifest, dev, url, repo, strata, pin, sysroot, tmp = sys.argv[1:13]
 bad, notes = [], []
 class NotRegular(OSError):
     pass
@@ -1943,23 +1932,10 @@ def loader_subdirs():
         if probe in paths and all(p.startswith(probe + "/") for p in paths[:paths.index(probe)]):
             return [p[len(probe) + 1:] for p in paths[:paths.index(probe)]]
     return None
-def pool_workers(args):                          # 0.2.x server.py: _configured_pool_workers, from args alone
-    for flag in ("--pool-workers", "--threads"):
-        for i in range(len(args) - 2, -1, -1):
-            if args[i] == flag:                  # the last one decides, even when it is no positive number
-                try:
-                    n = int(args[i + 1])
-                except (TypeError, ValueError):
-                    break
-                if n > 0:
-                    return n
-                break
-    return None
 def expected(c):
     """The engine's command line, directory and environment as server.py makes them of the config c (split_joined_args,
     lift_reasoning_effort_arg, engine_args, parallel_args, child_env, StrataEngine), and the config's settings this
-    check does not follow.  V02: a server of 0.2.16 or later (0.2.28's child_env, strata_control/childenv.py and
-    speed_switches.engine_env_defaults); else 0.1.45's."""
+    check does not follow."""
     # the shapes server.py's code takes: one of another shape it refuses (an env that is a list: a traceback) or
     # misreads (lib_dirs as a string: each of its letters a directory)
     for shape, ok in (("args is not a list of strings", isinstance(c.get("args"), list)
@@ -1979,13 +1955,7 @@ def expected(c):
         ("expert_profile_save", isinstance(c.get("expert_profile_save"), str) and bool(c["expert_profile_save"].strip())),
         ("replicas", replicas not in (None, False) and not (type(replicas) is int and replicas <= 1)),
         ("gpu_order", len(gpus) > 1 and c.get("gpu_order") != "as_given" and "--peer-device" not in args
-         and "--layer-split" not in args and layer_split_value(c) == "auto"))
-        # 0.2.x keys that change the engine's arguments, drafter, cards or environment, which this model does not follow
-        + tuple((k, V02 and k in c) for k in ("user_args", "mtp", "draft_costs", "pool_cores", "gpu_roles",
-                                                "gpu_none", "split_fallback", "batch_telemetry", "arch", "threads"))
-        # the drafter by name, which gives the arguments of Auto with the MTP layer here: any other choice is not modelled
-        + (("drafting", V02 and "drafting" in c and c["drafting"] != "mtp"),)
-        if on]
+         and "--layer-split" not in args and layer_split_value(c) == "auto")) if on]
     split = len(gpus) > 1 and "--peer-device" not in c["args"]
     if split and "--layer-split" not in args:
         args += ["--layer-split", layer_split_value(c)]
@@ -2006,21 +1976,11 @@ def expected(c):
     if not server_env.get("LC_ALL") and server_env.get("PYTHONCOERCECLOCALE") != "0" and \
             (ctype in ("C", "POSIX") or not locale_there(ctype)):
         env["LC_CTYPE"] = "C.UTF-8"
-    if V02:     # no debugger on a crash, unless STRATA_BACKTRACE asks for one; glibc's arenas capped at 2
-        if "GGML_NO_BACKTRACE" not in env and \
-                str(env.get("STRATA_BACKTRACE", "")).strip().lower() in ("", "0", "no", "off", "false"):
-            env["GGML_NO_BACKTRACE"] = "1"
-        env.setdefault("MALLOC_ARENA_MAX", "2")
     if gpus:
         env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
         env["CUDA_VISIBLE_DEVICES"] = ",".join(str(i) for i in gpus)
     for k, val in (c.get("env") or {}).items():
         env[str(k)] = str(val)
-    if V02:     # the CPU pool's size for OpenMP and BLAS too, unless set; the route tail skip off unless set
-        n = pool_workers(c["args"])
-        if n is not None and "OMP_NUM_THREADS" not in env:
-            env["OMP_NUM_THREADS"] = str(n)
-        env.setdefault("STRATA_ROUTE_TAIL_SKIP", "0")
     dirs = [d for d in c.get("lib_dirs") or [] if os.path.isdir(os.path.join(server_cwd, d))]
     if dirs:
         env["LD_LIBRARY_PATH"] = os.pathsep.join(dirs + ([env["LD_LIBRARY_PATH"]] if env.get("LD_LIBRARY_PATH") else []))

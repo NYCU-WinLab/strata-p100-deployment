@@ -19,7 +19,7 @@ D=$(cd "$(dirname "$0")/.." && pwd)
 TIMER=strata-q3-health.timer
 SOCKET=strata-gateway-proxy.socket
 URL=http://127.0.0.1:${AB_ENGINE_PORT:-8080}
-CFG=${AB_ENGINE_PROD_TREE:-$HOME/dev/strata/terminal}/strata-iq3_xxs.json
+CFG=${AB_ENGINE_PROD_TREE:-$HOME/dev/strata}/strata-iq3_xxs.json
 say() { echo "[$(date +%T)] $*"; }
 sudo -n true 2>/dev/null || { say "refusing: needs sudo -n"; exit 1; }
 

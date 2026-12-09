@@ -25,10 +25,10 @@ EOF
 }
 
 # --- the sandbox
-mkdir -p "$SB/bin" "$SB/repo/bench" "$SB/home/dev/strata/terminal/.venv/bin" "$SB/home/dev/strata/terminal/tools"
+mkdir -p "$SB/bin" "$SB/repo/bench" "$SB/home/dev/strata/.venv/bin" "$SB/home/dev/strata/tools"
 cp "$W/bench/run_robustness.sh" "$SB/repo/bench/"
 R=$SB/repo/results
-ENGLOG=$SB/home/dev/strata/terminal/strata-iq3_xxs.log
+ENGLOG=$SB/home/dev/strata/strata-iq3_xxs.log
 cat > "$SB/repo/bench/stress_matrix.py" <<'EOF'
 import json, os, sys, time
 args = sys.argv[1:]
@@ -61,7 +61,7 @@ if sys.argv[1] == "record":
         time.sleep(0.2)
 print('{"samples": 1}')
 EOF
-cat > "$SB/home/dev/strata/terminal/.venv/bin/python" <<'EOF'
+cat > "$SB/home/dev/strata/.venv/bin/python" <<'EOF'
 #!/bin/bash
 tool=$1; shift
 case $tool in
@@ -86,7 +86,7 @@ cat > "$SB/bin/hostname" <<'EOF'
 [ -n "${STUB_NO_HOST:-}" ] && exit 1
 case "$*" in "") echo testhost-machine ;; -f) echo testhost-machine ;; -A) echo "testhost-machine.lan nbname.netbird.cloud testhost-machine.lan " ;; esac
 EOF
-chmod +x "$SB/bin"/* "$SB/home/dev/strata/terminal/.venv/bin/python"
+chmod +x "$SB/bin"/* "$SB/home/dev/strata/.venv/bin/python"
 export SB STUB_ENGLOG=$ENGLOG
 run() {  # run <tag> [env ...]: the script in the sandbox, its output in $SB/<tag>.out
   local tag=$1; shift

@@ -4,6 +4,15 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ## 2026-12-09
 
+### Changed
+
+- Back to Strata 0.1.45 with the three fixes ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md)):
+  the quality check's second step found a drop on TMMLU+, four samples per item each, 91.60% against 93.19% (B - A
+  -1.59 points, 95% interval -3.03 to -0.14), which the rule committed before the run counts as one
+  (`results/quality-x3-tmmluplus-k4-20261209.txt`; [decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)
+  is deprecated). `scripts/`, `tools/`, `systemd/`, `config/`, `tests/`, `bench/` and the runbooks are as at `7ae051a`
+  again; the 0.2.28 tree is kept at `~/dev/strata-0.2.28-prod`.
+
 ### Added
 
 - Upstream issue #8951: 0.2.28's server says the batch slots draft nothing when `STRATA_PIPED_MTP` is in the config's
