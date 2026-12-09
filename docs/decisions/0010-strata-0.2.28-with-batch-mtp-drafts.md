@@ -83,7 +83,12 @@ item, so both runs had the same four seeds: X3 scored 91.60% against 0.1.45's 93
 interval of -3.03 to -0.14 (`results/quality-x3-tmmluplus-k4-20261209.txt`). That interval lies wholly below 0, which
 the rule committed before the run counts as a drop, so on 2026-12-09 the service went back to 0.1.45 with the three
 fixes by [Evaluating and upgrading Strata](../runbooks/upgrade-strata.md#rollback). It was a second look at the same
-benchmark, so the 95% is not exact over both looks. Whether the drop comes from 0.2.28 or from X3 was not measured.
+benchmark, so the 95% is not exact over both looks.
+
+To find where the drop comes from, 0.2.28 without X3 ran the same TMMLU+ items with the same four seeds on 2026-12-10,
+in place of the service from 00:30 to 06:48 (`results/quality-n2-tmmluplus-k4-20261210.txt`). It scored 91.79%:
+against 0.1.45, -1.40 points with a 95% interval of -2.80 to +0.004; X3 against it, -0.19 points, -1.49 to +1.11.
+Neither interval lies wholly below 0, so by the reading committed before the run it does not tell where the drop is.
 
 ## Pros and Cons of the Options
 

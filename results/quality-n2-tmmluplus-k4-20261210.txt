@@ -1,0 +1,113 @@
+Where the TMMLU+ drop of Strata 0.2.28 with X3 comes from: 0.2.28 without X3 (N2) on TMMLU+, 4 samples per item (seeds 7,
+1007, 2007, 3007), 2026-12-10 00:39-06:38, run by qc_arm.sh (eval repo 3428a21; its one uncommitted change was an
+untracked log file) in a transient unit in place of strata-q3, which was stopped from 00:30 to 06:48.
+A = runs/final-20261019 (0.1.45), B = runs/x3-20261209 (0.2.28 with X3), C = runs/n2-20261210 (0.2.28 without X3), all
+IQ3_S, all 4 samples per item with the same seeds. The reading was committed before the run (eval repo 3e38717).
+Earlier steps: results/quality-x3-20261209.txt, results/quality-x3-tmmluplus-k4-20261209.txt.
+
+== plan (runs/n2-20261210/PLAN.txt)
+Where the TMMLU+ drop of 0.2.28 with X3 comes from, written on 2026-12-09 before the run.
+X3 (runs/x3-20261209, 4 samples per item) scored 91.60% on TMMLU+ against 0.1.45's 93.19% (runs/final-20261019),
+B - A -1.59 points (95% -3.03..-0.14), and the service went back to 0.1.45. The maintainer asked to find out whether
+0.2.28 itself or X3 gives the drop.
+
+C = this run: 0.2.28 without X3 (N2: the X3 config without --batch-mtp, STRATA_PIPED_MTP and STRATA_BATCH_SELF_COMMIT;
+otherwise round 3's N2 arm, cfg-n2.json, with "drafting": "mtp", which gives the same engine arguments), run by
+qc_arm.sh in place of strata-q3 from 00:30 on 2026-12-10, TMMLU+ only, 4 samples per item (seeds 7, 1007, 2007, 3007),
+driver2.py local as before. compare_runs.py on tmmluplus, two pairs:
+  C - A (0.2.28 against 0.1.45) and B - C (X3 against 0.2.28 without it).
+Reading, by each pair's 95% t-interval of the per-item paired difference:
+  - C - A wholly below 0: 0.2.28 without X3 scores lower than 0.1.45 too; the drop is (at least partly) 0.2.28's.
+  - B - C wholly below 0: X3 scores lower than 0.2.28 without it; the drop is (at least partly) X3's.
+  - neither: this run cannot tell where the drop is; both intervals are reported.
+No service decision follows from it: the service stays on 0.1.45. Failed samples are generated again before scoring.
+The run is not looked at before it ends.
+
+== qc_arm.log (the 28 lines of systemd-run's own output for the rescue timer left out)
+2026-12-09 21:36:40 waiting until 2026-12-10 00:30
+2026-12-10 00:30:00 strata-q3 is idle
+2026-12-10 00:30:14 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-n2-qc.json (sha256 25f35fa87499f765)
+Running as unit: strata-qc-arm.service
+2026-12-10 00:39:16 strata-qc-arm loaded after 542 s
+2026-12-10 00:39:17 evaluation starts: BENCHES=tmmluplus samples 4
+2026-12-10 06:38:52 evaluation ended (exit 0)
+2026-12-10 06:38:52 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-10 06:48:34 strata-q3 loaded after 540 s
+2026-12-10 06:48:35 strata-q3 active; rescue timer stopped
+
+== arm-info.txt (the arm as it ran, read once it was loaded)
+== strata-qc-arm, 2026-12-10 00:39:16
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-n2-qc.json sha256 25f35fa87499f765
+tree: /home/thc1006/dev/strata-0.2.28-prod/terminal at e654c31512de7dce66cd767c210ffb28d8e26fb9
+engine sha256: 53a42c672e7164d3
+engine args: /home/thc1006/dev/strata-0.2.28-prod/terminal/engine-cuda12/strata --serve --pack /home/thc1006/dev/Strata-data/packs/iq3_s --native /home/thc1006/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf --ple-gguf /home/thc1006/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf --expert-profile /home/thc1006/dev/strata-0.2.28-prod/terminal/data/expert-profile.bin --spec-min-p 0.5 --mtp /home/thc1006/dev/Strata-data/mtp/rt --max-context 32768 --kv int8 --expert-cache auto --prefill 2048 --pool-workers 6 --batch-groups auto --vram-reserve-mib 1536 --ple-io ram --spec 4 --conversation-cache-mib 8192 --conversation-cache-slots 8 --conversation-cache-min-tokens 1024 --conversation-cache-min-free-mib 6144 --resident-experts --trim-stage-weights --no-kv-grow --no-ple-prefetch --layer-split 13,25,38 --batch 4 
+engine STRATA_* environment: STRATA_ADAPT_NOWAIT=0 STRATA_ADAPT_OVERLAP=0 STRATA_ADAPT_OVERLAP_RESIDENT=0 STRATA_BATCH_MTP=0 STRATA_BATCH_MTP_SERIAL=0 STRATA_ENGINE_READY_S=1800 STRATA_IO_PREFETCH=0 STRATA_KV_GROW=0 STRATA_MMQ_GROUP_SORT=1 STRATA_MMQ_RESIDENT_SORT_NE=0 STRATA_NO_PRESET=1 STRATA_PIPED_CONCURRENT=1 STRATA_PIPELINE_ADAPT_ASYNC=0 STRATA_PREFILL_CPU_SHARE=0 STRATA_RESIDENT_HEADROOM_GIB=6 STRATA_ROUTE_TAIL_SKIP=0 
+health: {"status": "ok", "max_context": 32768, "model": "qwen3.8-flash-next-iq3_s", "family": null, "images": false, "api_key": true, "image_generation": false, "loaded": true, "service": "strata"}
+server config keys: reasoning_close_retry=true, repeat_stop_tokens absent (default 256), reasoning_loop_recovery absent (default false), tool_call_recovery absent (default false), sampling absent (default none), reasoning_budget_tokens=1024, reasoning_effort="medium"
+== start-up lines (the config's log since the engine started)
+[strata] 2026-12-10 00:30:16 engine started: /home/thc1006/dev/strata-0.2.28-prod/terminal/engine-cuda12/strata --serve --pack /home/thc1006/dev/Strata-data/packs/iq3_s --native /home/thc1006/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf --ple-gguf /home/thc1006/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf --expert-profile /home/thc1006/dev/strata-0.2.28-prod/terminal/data/expert-profile.bin --spec-min-p 0.5 --mtp /home/thc1006/dev/Strata-data/mtp/rt --max-context 32768 --kv int8 --expert-cache auto --prefill 2048 --pool-workers 6 --batch-groups auto --vram-reserve-mib 1536 --ple-io ram --spec 4 --conversation-cache-mib 8192 --conversation-cache-slots 8 --conversation-cache-min-tokens 1024 --conversation-cache-min-free-mib 6144 --resident-experts --trim-stage-weights --no-kv-grow --no-ple-prefetch --layer-split 13,25,38 --batch 4
+strata generate: --batch: 4 slot sessions on CUDA0 (0.16 GiB each); 13.69 GiB free
+strata generate: --batch: 4 slot sessions on CUDA1 (0.15 GiB each); 13.83 GiB free
+strata generate: --batch: 4 slot sessions on CUDA2 (0.16 GiB each); 13.73 GiB free
+strata generate: --batch: 4 slot sessions on CUDA3 (0.15 GiB each); 13.54 GiB free
+strata generate: --batch 4: the slot sessions take 0.62 GiB of VRAM on CUDA0 that the expert cache would otherwise hold
+strata generate: session is up (engine 0.1.75.0)
+
+== info-local.txt (run_side.sh's record; its engine-args, service and server-config lines read strata-q3.service,
+   which was stopped, so they are wrong here: arm-info.txt above has the arm's)
+== local started 2026-12-10 00:39:17, 4 samples per item
+harness commit: 3428a21f2b7d8b09496c767975ec294cbb639335 (uncommitted changes)
+driver2.py sha256 7c1659c92011d4f2
+render.py sha256 1a75378f9153523e
+tok.py sha256 5850885c2cb46950
+score.py sha256 38befc2539a675af
+mc_grader.py sha256 2b765f117f60b680
+longctx_grader.py sha256 1575a660a649abc6
+lcb_grader.py sha256 e4d919ecaec6e52f
+ifbench_grader.py sha256 390dfd6bb2eb6583
+items/tmmluplus.jsonl sha256 eea236dd26633673
+health: {"status": "ok", "max_context": 32768, "model": "qwen3.8-flash-next-iq3_s", "family": null, "images": false, "api_key": true, "image_generation": false, "loaded": true, "service": "strata"}
+engine args: BOOT_IMAGE=/BOOT/ubuntu_b3m9mu@/vmlinuz-6.8.0-138-generic root=ZFS=rpool/ROOT/ubuntu_b3m9mu ro quiet splash panic=30 vt.handoff=1
+service active since: Wed 2026-12-09 17:43:08 CST
+server config: unknown (no --config on the server command line)
+== local ended 2026-12-10 06:38:44, driver2 exit 0
+
+== closes-local.txt
+2026-12-10 00:39:17 .. 2026-12-10 06:38:44: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+
+== run_side.log: errors and finish reasons
+0 lines with ERROR; 1072 samples ended with stop
+/home/thc1006/dev/p100-q3-eval/run_side.sh: line 37: /proc/0/cmdline: No such file or directory
+00:39:18 local: 1072 samples to do, 4 in flight, driver2 7c1659c92011d4f2
+
+== arm-journal.txt: the journal of strata-qc-arm, 85810 lines; lines by kind with digits as N, top 5
+  77538 [strata] thinking: N of budget N (max N) tokens, N.N tok/s, N s
+   5782 [strata] answering: N of max N tokens, N.N tok/s, N s
+   1072 [strata] thinking limited to N of max_tokens N so the answer has room ("answer_room": false in the config turns this off)
+   1072 [strata] done: N tokens in N s (N.N tok/s) (stop, cancel=False), expert cache N.N% hit
+    280 [strata] reading the prompt: N of N tokens, N s so far
+
+== completion tokens per sample, by run
+final-20261019: 1072 samples, finish {'stop': 1072} mean 2333 max 24797 over 23000: 22
+x3-20261209: 1072 samples, finish {'stop': 1072} mean 2359 max 24697 over 23000: 25
+n2-20261210: 1072 samples, finish {'stop': 1072} mean 2247 max 24771 over 23000: 23
+
+== ./venv/bin/python -B compare_runs.py runs/final-20261019 runs/n2-20261210 tmmluplus
+== tmmluplus: 268 items in both (of 268); samples per item A [4], B [4]; left out A {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}, B {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}
+   all samples: A 93.19%  B 91.79%  B-A -1.40 pts (95% -2.80..+0.00), sign-flip p 0.065
+   sample 0 (seed 7): A 249/268 = 92.91% (89.2..95.4)  B 245/268 = 91.42% (87.5..94.2); right only in A 7, only in B 3, McNemar p 0.344
+
+== ./venv/bin/python -B compare_runs.py runs/n2-20261210 runs/x3-20261209 tmmluplus
+== tmmluplus: 268 items in both (of 268); samples per item A [4], B [4]; left out A {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}, B {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}
+   all samples: A 91.79%  B 91.60%  B-A -0.19 pts (95% -1.49..+1.11), sign-flip p 0.890
+   sample 0 (seed 7): A 245/268 = 91.42% (87.5..94.2)  B 244/268 = 91.04% (87.0..93.9); right only in A 7, only in B 6, McNemar p 1.000
+
+== ./venv/bin/python -B compare_runs.py runs/final-20261019 runs/x3-20261209 tmmluplus
+== tmmluplus: 268 items in both (of 268); samples per item A [4], B [4]; left out A {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}, B {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}
+   all samples: A 93.19%  B 91.60%  B-A -1.59 pts (95% -3.03..-0.14), sign-flip p 0.041
+   sample 0 (seed 7): A 249/268 = 92.91% (89.2..95.4)  B 244/268 = 91.04% (87.0..93.9); right only in A 11, only in B 6, McNemar p 0.332
+
+== the same paired differences to four decimals (score.py's t_interval over compare_runs.py's per-item means)
+final-20261019 n2-20261210 -1.3993 (-2.8026..+0.0041) nonzero items 24 neg 16 pos 8
+n2-20261210 x3-20261209 -0.1866 (-1.4875..+1.1144) nonzero items 25 neg 14 pos 11
+final-20261019 x3-20261209 -1.5858 (-3.0338..-0.1379) nonzero items 27 neg 18 pos 9

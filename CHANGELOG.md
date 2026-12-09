@@ -2,6 +2,16 @@
 
 Notable changes to this machine and this repository, newest first. There are no version numbers; sections are by date. The categories follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-10
+
+### Added
+
+- A check of where the TMMLU+ drop comes from: 0.2.28 without X3, four samples per item, ran in place of the service
+  from 00:30 to 06:48 (no engine served from 00:30 to 00:39 and from 06:38 to 06:48, while one loaded). It scored
+  91.79%: against 0.1.45's 93.19%, -1.40 points (95% interval -2.80 to +0.004); X3 against it, -0.19 points (-1.49 to
+  +1.11). Neither interval lies wholly below 0, so the run does not tell where the drop is
+  (`results/quality-n2-tmmluplus-k4-20261210.txt`; [decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)).
+
 ## 2026-12-09
 
 ### Changed
