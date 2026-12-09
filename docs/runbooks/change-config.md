@@ -10,24 +10,24 @@
    - When the only differences are in `--prefill`, `--pool-workers` or `--vram-reserve-mib` (the tool's `--reserve-mib`, 1024–16383), or in fields that the web settings change, such as the reasoning defaults and `fit_max_tokens`, it writes a note to the log and starts (the list is the tool's `NOTE_ONLY_KEYS`).
    - When only the format differs (indentation, BOM, the order of args, or duplicate args), it also only writes a note.
    - Any other difference makes it refuse to start: for example `--split`, `--ple-io`, `--batch-groups`, `--conversation-cache-mib`, the model, or another `--profile`.
-   - It also refuses to start when the engine is not `~/dev/strata/terminal/engine-cuda12/strata`, when `lazy_load` is true, when the config holds a key of 0.2.x that the tool does not follow (`UNFOLLOWED_KEYS`), when the VRAM reserve of the first card is not within 1024–16383 MiB (without `--vram-reserve-mib` the engine uses 700; below 1024, see issue #2065), or when one args element holds a flag other than `--reasoning-effort` and its value, as `--flag=value` or `"--flag value"`. The comments of `critical()` and `validate_config()` in `tools/configure_strata_q3.py` say why.
+   - It also refuses to start when the engine is not `~/dev/strata/engine-cuda12/strata`, when `lazy_load` is true, when the VRAM reserve of the first card is not within 1024–16383 MiB (without `--vram-reserve-mib` the engine uses 700; below 1024, see issue #2065), or when one args element holds a flag other than `--reasoning-effort` and its value, as `--flag=value` or `"--flag value"`. The comments of `critical()` and `validate_config()` in `tools/configure_strata_q3.py` say why.
 2. Preview the change:
    ```bash
-   python3 tools/configure_strata_q3.py ~/dev/strata/terminal/strata-iq3_xxs.json $(sed -e 's/#.*//' config/profile.conf) --dry-run
+   python3 tools/configure_strata_q3.py ~/dev/strata/strata-iq3_xxs.json $(sed -e 's/#.*//' config/profile.conf) --dry-run
    ```
    Expected: in the JSON output, `changes` holds only the items you want to change, as `parameter: old value -> new value`.
-3. Write the change: run the same line again without `--dry-run`. When there are changes, the tool first backs up the old file as `~/dev/strata/terminal/strata-iq3_xxs.json.before-p100-q3` (if that file exists, it adds `.1`, `.2`, … in order).
+3. Write the change: run the same line again without `--dry-run`. When there are changes, the tool first backs up the old file as `~/dev/strata/strata-iq3_xxs.json.before-p100-q3` (if that file exists, it adds `.1`, `.2`, … in order).
 4. Apply and check:
    ```bash
-   sudo systemctl restart strata-q3      # about 9–10 minutes (590 s on 0.2.28 with X3: `results/deploy-0228-x3-20261209.txt`)
+   sudo systemctl restart strata-q3      # about 9 minutes (550–556 s for IQ3_S: `results/ab3-iq3s-*-switch.txt`)
    scripts/check-deployment.sh
    ```
 5. When you keep the change, update the expected state in the repo:
    ```bash
-   python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8-sig")).get("api_key") in (None, "") else "api_key set: do not copy")' ~/dev/strata/terminal/strata-iq3_xxs.json &&
-   cp ~/dev/strata/terminal/strata-iq3_xxs.json config/strata-iq3_xxs.deployed.json &&
-   new=$(cd ~/dev && sha256sum strata/terminal/strata-iq3_xxs.json) &&
-   sed -i "s|^[0-9a-f]\{64\}  strata/terminal/strata-iq3_xxs.json\$|$new|" config/deployed-artifacts.sha256 &&
+   python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8-sig")).get("api_key") in (None, "") else "api_key set: do not copy")' ~/dev/strata/strata-iq3_xxs.json &&
+   cp ~/dev/strata/strata-iq3_xxs.json config/strata-iq3_xxs.deployed.json &&
+   new=$(cd ~/dev && sha256sum strata/strata-iq3_xxs.json) &&
+   sed -i "s|^[0-9a-f]\{64\}  strata/strata-iq3_xxs.json\$|$new|" config/deployed-artifacts.sha256 &&
    scripts/test.sh
    ```
    Expected: `test.sh` reports `all checks passed`. Add an entry to `CHANGELOG.md`, commit (`git add config/ CHANGELOG.md && git commit -m "config: <what changed and why>"`), and run `scripts/check-drift.sh`: it must report `no drift`. Before the commit it reports the change itself as drift (a local change of this checkout). If it reports other drift, find the cause and fix the commit (`git commit --amend`) before you push.
@@ -55,9 +55,9 @@ Both are ISTA-DASLab's quantizations of the same checkpoint. They share the PLE 
    ln $M/IQ3_XXS/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf $M/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf
    ```
    Expected: shard 1 has 54,817,524,224 bytes (`results/iq3s-model-files-20261019.txt`). The hard link takes no space.
-2. Build its pack with Strata's packer, as setup does, without writing into the Strata tree. The command is 0.1.45's (`~/dev/strata-0.1.45-fixes` since 2026-12-09); 0.2.28 has the packer at `terminal/tools/iq_pack.py` and no `third_party/llama.cpp`, and its command is not checked here:
+2. Build its pack with Strata's packer, as setup does, without writing into the Strata tree:
    ```bash
-   cd ~/dev/strata-0.1.45-fixes && PYTHONDONTWRITEBYTECODE=1 STRATA_GGUF_PY=third_party/llama.cpp/gguf-py nice -n 19 ionice -c 3 \
+   cd ~/dev/strata && PYTHONDONTWRITEBYTECODE=1 STRATA_GGUF_PY=third_party/llama.cpp/gguf-py nice -n 19 ionice -c 3 \
      .venv/bin/python tools/iq_pack.py --gguf $M/IQ3_S/$f --out ~/dev/Strata-data/packs/iq3_s --experts-bin
    ```
    Expected: the last line is `experts.bin: 48 layers, 46.84 GiB` (IQ3_S's routed experts in `results/iq3s-memory-budget-20261019.txt`).
@@ -72,7 +72,7 @@ Both are ISTA-DASLab's quantizations of the same checkpoint. They share the PLE 
 First change `config/profile.conf` back to its original line. Then do one of these:
 
 - Regenerate the config with steps 2 and 3.
-- Copy back the newest backup (the config from before the most recent write): `cp "$(ls -t ~/dev/strata/terminal/strata-iq3_xxs.json.before-p100-q3* | head -1)" ~/dev/strata/terminal/strata-iq3_xxs.json`
+- Copy back the newest backup (the config from before the most recent write): `cp "$(ls -t ~/dev/strata/strata-iq3_xxs.json.before-p100-q3* | head -1)" ~/dev/strata/strata-iq3_xxs.json`
 
 Then run `sudo systemctl restart strata-q3`.
 

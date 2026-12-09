@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Tune an existing Strata GSQ-RCO IQ3_XXS or IQ3_S configuration for four P100 GPUs.
 
-Audited source: e654c31512de7dce66cd767c210ffb28d8e26fb9 (v0.2.28; checked on 2026-12-08: its server runs from
-terminal/, and terminal/serve/server_parts/http_api.py's split_joined_args and lift_reasoning_effort_arg are 0.1.45's
-code; the server fields below, terminal/setup.py's upgrade_config and the engine's options this tool writes are read as
-before.  Before it: 58912b24b, v0.1.45 with patches/strata-0.1.45, checked on 2026-12-07; v0.1.45, 477ac13cb, on
-2026-10-19; the tool was first written against a0116b2, v0.1.43.1).
+Audited source: 58912b24b64837a9c67d48b565b00166ff1e0c1b (v0.1.45 with patches/strata-0.1.45; checked on 2026-12-07:
+the patches change serve/server.py only by a write timeout, and no option or setup.py line this tool reads.  v0.1.45,
+477ac13cb, was checked on 2026-10-19 against setup.py, serve/server.py and the engine's options; the tool was first
+written against a0116b2, v0.1.43.1).
 This edits configuration only. It does not install, start, or benchmark Strata.
 
 Models (--model): iq3_xxs (the default) or iq3_s, ISTA-DASLab's GSQ-RCO quantizations of the same checkpoint (the same
@@ -36,7 +35,7 @@ import sys
 import tempfile
 from typing import Any
 
-SOURCE_COMMIT = "e654c31512de7dce66cd767c210ffb28d8e26fb9"
+SOURCE_COMMIT = "58912b24b64837a9c67d48b565b00166ff1e0c1b"
 PROFILES = {    # "split": "model" takes the model's own cuts (MODEL_CUTS)
     "deployed": {"reserve": 1536, "prefill": "2048", "ple_io": "ram", "split": "model", "park_mib": 8192},
     "baseline": {"reserve": 1536, "prefill": "2048", "ple_io": "mmap", "split": "equal", "park_mib": 0},
@@ -111,7 +110,7 @@ REFUSED_FLAGS = {
     "--vision": "This text-service profile requires setup --vision no",
 }
 # Each key's own test in the audited source reads these values as meant: "0" is off for every key set to "0", and the
-# three set to "1" are on.
+# two set to "1" are on.
 ENV_DEFAULTS = {
     # --resident-experts page-locks the experts no card holds while leaving this much of the available RAM free
     # (engine default 4); the same 6 GiB floor as parking (PARK_MIN_FREE_MIB)
@@ -136,26 +135,7 @@ ENV_DEFAULTS = {
     # 16K prompt is read fell from 22.7 s to 0.5 s; the joining prompt's first token came 11% later
     # (results/SCREEN-sched.md), 1% with the sort (results/SCREEN-combo.md)
     "STRATA_PIPED_CONCURRENT": "1",
-    # 0.2.x turns the file tier's io prefetch on here unless this is 0, and the prefetch turns the concurrent read
-    # above off ("STRATA_PIPED_CONCURRENT is off beside" it: docs/engine-experiments.md, the second 0.2.28 screen)
-    "STRATA_IO_PREFETCH": "0",
-    # X3 (decision 0010): with --batch-mtp below, the batch slots draft too, one MTP proposal per slot and window
-    # (generate.cpp reads it as on for any value but empty or 0); the four users' total +14.9% and +19.5% against 0.2.28
-    # without them (results/CONFIRM-0228c.md, results/SCREEN-0228b.md).  STRATA_BATCH_MTP above stays 0: the engine
-    # takes the flag or that variable, and the flag is what was measured
-    "STRATA_PIPED_MTP": "1",
-    # the slots' drafts are verified by the window that carries them, not committed by the slot itself; 0.2.28's
-    # parallel defaults set it to 1 when it is unset (arch_defaults.cpp), and every X3 run had 0
-    "STRATA_BATCH_SELF_COMMIT": "0",
 }
-# Keys 0.2.x reads from the config that change the engine's command line, its drafter or its cards, and that this tool
-# neither writes nor follows: "user_args" are laid over "args" at each start, "mtp" and "draft_costs" the drafter's
-# file and its costs, "pool_cores" the CPU pool's cores, "gpu_roles" the cards' order and roles, "split_fallback" a
-# second engine, "gpu_none" no card, "arch" another model path (engines.py), "threads" the engine's OMP_NUM_THREADS
-# when the args name no --pool-workers (server.py _configured_pool_workers), "batch_telemetry" the engine's telemetry
-# environment.  A config with one of them would run what the preflight never checked
-UNFOLLOWED_KEYS = ("user_args", "mtp", "draft_costs", "pool_cores", "gpu_roles", "split_fallback",
-                   "gpu_none", "arch", "threads", "batch_telemetry")
 # The differences a start may have and only warns about (strata-preflight.sh): the tuning steps (--prefill,
 # --pool-workers, --vram-reserve-mib) and the fields the web Settings view edits.  Every other difference in
 # changes() changes memory placement or what the engine computes, and the service refuses to start on it.  So does
@@ -169,7 +149,7 @@ ENGINE_DEFAULT_RESERVE_MIB = 700     # generate.cpp Options::vram_reserve_mib, u
 # flags server.py takes out of args itself (both "--x v" and "--x=v"; server.py lift_reasoning_effort_arg, #1641)
 SERVER_LIFTED = {"--reasoning-effort"}
 SERVER_FIELDS = ("cuda", "gpu", "gpu_order", "layer_split", "parallel", "split_skip_if_fits", "reasoning_effort",
-                 "reasoning_budget_tokens", "fit_max_tokens", "reasoning_close_retry", "open_browser", "drafting")
+                 "reasoning_budget_tokens", "fit_max_tokens", "reasoning_close_retry", "open_browser")
 
 
 class ConfigError(ValueError):
@@ -462,7 +442,6 @@ def tune_config(cfg: dict[str, Any], profile: str = "deployed",
     # (results/ple_prefetch_console.txt).
     if ple_io == "ram":
         kept.append("--no-ple-prefetch")
-    kept.append("--batch-mtp")              # X3: the batch slots draft (STRATA_PIPED_MTP below)
     out = copy.deepcopy(cfg)
     out["args"] = kept
     out.update({
@@ -477,10 +456,6 @@ def tune_config(cfg: dict[str, Any], profile: str = "deployed",
         "fit_max_tokens": False,
         "reasoning_close_retry": True,
         "open_browser": False,
-        # the MTP drafter by name: the same arguments as Auto, but with Auto, 0.2.x starts the engine again without a
-        # drafter when a card runs out of memory during the load (server.py nodraft_retry_args), a command line the
-        # preflight never checked
-        "drafting": "mtp",
     })
     env = dict(out.get("env") or {})
     env.update(ENV_DEFAULTS)
@@ -518,9 +493,6 @@ def critical(old: dict[str, Any], diff: list[str]) -> list[str]:
                    f"(below {RESERVE_CRITICAL_BELOW_MIB} MiB: issue #2065)")
     if old.get("lazy_load") is True:
         out.append("lazy_load is true: the model would not load at start")
-    held = [k for k in UNFOLLOWED_KEYS if k in old]
-    if held:
-        out.append("the config holds keys this tool does not follow, which change what the engine runs: " + ", ".join(held))
     # a flag and its value in one element: a failed start at a0116b2 (the engine's "unknown argument"); 0.1.45's
     # server.py splits it (#2267), and a value given so can stand beside, or after, the one this tool wrote.  Only
     # --reasoning-effort, which server.py lifts out, is harmless

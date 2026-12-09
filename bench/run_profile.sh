@@ -11,7 +11,7 @@ R=$D/results
 LOG=$R/$TAG-perf.log
 # the engine log of the server under test (the 0.1.44.1 A/B runs a second tree); the load clients stay the
 # deployed tree's, so both arms are measured by the same client code
-ENGLOG=${STRATA_LOG:-$HOME/dev/strata/terminal/strata-iq3_xxs.log}
+ENGLOG=${STRATA_LOG:-$HOME/dev/strata/strata-iq3_xxs.log}
 mkdir -p "$R"
 for f in "$LOG" "$R/$TAG-monitor.csv" "$R/$TAG-serve_load.json" "$R/$TAG-four_user.jsonl"; do
   [ -e "$f" ] && { echo "refusing: $f exists (pick a new tag)"; exit 2; }
@@ -22,7 +22,7 @@ MON=$!
 trap 'kill $MON 2>/dev/null' EXIT
 {
   echo "[$(date +%T)] serve_load 1,2,4 ($TAG, nonce ${SERVE_LOAD_NONCE:-the clock})"
-  (cd "$HOME/dev/strata/terminal" && .venv/bin/python tools/serve_load.py http://127.0.0.1:8080 --clients 1,2,4 --rounds 3 \
+  (cd "$HOME/dev/strata" && .venv/bin/python tools/serve_load.py http://127.0.0.1:8080 --clients 1,2,4 --rounds 3 \
      --max-tokens 512 ${SERVE_LOAD_NONCE:+--nonce "$SERVE_LOAD_NONCE"} --json "$R/$TAG-serve_load.json" | tail -5)
   python3 "$D/bench/stress_matrix.py" replicate think4 worst --runs 3 --tag "$TAG" --out "$R/stress.jsonl"
   for t in 8192 16384; do

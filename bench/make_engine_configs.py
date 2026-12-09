@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-DEPLOYED = Path.home() / "dev/strata/terminal/strata-iq3_xxs.json"
+DEPLOYED = Path.home() / "dev/strata/strata-iq3_xxs.json"
 
 
 def main(argv):

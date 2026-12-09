@@ -1,5 +1,5 @@
 {
-  "exe": "/home/thc1006/dev/strata/terminal/engine-cuda12/strata",
+  "exe": "/home/thc1006/dev/strata/engine-cuda12/strata",
   "args": [
     "--pack",
     "/home/thc1006/dev/Strata-data/packs/iq3_s",
@@ -8,7 +8,7 @@
     "--ple-gguf",
     "/home/thc1006/dev/Strata-data/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf",
     "--expert-profile",
-    "/home/thc1006/dev/strata/terminal/data/expert-profile.bin",
+    "/home/thc1006/dev/strata/data/expert-profile.bin",
     "--spec-min-p",
     "0.5",
     "--mtp",
@@ -42,13 +42,12 @@
     "--resident-experts",
     "--trim-stage-weights",
     "--no-kv-grow",
-    "--no-ple-prefetch",
-    "--batch-mtp"
+    "--no-ple-prefetch"
   ],
-  "cwd": "/home/thc1006/dev/strata/terminal",
+  "cwd": "/home/thc1006/dev/strata",
   "tokenizer": "/home/thc1006/dev/Strata-data/packs/iq3_s/tokenizer",
   "model_name": "qwen3.8-flash-next-iq3_s",
-  "log": "/home/thc1006/dev/strata/terminal/strata-iq3_xxs.log",
+  "log": "/home/thc1006/dev/strata/strata-iq3_xxs.log",
   "lib_dirs": [
     "/home/thc1006/cuda-12.9/bin",
     "/home/thc1006/cuda-12.9/lib64"
@@ -76,7 +75,6 @@
   "reasoning_budget_tokens": 1024,
   "fit_max_tokens": false,
   "reasoning_close_retry": true,
-  "drafting": "mtp",
   "env": {
     "STRATA_RESIDENT_HEADROOM_GIB": "6",
     "STRATA_ROUTE_TAIL_SKIP": "0",
@@ -90,9 +88,6 @@
     "STRATA_KV_GROW": "0",
     "STRATA_MMQ_GROUP_SORT": "1",
     "STRATA_MMQ_RESIDENT_SORT_NE": "0",
-    "STRATA_PIPED_CONCURRENT": "1",
-    "STRATA_IO_PREFETCH": "0",
-    "STRATA_PIPED_MTP": "1",
-    "STRATA_BATCH_SELF_COMMIT": "0"
+    "STRATA_PIPED_CONCURRENT": "1"
   }
 }

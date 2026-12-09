@@ -9,7 +9,7 @@
 # no proxy that the environment names (http_proxy, all_proxy) gets the requests and the key.
 set -u -o pipefail
 URL=${1:-http://127.0.0.1:8080}
-STRATA_DIR=${STRATA_DIR:-/home/thc1006/dev/strata/terminal}
+STRATA_DIR=${STRATA_DIR:-/home/thc1006/dev/strata}
 LOG=${STRATA_LOG:-$STRATA_DIR/strata-iq3_xxs.log}
 
 section() { printf '\n== %s ==\n' "$1"; }
