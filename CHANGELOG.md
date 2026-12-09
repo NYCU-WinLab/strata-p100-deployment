@@ -6,6 +6,9 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ### Changed
 
+- Rolled back at 17:31–17:43: the service was stopped at 17:31:56 and ready at 17:43:08, after a start of 625 s;
+  `check-drift.sh` reported no drift before and after the start, and `check-deployment.sh` no problems
+  (`results/rollback-0145-20261209.txt`).
 - Back to Strata 0.1.45 with the three fixes ([decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md)):
   the quality check's second step found a drop on TMMLU+, four samples per item each, 91.60% against 93.19% (B - A
   -1.59 points, 95% interval -3.03 to -0.14), which the rule committed before the run counts as one
