@@ -1,7 +1,8 @@
 # Findings that could go upstream
 
 Each entry: what was found on this machine, its evidence, and what upstream could take from it. Nothing here has been
-posted. Before posting, the maintainer agrees to the text, as with the earlier posts in this directory.
+posted unless the entry says so. Before posting, the maintainer agrees to the text, as with the earlier posts in this
+directory.
 
 ## 2026-12-08
 
@@ -72,4 +73,5 @@ posted. Before posting, the maintainer agrees to the text, as with the earlier p
    (`results/v28c-x3-1-engine-lines.txt:73`; without `--batch-mtp`, `results/v28c-n2-1-engine-lines.txt:73` has none).
    Only the note is wrong; the engine's arguments are not changed. `batch_mtp_dropped` and `slots_draft_nothing` could
    judge by the environment the engine gets, `os.environ` with the config's `env` laid over it as `child_env` does,
-   for `STRATA_BATCH_MTP` and `STRATA_BATCH_MTP_SERIAL` too. Check against upstream's latest release before posting.
+   for `STRATA_BATCH_MTP` and `STRATA_BATCH_MTP_SERIAL` too. Posted on 2026-12-09 as issue #8951
+   ([text](issue-8951.md)), the maintainer's decision; v0.2.29 and main `3c18849d1` have the same function.
