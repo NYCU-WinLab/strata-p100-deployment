@@ -17,6 +17,13 @@ Notable changes to this machine and this repository, newest first. There are no 
   +1.11). Neither interval lies wholly below 0, so the run does not tell where the drop is
   (`results/quality-n2-tmmluplus-k4-20261210.txt`; [decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)).
 
+### Changed
+
+- The run that finds where the TMMLU+ drop comes from runs its windows back to back, by day too, from 2026-12-10,
+  before its first window: the same arms, samples and analysis; each window has 8 hours, and the chain waits for the
+  service and for the rescue timer before a window, and stops after two windows that stopped the service and failed
+  ([engine experiments](docs/engine-experiments.md#change-of-schedule-2026-12-10-before-the-first-window)).
+
 ## 2026-12-09
 
 ### Changed

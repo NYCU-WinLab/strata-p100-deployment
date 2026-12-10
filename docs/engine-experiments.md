@@ -899,6 +899,32 @@ arm has all 592 or until the window of 2026-12-20, whichever is first. If an arm
 reported as incomplete with no reading. The cost of this rule: two make-up windows in a row that do nothing for an
 arm, also for a passing reason (the service busy or not loaded at 00:30), end that arm's make-ups.
 
+### Change of schedule, 2026-12-10, before the first window
+
+On 2026-12-10 the maintainer allowed the windows to run by day. `src_chain.sh` was stopped before its first window
+(none had run, so no sample of this run exists from it), and `src_chain_day.sh` runs the same windows back to back
+from its start: the same arms, order, samples per window, checks, failure cap, run directory and make-up rule, with
+these differences:
+
+- A window starts when the one before it has ended. Its deadline is 8 hours after its start, the same length as
+  00:30 to 08:30. Up to four make-up windows follow at once, the same number as on 12-17 to 12-20.
+- Before each window, it waits up to 30 minutes for the production service to be active and loaded, and for
+  `qc_arm.sh`'s rescue timer to be gone. Without that check, a rescue timer left by a B or C window could end the next A
+  window's evaluation when it fires. If either is not so, the chain stops and leaves the service as it is.
+- The chain also stops if the harness's `STOP` file is there before a window. It also stops when two B or C windows
+  stopped the service, exited non-zero and did no sample, with no sample done between them. Back to back, a fault
+  that repeats after the service is stopped would otherwise restart the service once a window.
+
+B and C therefore stop the production service by day too, and the A windows share it with its users by day; each A
+window's count of other users' replies is still reported. A chain that stopped may be started again once the cause is
+fixed (a window does only the samples its arm still lacks); an arm still short after 2026-12-20 is reported as
+incomplete with no reading, as above. The analysis is unchanged. The sha256 of the new file, at the harness's commit
+`a0f8b36` (the other files are as below):
+
+```
+88f3e24ac1de3fc9e732679e5c84bec6bf70e802cae1fa78c115e762fe1b6c26  src_chain_day.sh
+```
+
 ### Analysis (`src_test.py`, fixed with this plan)
 
 - Primary, for each hypothesis: the exact test conditional on each item's total of right answers in the two arms
