@@ -1,0 +1,115 @@
+The computations behind the design of the run to find out where the TMMLU+ drop comes from, 0.2.28 or X3 (plan:
+docs/engine-experiments.md, "Where the TMMLU+ drop comes from, 0.2.28 or X3"), made on 2026-12-10 before any of its
+samples, from the earlier runs runs/final-20261019 (A, 0.1.45), runs/x3-20261209 (B, X3) and runs/n2-20261210 (C,
+0.2.28 without X3) of the evaluation harness (~/dev/p100-q3-eval at 7d212e9; runs/src-20261211/design/run_all.sh).
+mlist.py: the 37 chosen items with their right answers of 12 (4 samples x 3 arms); wrongs.py: wrong answers by kind
+and prompt drift; design.py: time and tokens on the 44 items with any wrong answer, and the variance of the paired
+differences; power2.py: time and tokens on the 37 items and power by a normal approximation; power_exact.py: power of
+the plan's exact test. The last section: the sha256 of the arms' engines and configs.
+
+== runs/src-20261211/design/mlist.py
+tmmluplus-administrative_law-366 10
+tmmluplus-agriculture-125 7
+tmmluplus-anti_money_laundering-58 11
+tmmluplus-clinical_psychology-19 5
+tmmluplus-clinical_psychology-62 11
+tmmluplus-computer_science-107 11
+tmmluplus-dentistry-57 8
+tmmluplus-dentistry-242 4
+tmmluplus-economics-279 10
+tmmluplus-education-43 1
+tmmluplus-education-55 7
+tmmluplus-education-73 10
+tmmluplus-finance_banking-28 4
+tmmluplus-finance_banking-58 6
+tmmluplus-fire_science-82 10
+tmmluplus-fire_science-108 6
+tmmluplus-general_principles_of_law-14 10
+tmmluplus-general_principles_of_law-75 11
+tmmluplus-human_behavior-117 9
+tmmluplus-jce_humanities-21 10
+tmmluplus-jce_humanities-43 6
+tmmluplus-jce_humanities-49 5
+tmmluplus-junior_science_exam-20 11
+tmmluplus-nautical_science-123 10
+tmmluplus-official_document_management-105 3
+tmmluplus-official_document_management-146 7
+tmmluplus-organic_chemistry-61 8
+tmmluplus-pharmacology-303 11
+tmmluplus-politic_science-786 1
+tmmluplus-real_estate-4 6
+tmmluplus-real_estate-33 11
+tmmluplus-taiwanese_hokkien-110 11
+tmmluplus-taxation-51 2
+tmmluplus-taxation-100 9
+tmmluplus-taxation-151 6
+tmmluplus-three_principles_of_people-8 7
+tmmluplus-trust_practice-82 2
+
+== runs/src-20261211/design/wrongs.py
+A {'wrong letter': 72, 'no answer read': 1} prompt_drift {0: 1072} regenerated 0
+B {'wrong letter': 89, 'no answer read': 1} prompt_drift {0: 1072} regenerated 0
+C {'wrong letter': 88} prompt_drift {0: 1072} regenerated 0
+
+== runs/src-20261211/design/design.py
+items 268 U (any wrong in 12) 44 U_AC (any wrong in A,C) 40
+all 12 wrong 7
+A: e2e sum all 25.19 h, on U 15.53 h (62%), /4 slots -> all 6.30 h U 3.88 h; mean tok all 2333 U 8881
+B: e2e sum all 22.37 h, on U 14.36 h (64%), /4 slots -> all 5.59 h U 3.59 h; mean tok all 2359 U 9238
+C: e2e sum all 23.80 h, on U 13.84 h (58%), /4 slots -> all 5.95 h U 3.46 h; mean tok all 2247 U 8017
+C-A: mean -1.40 (-2.80..+0.00); var tot 0.01361 within 0.01143 between 0.00219; on U: n 44 mean -8.52 pts-of-U
+   pooled K=4: projected half-width 1.40 pts
+   pooled K=8: projected half-width 1.07 pts
+   pooled K=12: projected half-width 0.93 pts
+   pooled K=20: projected half-width 0.80 pts
+   pooled K=40: projected half-width 0.69 pts
+B-C: mean -0.19 (-1.49..+1.11); var tot 0.01170 within 0.01275 between 0.00000; on U: n 44 mean -1.14 pts-of-U
+   pooled K=4: projected half-width 1.36 pts
+   pooled K=8: projected half-width 0.96 pts
+   pooled K=12: projected half-width 0.78 pts
+   pooled K=20: projected half-width 0.61 pts
+   pooled K=40: projected half-width 0.43 pts
+B-A: mean -1.59 (-3.03..-0.14); var tot 0.01449 within 0.01298 between 0.00151; on U: n 44 mean -9.66 pts-of-U
+   pooled K=4: projected half-width 1.45 pts
+   pooled K=8: projected half-width 1.08 pts
+   pooled K=12: projected half-width 0.92 pts
+   pooled K=20: projected half-width 0.77 pts
+   pooled K=40: projected half-width 0.64 pts
+
+== runs/src-20261211/design/power2.py
+mixed items M 37 U 44
+A: hours per seed at 4 in flight: all 1.57, M 0.82 (52%)
+B: hours per seed at 4 in flight: all 1.40, M 0.75 (54%)
+C: hours per seed at 4 in flight: all 1.49, M 0.71 (48%)
+A: mean completion tokens: all 2333, M 8978
+B: mean completion tokens: all 2359, M 9219
+C: mean completion tokens: all 2247, M 7851
+n12 on M [(1, 2), (2, 2), (3, 1), (4, 2), (5, 2), (6, 5), (7, 4), (8, 2), (9, 2), (10, 7), (11, 8)]
+M-only K=8 new per arm: d=+0.0: t 0.02 cmh 0.02; d=-0.5: t 0.18 cmh 0.19; d=-1.0: t 0.53 cmh 0.55; d=-1.4: t 0.81 cmh 0.83
+M-only K=12 new per arm: d=+0.0: t 0.02 cmh 0.02; d=-0.5: t 0.24 cmh 0.26; d=-1.0: t 0.71 cmh 0.73; d=-1.4: t 0.92 cmh 0.93
+M-only K=16 new per arm: d=+0.0: t 0.02 cmh 0.03; d=-0.5: t 0.30 cmh 0.31; d=-1.0: t 0.79 cmh 0.82; d=-1.4: t 0.98 cmh 0.99
+M-only K=24 new per arm: d=+0.0: t 0.03 cmh 0.03; d=-0.5: t 0.40 cmh 0.42; d=-1.0: t 0.93 cmh 0.94; d=-1.4: t 1.00 cmh 1.00
+---- alpha one-sided 0.0125 (Holm worst case), uniform shift, and concentrated effect (5 items lose)
+K=8 uniform: d=+0.0: t 0.01 cmh 0.01; d=-1.0: t 0.35 cmh 0.43; d=-1.4: t 0.71 cmh 0.74
+K=8 concentrated: d=+0.0: t 0.01 cmh 0.01; d=-1.0: t 0.15 cmh 0.43; d=-1.4: t 0.23 cmh 0.69
+K=16 uniform: d=+0.0: t 0.01 cmh 0.01; d=-1.0: t 0.73 cmh 0.74; d=-1.4: t 0.96 cmh 0.98
+K=16 concentrated: d=+0.0: t 0.01 cmh 0.01; d=-1.0: t 0.21 cmh 0.70; d=-1.4: t 0.31 cmh 0.95
+
+== runs/src-20261211/design/power_exact.py
+items 37, 16 samples per item and arm; float convolution equals src_test.exact_lower_p
+uniform drop +0.0 pts: power at 0.0125 0.010, at 0.025 0.020 (1000 runs)
+uniform drop -0.5 pts: power at 0.0125 0.189, at 0.025 0.283 (1000 runs)
+uniform drop -1.0 pts: power at 0.0125 0.723, at 0.025 0.821 (1000 runs)
+uniform drop -1.4 pts: power at 0.0125 0.964, at 0.025 0.984 (1000 runs)
+5 items drop -0.5 pts: power at 0.0125 0.191, at 0.025 0.268 (1000 runs)
+5 items drop -1.0 pts: power at 0.0125 0.705, at 0.025 0.780 (1000 runs)
+5 items drop -1.4 pts: power at 0.0125 0.959, at 0.025 0.977 (1000 runs)
+
+
+== sha256 of the arms' engines and configs, 2026-12-10 (the first 16 hex digits are what the scripts check)
+89482452cafd34604d2b825d29efe39983c507b5c9968ef422cf2818ea06d22b  A engine (strata-q3's running engine)
+9b8274cd3ff5af523bce5ae10cc7178f0755fd2c5bf8288d53acb547407cda4e  /home/thc1006/dev/strata/strata-iq3_xxs.json
+53a42c672e7164d33ee69e29ade8f05ecea69f406c85b909f3ed60db2a028683  /home/thc1006/dev/strata-0.2.28-prod/terminal/engine-cuda12/strata
+52ef16fbab78821d5881638cb4e5d3c79f4c2e6c1b0854f20308b1c9530dedfa  /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json
+25f35fa87499f7654f9051ebc910d5d5f568955295cbe84553bce24696d098ef  /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-n2-qc.json
+f2da5783d3fcd3da4a9b54b0b32bd86408a6fe629b77fa7004a25030e67eb466  /home/thc1006/dev/strata-0.2.28-prod/terminal/strata-iq3_xxs.json
