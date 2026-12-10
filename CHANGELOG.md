@@ -6,6 +6,11 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ### Added
 
+- The plan of a run to find out where the TMMLU+ drop comes from, published before the run: 37 TMMLU+ items whose
+  answers varied, 16 new samples per item on 0.1.45 with the fixes (the service as it runs), on 0.2.28 without X3 and
+  on 0.2.28 with X3, in six night windows from 2026-12-11 (four of them stop the service for about 6 to 6.5 hours); an exact
+  stratified test per hypothesis, Holm over the two ([engine experiments](docs/engine-experiments.md#where-the-tmmlu-drop-comes-from-0228-or-x3-plan-and-criteria),
+  `results/src-design-20261210.txt`).
 - A check of where the TMMLU+ drop comes from: 0.2.28 without X3, four samples per item, ran in place of the service
   from 00:30 to 06:48 (no engine served from 00:30 to 00:39 and from 06:38 to 06:48, while one loaded). It scored
   91.79%: against 0.1.45's 93.19%, -1.40 points (95% interval -2.80 to +0.004); X3 against it, -0.19 points (-1.49 to

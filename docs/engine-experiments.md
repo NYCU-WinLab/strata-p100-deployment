@@ -821,3 +821,139 @@ rate +7.8%, under the 10% bar), and 0.2.28 itself made a prompt that joins three
 (28K) longer for its first token than the deployed engine did (`results/SCREEN-0228b-vs-b.md`, screen version
 2026-10-19c, the joiner 20 s after the decoders). A confirmation of X34 gets a plan of its own once the maintainer has
 decided whether an upgrade to 0.2.28 with X3 is wanted.
+
+## Where the TMMLU+ drop comes from, 0.2.28 or X3: plan and criteria
+
+Written on 2026-12-10, before any sample of this run, and published here before its first window so that its time can
+be checked; it is the plan `runs/src-20261211/PLAN.md` of the evaluation harness (`~/dev/p100-q3-eval`, commit
+`7d212e9`, to be published), with citations of results files added. The run is not looked at before its last window
+ends: its logs are read for its progress (samples done, errors), not for right or wrong answers. The computations
+behind the design, and the sha256 of the arms' engines and configs, are in `results/src-design-20261210.txt`.
+
+### Background
+
+On TMMLU+ (268 items, 4 samples per item, seeds 7, 1007, 2007 and 3007), against 0.1.45 (runs/final-20261019):
+
+- X3, 0.2.28 with the batch slots' MTP drafts (runs/x3-20261209): -1.59 points (95% -3.03..-0.14;
+  `results/quality-x3-tmmluplus-k4-20261209.txt`). The service went back to 0.1.45.
+- 0.2.28 without X3 (runs/n2-20261210): -1.40 points (95% -2.80..+0.004). X3 against it: -0.19 points
+  (95% -1.49..+1.11; `results/quality-n2-tmmluplus-k4-20261210.txt`). Neither interval lies wholly below 0, so that
+  run did not tell where the drop is.
+
+### Hypotheses
+
+On the 37 items below, not on the whole benchmark:
+- H1: 0.2.28 without X3 (C) answers fewer right than 0.1.45 with the three fixes (A), the version the service runs
+  now. The earlier A run was 0.1.45 without the fixes; the fixes change some outputs (`results/AB-backports-0.1.45.md`:
+  3 of 20 answers differed), and their effect on accuracy was not measured, so H1 is against the service as it runs.
+- H2: 0.2.28 with X3 (B) answers fewer right than 0.2.28 without X3 (C).
+
+### Arms
+
+- A: the production service as it runs, 0.1.45 with the three fixes: engine sha256 89482452cafd3460, config
+  `~/dev/strata/strata-iq3_xxs.json` sha256 9b8274cd3ff5af52, the same engine arguments as runs/final-20261019, which
+  also ran on the service while its users used it. Nothing is stopped: `live_window.sh`. Its users' requests share the
+  4 batch slots and the conversation cache with the evaluation; B and C serve the gateway's users too, but at night
+  with fewer of them. Each A window's count of other users' replies is reported (`live-counts.txt`). H1 compares the
+  engines and servers under these conditions.
+- B: 0.2.28 with X3: `cfg-x3-qc.json`, sha256 52ef16fbab78821d (the live config of 2026-12-09, sha256
+  f2da5783d3fcd3da, with the tree's new path and its own log), engine sha256 53a42c672e7164d3; the engine must run
+  `--batch-mtp` with `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`: `qc_arm.sh` in place of strata-q3.
+- C: 0.2.28 without X3: `cfg-n2-qc.json`, sha256 25f35fa87499f765 (as runs/n2-20261210), the same engine; the engine
+  must not run `--batch-mtp` nor have `STRATA_PIPED_MTP=1`: `qc_arm.sh` in place of strata-q3.
+- B's and C's configs differ only in `--batch-mtp`, `STRATA_PIPED_MTP`, `STRATA_BATCH_SELF_COMMIT` and the log path.
+
+### Items and samples
+
+- The 37 items of `items/tmmluplus-m37.jsonl`: the TMMLU+ items with at least one right and at least one wrong
+  answer among the 12 earlier samples of A (0.1.45 without the fixes), B and C together. The same rule for every arm,
+  applied to their pooled count. Of the other 231 items, 224 were right in all 12 samples and 7 wrong in all 12.
+- Samples 4 to 19 of each item in each arm (seeds 4007 to 19007), 16 per item and arm, 592 per arm. Only these new
+  samples are analysed: with the seeds that chose the items, an engine can repeat the answer it gave then.
+- `driver2.py` local as before (temperature 1.0, top_p 0.95, top_k 20, min_p 0, penalties neutral, a seed per
+  sample, 4 in flight). A sample is right when its reply ended with "stop" and the grader reads the right letter; a
+  reply that ended otherwise is wrong.
+- A sample that fails (driver2 records an error) is generated again in a later window with the same seed; after 3
+  failures of any cause it counts as wrong (`driver2.py --max-fails 3` does not run it again). Failures are reported
+  per arm by cause (`src_test.cause`: the engine's #879 fault, a server error event, a stream that ended early, a
+  restart, a transport failure, an HTTP error). A sensitivity analysis counts as wrong every sample that had a
+  failure of the engine's side (#879, server error event, stream ended early) before its usable reply; restarts and
+  transport failures are not the engine's (`driver2.py` names a reply cut by a restart a restart; a reply that hangs
+  until driver2's 7200 s timeout counts as a transport failure).
+- A window whose arm is found to have run anything other than its definition (engine, arguments, STRATA_* environment,
+  config; arm-info.txt and live-info.txt record them), or whose harness files changed during it, has its records set
+  aside before any grading by `set_aside.py` (the records started in the window move to `<file>.set-aside-<time>`) and
+  its samples are run again.
+
+### Windows
+
+The scripts check each arm's engine and config sha256 (and B's and C's arguments and environment) and refuse a window
+that does not match; `src_chain.sh` hashes the harness files when it starts and does not run a window whose files
+differ then. Six windows from 00:30, `src_chain.sh`: C on 2026-12-11, A on 12-12, B on 12-13, B on 12-14, A on 12-15,
+C on 12-16; each arm's first window does samples 4-11, its second the rest. From 08:30 no new sample starts. B and C
+stop the production service for about 6 to 6.5 hours each (8 seeds at 0.71-0.75 hours, and two starts of about 9
+minutes: `results/quality-n2-tmmluplus-k4-20261210.txt`); A shares it with its users. Samples a window did not do are
+done by the arm's next window, and after the last windows by make-up windows from 00:30 (the first short arm in the
+order C, A, B, one arm per night; an arm whose make-up windows did nothing twice in a row gets no more), until every
+arm has all 592 or until the window of 2026-12-20, whichever is first. If an arm is still short then, the results are
+reported as incomplete with no reading. The cost of this rule: two make-up windows in a row that do nothing for an
+arm, also for a passing reason (the service busy or not loaded at 00:30), end that arm's make-ups.
+
+### Analysis (`src_test.py`, fixed with this plan)
+
+- Primary, for each hypothesis: the exact test conditional on each item's total of right answers in the two arms
+  (items as strata; under the null the arm labels of an item's 32 samples are exchangeable, so the lower arm's right
+  answers in the item are hypergeometric). Statistic: the hypothesized lower arm's right answers over all items;
+  one-sided p = P(T <= observed). Holm over H1 and H2 at a family alpha of 0.025.
+- Effect: the mean over the 37 items of the per-item difference in the share of right answers, with its paired 95%
+  t-interval. The test, not this interval, decides (Holm's first step is at 0.0125 one-sided). The same times 37/268
+  is printed as what it would be on the whole benchmark if the other 231 items did not change; this run does not
+  test that, since the items were chosen because their answers vary.
+- Reading: H1 rejected: the drop is (at least partly) 0.2.28's. H2 rejected: it is (at least partly) X3's, that is,
+  X3's configuration as a whole (batch MTP drafts, `STRATA_PIPED_MTP=1` and `STRATA_BATCH_SELF_COMMIT=0`, where C has
+  0.2.28's default, on). Both: both.
+  Neither: the run does not tell where the drop is; the intervals say what it allows on these items. A hypothesis
+  that is not rejected is not read as "no drop".
+- The run says nothing about a drop on the other 231 items: 224 of them were right in all 12 earlier samples, so a
+  small drop spread over many such items would not show here.
+- No service decision follows from this run alone.
+- Reported but not part of the reading: reply lengths per arm, and the sensitivity analysis above. The earlier samples
+  0-3 are not compared with the new ones: they chose the items, so they are biased towards wrong answers.
+
+### Why this design (computed before the run, from the earlier samples)
+
+- The 37 items take about half of a full run's time (48-54%; their replies average 7,851-9,219 tokens, against
+  2,247-2,359 over all items): about 0.71 (C), 0.75 (B) and 0.82 (A) hours per seed at 4 in flight.
+- Power of the primary test by simulation (`power_exact.py`, `results/src-design-20261210.txt`), each item's chance
+  from its 12 earlier samples (Jeffreys), 16 samples per item and arm, at 0.0125 one-sided (Holm's first step): a drop
+  of 1.0 point over the whole benchmark, spread over the items as a logit shift, is found with 0.72, 1.4 points with
+  0.96; the same drops held by 5 items: 0.71 and 0.96. Under the null it rejects in 0.010 of the runs.
+- A paired t-test over items, by the same kind of simulation with a normal approximation of the stratified test beside
+  it (`power2.py`, the same file): the 5-item drops with 0.21 and 0.31 only, against 0.70 and 0.95; this is why the
+  stratified test is the primary one. With 8 samples per item and arm, a drop spread over the items as a logit shift
+  is found with 0.43 and 0.74 (normal approximation).
+- These powers are for drops on the 37 items. A drop on items outside them is not seen at all.
+- The observed -1.40 was looked at because it was near the line, so the true drop is likely smaller.
+- In the earlier records, every sample's prompt had the expected token count (prompt_drift 0), and the wrong answers
+  were wrong letters (A 72, B 89, C 88), not answers the grader could not read (A 1, B 1, C 0).
+
+### Fixed files
+
+The sha256 of the harness files at commit `7d212e9`; `src_chain.sh` refuses a window whose files differ from
+the ones it hashed when it started.
+
+```
+640f0792923e2614c00e6ee9f9ebc9bccb1320439b9bbb15ebbea2173519e228  src_chain.sh
+0ecfbd3796dfdebebb43e4bd9b77fc0ade04c6a01a4af8daec65b040bdf8739b  qc_arm.sh
+14f7a5c7ee242f71fbd4a66757a3e8b4401cc252ea8f3a1f4bec1f948ec9c871  live_window.sh
+980517e90930bad50e0c15e91c58e0412707591b82cfba9bfe4817dc190e13b8  run_side.sh
+d886f7ad5dc315f5db219e6dd71c250059c027d76eb378eee4a2c62d0a8fc5a3  driver2.py
+1a75378f9153523e7966c3f03393d6e9c17e26bedddcf2fbcdd9465a81b3749d  render.py
+5850885c2cb4695098b6db7b6bfb42bcdd58274f2f856c8dac260101b91e4760  tok.py
+38befc2539a675af5a6e9c4f6c3d5a3222e917f31bbd55f2576117f785aa7bdc  score.py
+2b765f117f60b680fc08762aeb6fab836e3492bbf8a9d1480a876a8b7bcc83e7  mc_grader.py
+d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
+68a3e1465e319b7b076d816619ad6500d7240aa021ce2a820483cbb7824ebfed  set_aside.py
+ede4d1766494091c7390c61524a20e81736c074590d575cae5beb0a93f4c601a  items/tmmluplus-m37.jsonl
+fb5ba62304d2779441d7bfb626c1dcfce71c1120b8220e0cb1677b02b6297d50  runs/src-20261211/PLAN.md
+```
