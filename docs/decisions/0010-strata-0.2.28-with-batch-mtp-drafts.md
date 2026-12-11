@@ -90,10 +90,9 @@ in place of the service from 00:30 to 06:48 (`results/quality-n2-tmmluplus-k4-20
 against 0.1.45, -1.40 points with a 95% interval of -2.80 to +0.004; X3 against it, -0.19 points, -1.49 to +1.11.
 Neither interval lies wholly below 0, so by the reading committed before the run it does not tell where the drop is.
 
-A run with 16 new samples on each arm, on the 37 items whose answers varied, followed on 2026-12-10 to 12-12
-([engine experiments](../engine-experiments.md#result-of-the-run), `results/quality-src-tmmluplus-20261212.txt`). Its plan's test
-rejects neither hypothesis: 0.2.28 without X3 against 0.1.45 with the fixes, p 0.0793; X3 against 0.2.28 without it,
-p 0.5823. On these items B - A is -3.21 points in the new samples, against -11.49 in the samples that showed the drop.
+A larger run on the 37 items whose answers varied, 16 new samples per item on each arm, followed on 2026-12-10 to
+12-12 and did not tell either ([engine experiments](../engine-experiments.md#result-of-the-run)). On those items
+0.2.28 with X3 scored 3.2 points below 0.1.45 with the fixes, against 11.5 in the samples that showed the drop.
 
 ## Pros and Cons of the Options
 

@@ -6,11 +6,9 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ### Added
 
-- The result of the run that finds where the TMMLU+ drop comes from: on 37 items with 16 new samples per arm, the
-  plan's test rejects neither 0.2.28's drop against 0.1.45 with the fixes (p 0.0793) nor X3's against 0.2.28 without
-  it (p 0.5823), so it does not tell where the drop is; B - A is -3.21 points on these items against -11.49 in the
-  samples that showed the drop ([engine experiments](docs/engine-experiments.md#result-of-the-run),
-  `results/quality-src-tmmluplus-20261212.txt`).
+- The result of the run that finds where the TMMLU+ drop comes from: it rejects neither hypothesis, so it does not
+  tell whether the drop is 0.2.28's or X3's
+  ([engine experiments](docs/engine-experiments.md#result-of-the-run), `results/quality-src-tmmluplus-20261212.txt`).
 
 ## 2026-12-10
 

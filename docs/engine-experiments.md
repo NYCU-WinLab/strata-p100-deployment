@@ -986,33 +986,29 @@ fb5ba62304d2779441d7bfb626c1dcfce71c1120b8220e0cb1677b02b6297d50  runs/src-20261
 
 ### Result of the run
 
-The six windows ran from 2026-12-10 15:59 to 2026-12-12 07:09, and every arm has its 592 samples, none failed
-(`results/quality-src-tmmluplus-20261212.txt`). B and C stopped the service for 25.72 hours in all, 5.97 to 6.71 hours
-each. In the A windows, 0 and 5 replies were other users'; in B's windows, one request waited 88 s and was cancelled.
+The windows ran from 2026-12-10 15:59 to 2026-12-12 07:09. Every arm has its 592 samples and none failed. B and C
+kept the service stopped for 25.7 hours in all (`results/quality-src-tmmluplus-20261212.txt`, which holds the logs,
+the test's output and every number below).
 
 | Arm | Right of 592 on the 37 items |
 |---|---|
-| A, 0.1.45 with the fixes | 378 (63.85%) |
-| B, 0.2.28 with X3 | 359 (60.64%) |
-| C, 0.2.28 without X3 | 357 (60.30%) |
+| A, 0.1.45 with the fixes | 378 |
+| B, 0.2.28 with X3 | 359 |
+| C, 0.2.28 without X3 | 357 |
 
-- H1 (C below A): exact p 0.0793, not rejected at Holm's first step of 0.0125. Per item -3.55 points (95% -8.92 to
-  +1.82); times 37/268, not tested, -0.49 (-1.23 to +0.25) on the whole benchmark.
-- H2 (B below C): p 0.5823, not rejected. Per item +0.34 points (-3.97 to +4.65); times 37/268 +0.05 (-0.55 to
-  +0.64).
-- Reading, by the plan: neither rejected, so this run does not tell where the drop is.
+The test rejects neither hypothesis: H1 (C below A) has p 0.079 and H2 (B below C) p 0.58, against 0.0125 at Holm's
+first step. By the plan's reading, the run does not tell where the drop is.
 
-Analyses written after the test (`src_explore.py`, same file; not part of the reading, p-values not corrected):
+What else the samples show, from analyses written after the test (not part of the reading):
 
-- The same 37 items in the samples they were chosen from: B - A was -11.49 points there and is -3.21 in the new
-  samples (-0.44 times 37/268, against the -1.59 on the whole benchmark that led to the rollback); C - A -10.14 and
-  -3.55. An item's old difference hardly predicts its new one (Pearson r +0.217 for B - A, +0.129 for C - A).
-- A's old samples are 0.1.45 without the fixes (runs/final-20261019, October 2026): 103 of 148 right on these items
-  against 378 of 592 for 0.1.45 with the fixes now (p 0.0748 for lower now); B and C are near their old samples (p
-  0.7759 and 0.6311).
-- B against C: the answers' letters are not distributed otherwise (p 0.5753), and the difference is not spread over
-  items more than chance allows (p 0.8717). B - A by the plan's test: p 0.1039; B and C pooled against A: p 0.0600.
-- Speed per reply, completion tokens over the time after the first token, 4 requests at once: B 32.2 tok/s, C 28.5,
-  A 28.4 (A beside the service's other users).
-- B's two windows differ: 192 and 167 right of 296 (two-sided p 0.0198), with the same engine, config and environment
-  and no fault in either window's journal; A's and C's do not (p 0.4749 and 0.1686).
+- The samples show no effect of X3 on the answers. B has 2 more right than C, and the letters the two arms pick
+  differ no more than chance would give.
+- The drop is smaller than the one that led to the rollback. On these items B - A was -11.5 points in the samples the
+  items were chosen from and is -3.2 in the new ones. Spread over the whole benchmark, with the other items assumed
+  unchanged, that is about -0.4 points instead of -1.6.
+- The earlier A samples came from 0.1.45 without the fixes. They scored 103 of 148 on these items, more than A does
+  now (p 0.075), while B and C score close to their earlier samples. Since then the engine got the fixes and the
+  server config changed; the run cannot tell whether the gap is chance or comes from these changes.
+- B's first window scored 192 of 296 and its second 167 (p 0.02). The two windows ran the same engine, config and
+  environment, and neither journal shows a fault.
+- With four requests at once, each of B's replies ran at 32.2 tokens per second against 28.5 for C and 28.4 for A.
