@@ -2,6 +2,14 @@
 
 Notable changes to this machine and this repository, newest first. There are no version numbers; sections are by date. The categories follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-12
+
+### Added
+
+- The result of the run that finds where the TMMLU+ drop comes from: it rejects neither hypothesis, so it does not
+  tell whether the drop is 0.2.28's or X3's
+  ([engine experiments](docs/engine-experiments.md#result-of-the-run), `results/quality-src-tmmluplus-20261212.txt`).
+
 ## 2026-12-10
 
 ### Added

@@ -90,6 +90,10 @@ in place of the service from 00:30 to 06:48 (`results/quality-n2-tmmluplus-k4-20
 against 0.1.45, -1.40 points with a 95% interval of -2.80 to +0.004; X3 against it, -0.19 points, -1.49 to +1.11.
 Neither interval lies wholly below 0, so by the reading committed before the run it does not tell where the drop is.
 
+A larger run on the 37 items whose answers varied, 16 new samples per item on each arm, followed on 2026-12-10 to
+12-12 and did not tell either ([engine experiments](../engine-experiments.md#result-of-the-run)). On those items
+0.2.28 with X3 scored 3.2 points below 0.1.45 with the fixes, against 11.5 in the samples that showed the drop.
+
 ## Pros and Cons of the Options
 
 - 0.2.28 with X3: the most tokens per second for several users (four users +14.9% over 0.2.28 without X3); the

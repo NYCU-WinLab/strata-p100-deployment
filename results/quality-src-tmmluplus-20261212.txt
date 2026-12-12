@@ -1,0 +1,272 @@
+Where the TMMLU+ drop of Strata 0.2.28 with X3 comes from: 37 TMMLU+ items, 16 new samples per item (samples 4..19,
+seeds 4007..19007) on each of three arms, 2026-12-10 15:59 to 2026-12-12 07:09. The plan and its reading were
+published before the run (docs/engine-experiments.md, "Where the TMMLU+ drop comes from, 0.2.28 or X3: plan and
+criteria", PR #27; the change of schedule before the first window, PR #28); the analysis is src_test.py, fixed with
+the plan. Eval repo commit 30681d0 holds the records, logs and outputs below.
+A = 0.1.45 with the three fixes, the production service as it ran (live_window.sh), engine sha256 89482452cafd3460,
+    config sha256 9b8274cd3ff5af52.
+B = 0.2.28 with X3 (cfg-x3-qc.json, sha256 52ef16fbab78821d), C = 0.2.28 without X3 (cfg-n2-qc.json, sha256
+    25f35fa87499f765), engine sha256 53a42c672e7164d3, each run by qc_arm.sh in place of strata-q3.
+Windows (src_chain_day.sh, back to back): C 4..11, A 4..11, B 4..11, B 12..19, A 12..19, C 12..19.
+
+== chain.log (src_chain_day.sh's part; the hash lines are the harness files at its start)
+2026-12-10 15:59:24 chain stopped before its first window (src_chain.sh): the windows run back to back by src_chain_day.sh
+2026-12-10 15:59:27 chain by day (src_chain_day.sh) starts; harness files:
+88f3e24ac1de3fc9e732679e5c84bec6bf70e802cae1fa78c115e762fe1b6c26  src_chain_day.sh
+640f0792923e2614c00e6ee9f9ebc9bccb1320439b9bbb15ebbea2173519e228  src_chain.sh
+0ecfbd3796dfdebebb43e4bd9b77fc0ade04c6a01a4af8daec65b040bdf8739b  qc_arm.sh
+14f7a5c7ee242f71fbd4a66757a3e8b4401cc252ea8f3a1f4bec1f948ec9c871  live_window.sh
+980517e90930bad50e0c15e91c58e0412707591b82cfba9bfe4817dc190e13b8  run_side.sh
+d886f7ad5dc315f5db219e6dd71c250059c027d76eb378eee4a2c62d0a8fc5a3  driver2.py
+1a75378f9153523e7966c3f03393d6e9c17e26bedddcf2fbcdd9465a81b3749d  render.py
+5850885c2cb4695098b6db7b6bfb42bcdd58274f2f856c8dac260101b91e4760  tok.py
+38befc2539a675af5a6e9c4f6c3d5a3222e917f31bbd55f2576117f785aa7bdc  score.py
+2b765f117f60b680fc08762aeb6fab836e3492bbf8a9d1480a876a8b7bcc83e7  mc_grader.py
+d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
+68a3e1465e319b7b076d816619ad6500d7240aa021ce2a820483cbb7824ebfed  set_aside.py
+ede4d1766494091c7390c61524a20e81736c074590d575cae5beb0a93f4c601a  items/tmmluplus-m37.jsonl
+2026-12-10 15:59:27 window 1 C from 2026-12-10 15:59:27, deadline 2026-12-10 23:59:27: samples 4 .. 11; 592 of samples 4 .. 19 still to do
+2026-12-10 22:29:37 window 1 C: exit 4; 296 still to do
+2026-12-10 22:39:41 window 2 A from 2026-12-10 22:39:40, deadline 2026-12-11 06:39:40: samples 4 .. 11; 592 of samples 4 .. 19 still to do
+2026-12-11 05:09:58 window 2 A: exit 0; 296 still to do
+2026-12-11 05:09:59 window 3 B from 2026-12-11 05:09:58, deadline 2026-12-11 13:09:58: samples 4 .. 11; 592 of samples 4 .. 19 still to do
+2026-12-11 11:08:40 window 3 B: exit 4; 296 still to do
+2026-12-11 11:18:53 window 4 B from 2026-12-11 11:18:53, deadline 2026-12-11 19:18:53: samples 4 .. 19; 296 of samples 4 .. 19 still to do
+2026-12-11 17:51:26 window 4 B: exit 0; 0 still to do
+2026-12-11 17:51:27 window 5 A from 2026-12-11 17:51:26, deadline 2026-12-12 01:51:26: samples 4 .. 19; 296 of samples 4 .. 19 still to do
+2026-12-12 00:26:26 window 5 A: exit 0; 0 still to do
+2026-12-12 00:26:26 window 6 C from 2026-12-12 00:26:26, deadline 2026-12-12 08:26:26: samples 4 .. 19; 296 of samples 4 .. 19 still to do
+2026-12-12 07:09:20 window 6 C: exit 4; 0 still to do
+2026-12-12 07:09:22 no arm left for a make-up window
+2026-12-12 07:09:22 arm A: 0 of samples 4 .. 19 still to do
+2026-12-12 07:09:22 arm B: 0 of samples 4 .. 19 still to do
+2026-12-12 07:09:23 arm C: 0 of samples 4 .. 19 still to do
+2026-12-12 07:09:23 chain done
+
+== C/qc_arm.log (systemd-run's own lines for the rescue timer and the unit left out)
+2026-12-10 15:59:27 waiting until 2026-12-10 15:59:27
+2026-12-10 15:59:28 strata-q3 is idle
+2026-12-10 15:59:41 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-n2-qc.json (sha256 25f35fa87499f765)
+2026-12-10 16:08:41 strata-qc-arm loaded after 540 s
+2026-12-10 16:08:52 evaluation starts: BENCHES=tmmluplus-m37 samples 4 .. 11
+2026-12-10 22:20:18 evaluation ended (exit 0)
+2026-12-10 22:20:18 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-10 22:29:37 strata-q3 loaded after 538 s
+2026-12-10 22:29:37 ERROR: strata-q3 is activating; the rescue timer tries again in 10 min
+2026-12-12 00:26:26 waiting until 2026-12-12 00:26:26
+2026-12-12 00:26:27 strata-q3 is idle
+2026-12-12 00:26:40 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-n2-qc.json (sha256 25f35fa87499f765)
+2026-12-12 00:35:40 strata-qc-arm loaded after 540 s
+2026-12-12 00:35:51 evaluation starts: BENCHES=tmmluplus-m37 samples 4 .. 19
+2026-12-12 07:00:04 evaluation ended (exit 0)
+2026-12-12 07:00:05 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-12 07:09:19 strata-q3 loaded after 532 s
+2026-12-12 07:09:20 ERROR: strata-q3 is activating; the rescue timer tries again in 10 min
+
+== B/qc_arm.log (systemd-run's own lines for the rescue timer and the unit left out)
+2026-12-11 05:09:59 waiting until 2026-12-11 05:09:58
+2026-12-11 05:09:59 strata-q3 is idle
+2026-12-11 05:10:13 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-11 05:21:35 strata-qc-arm loaded after 682 s
+2026-12-11 05:21:37 evaluation starts: BENCHES=tmmluplus-m37 samples 4 .. 11
+2026-12-11 10:59:12 evaluation ended (exit 0)
+2026-12-11 10:59:12 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-11 11:08:39 strata-q3 loaded after 542 s
+2026-12-11 11:08:39 ERROR: strata-q3 is activating; the rescue timer tries again in 10 min
+2026-12-11 11:18:53 waiting until 2026-12-11 11:18:53
+2026-12-11 11:18:54 strata-q3 is idle
+2026-12-11 11:19:06 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-11 11:28:03 strata-qc-arm loaded after 537 s
+2026-12-11 11:28:07 evaluation starts: BENCHES=tmmluplus-m37 samples 4 .. 19
+2026-12-11 17:41:13 evaluation ended (exit 0)
+2026-12-11 17:41:13 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-11 17:51:25 strata-q3 loaded after 584 s
+2026-12-11 17:51:25 strata-q3 active; rescue timer stopped
+
+== the service stopped by the B and C windows (from 'strata-q3 stopped' to 'strata-q3 loaded' in the logs above)
+2026-12-10 15:59:41 .. 22:29:37 6.50 h (C); 2026-12-11 05:10:13 .. 11:08:39 5.97 h (B); 11:19:06 .. 17:51:25
+6.54 h (B); 2026-12-12 00:26:40 .. 07:09:19 6.71 h (C); 25.72 h in all. Three of the four restores ended 'exit 4':
+strata-q3 had loaded but was still 'activating' when qc_arm.sh checked, so it armed its rescue timer, which then
+fired 10 min later on the running service; src_chain_day.sh waited for it before the next window.
+
+== A/live_window.log
+2026-12-10 22:39:41 waiting until 2026-12-10 22:39:40
+2026-12-10 22:39:42 evaluation starts: BENCHES=tmmluplus-m37 samples 4 .. 11
+2026-12-11 05:09:58 evaluation ended (exit 0)
+2026-12-11 05:09:58 window ends (exit 0)
+2026-12-11 17:51:27 waiting until 2026-12-11 17:51:26
+2026-12-11 17:51:28 evaluation starts: BENCHES=tmmluplus-m37 samples 4 .. 19
+2026-12-12 00:26:25 evaluation ended (exit 0)
+2026-12-12 00:26:25 window ends (exit 0)
+
+== A/live-counts.txt
+2026-12-10 22:39:42 .. 2026-12-11 05:09:58: 296 replies finished in the journal of the service, 296 of them the evaluation's usable replies, others (and the evaluation's failed ones): 0
+2026-12-11 17:51:28 .. 2026-12-12 00:26:25: 301 replies finished in the journal of the service, 296 of them the evaluation's usable replies, others (and the evaluation's failed ones): 5
+
+== replies in the B and C windows' journals (arm-journal.txt): '[strata] done:' lines against the records
+B: 597 done lines, 592 records
+C: 594 done lines, 592 records
+B: one of the others, 2026-12-11 16:32:29, 'done: 0 tokens in 88 s (no speed) (cancel, cancel=True)': a request
+that waited while the evaluation held the 4 slots and was cancelled by its client.
+
+== A/closes-local.txt
+2026-12-10 22:39:42 .. 2026-12-11 05:09:55: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-11 17:51:28 .. 2026-12-12 00:26:16: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+== B/closes-local.txt
+2026-12-11 05:21:38 .. 2026-12-11 10:59:07: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-11 11:28:07 .. 2026-12-11 17:41:07: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+== C/closes-local.txt
+2026-12-10 16:08:52 .. 2026-12-10 22:20:13: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-12 00:35:51 .. 2026-12-12 06:59:57: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+
+== A: live-info.txt, the identity lines
+== strata-q3.service, 2026-12-10 22:39:42, samples 4 .. 11 of tmmluplus-m37
+engine sha256: 89482452cafd3460
+server config: /home/thc1006/dev/strata/strata-iq3_xxs.json sha256 9b8274cd3ff5af52
+== strata-q3.service, 2026-12-11 17:51:28, samples 4 .. 19 of tmmluplus-m37
+engine sha256: 89482452cafd3460
+server config: /home/thc1006/dev/strata/strata-iq3_xxs.json sha256 9b8274cd3ff5af52
+== B: arm-info.txt, the identity lines
+== strata-qc-arm, 2026-12-11 05:21:35, samples 4 .. 11 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json sha256 52ef16fbab78821d
+engine sha256: 53a42c672e7164d3
+== start-up lines (the config's log since the engine started)
+== strata-qc-arm, 2026-12-11 11:28:04, samples 4 .. 19 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json sha256 52ef16fbab78821d
+engine sha256: 53a42c672e7164d3
+== start-up lines (the config's log since the engine started)
+== C: arm-info.txt, the identity lines
+== strata-qc-arm, 2026-12-10 16:08:41, samples 4 .. 11 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-n2-qc.json sha256 25f35fa87499f765
+engine sha256: 53a42c672e7164d3
+== start-up lines (the config's log since the engine started)
+== strata-qc-arm, 2026-12-12 00:35:40, samples 4 .. 19 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-n2-qc.json sha256 25f35fa87499f765
+engine sha256: 53a42c672e7164d3
+== start-up lines (the config's log since the engine started)
+
+== sha256 of the records and outputs
+e979afbc0636c9d373c34e9eb055a120d30da707f6cd05d08715d5c6d20c9f4c  runs/src-20261211/A/tmmluplus-m37-local.jsonl
+245711bb1f30ae4cffb6d440185272805b5784244aba322bf6bcbaa70610ca2b  runs/src-20261211/B/tmmluplus-m37-local.jsonl
+c2bb4eb3794f8a3272a8adcc7e45f4da999c5da541251f97fff13d1eafdd4e09  runs/src-20261211/C/tmmluplus-m37-local.jsonl
+d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
+88ec9e946ed56255b3a5689d5e444f23f1acb740aef908cf9cfd0f64f623e6aa  src_explore.py
+0ec1c653f40a3cc61364dfd14d22dcd09d52e0b2d28d947a5ee736da91fce8de  runs/src-20261211/src_test-output.txt
+1123e9996998c47159df259e75bcdfedde90962be198a8423f72f66a2e304375  runs/src-20261211/src_explore-output.txt
+
+== venv/bin/python -B src_test.py runs/src-20261211 items/tmmluplus-m37.jsonl  (the plan's test)
+== tmmluplus-m37: 37 items, samples 4..19 (16 per item and arm)
+   A: 592 samples, 378 right (63.85%); items short of 16 samples: 0; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 (their failures by cause {})
+   B: 592 samples, 359 right (60.64%); items short of 16 samples: 0; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 (their failures by cause {})
+   C: 592 samples, 357 right (60.30%); items short of 16 samples: 0; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 (their failures by cause {})
+== H1 (C - A)
+   right answers: lower arm 357, other arm 378; exact stratified p (lower) 0.079264, (higher) 0.939567; Holm at 0.025 one-sided (first step 0.0125): not rejected
+   per-item difference on these items: -3.55 pts (95% t-interval -8.92..+1.82); the test above, not this interval, decides
+   x 0.1381, what it would be on the whole benchmark if the other items did not change (not tested): -0.49 (-1.23..+0.25)
+== H2 (B - C)
+   right answers: lower arm 359, other arm 357; exact stratified p (lower) 0.582330, (higher) 0.472381; Holm at 0.025 one-sided (first step 0.0125): not rejected
+   per-item difference on these items: +0.34 pts (95% t-interval -3.97..+4.65); the test above, not this interval, decides
+   x 0.1381, what it would be on the whole benchmark if the other items did not change (not tested): +0.05 (-0.55..+0.64)
+== reading (the plan's)
+   neither rejected: this run does not tell where the drop is; the intervals above say what it allows
+== sensitivity (not part of the reading): a sample with an engine-side failure before its reply counted as wrong
+== H1 (C - A)
+   right answers: lower arm 357, other arm 378; exact stratified p (lower) 0.079264, (higher) 0.939567; Holm at 0.025 one-sided (first step 0.0125): not rejected
+   per-item difference on these items: -3.55 pts (95% t-interval -8.92..+1.82); the test above, not this interval, decides
+   x 0.1381, what it would be on the whole benchmark if the other items did not change (not tested): -0.49 (-1.23..+0.25)
+== H2 (B - C)
+   right answers: lower arm 359, other arm 357; exact stratified p (lower) 0.582330, (higher) 0.472381; Holm at 0.025 one-sided (first step 0.0125): not rejected
+   per-item difference on these items: +0.34 pts (95% t-interval -3.97..+4.65); the test above, not this interval, decides
+   x 0.1381, what it would be on the whole benchmark if the other items did not change (not tested): +0.05 (-0.55..+0.64)
+
+== venv/bin/python -B src_explore.py runs/src-20261211 items/tmmluplus.jsonl items/tmmluplus-m37.jsonl
+(written after the test above had been run; not part of the plan's reading; its p-values are descriptive and not
+corrected across analyses. The old samples 0..3 are runs/final-20261019 (A: 0.1.45 without the fixes, 2026-10-27..29,
+server config sha256 e3e5a7b4e22e72c1), runs/x3-20261209 (B) and runs/n2-20261210 (C), the runs the 37 items were
+chosen from.)
+== E1 the 37 items in the old samples (0..3, the data they were chosen from) and in the new (4..19)
+   A: old 103/148 (69.59%), new 378/592 (63.85%)
+   B: old 86/148 (58.11%), new 359/592 (60.64%)
+   C: old 88/148 (59.46%), new 357/592 (60.30%)
+   C - A: old -10.14 pts, new -3.55 pts on the 37 items; on the whole benchmark (x 37/268, the other items unchanged) old -1.40, new -0.49
+   B - C: old -1.35 pts, new +0.34 pts on the 37 items; on the whole benchmark (x 37/268, the other items unchanged) old -0.19, new +0.05
+   B - A: old -11.49 pts, new -3.21 pts on the 37 items; on the whole benchmark (x 37/268, the other items unchanged) old -1.59, new -0.44
+   per item, old C-A vs new C-A: Pearson r +0.129 (37 items)
+   per item, old B-A vs new B-A: Pearson r +0.217 (37 items)
+== E2 other comparisons with the plan's exact stratified test (not in the plan)
+   B - A: 359 vs 378; p (lower) 0.1039; per item -3.21 pts (-8.65..+2.23)
+   C - A: 357 vs 378; p (lower) 0.0793; per item -3.55 pts (-8.92..+1.82)
+   (B+C) - A, post hoc: 716/1184 vs 378/592; p (lower) 0.0600; per item -3.38 pts (-8.34..+1.58); x 37/268: -0.47 (-1.15..+0.22)
+   (B+C) - A with the old samples too (biased toward a drop: they chose the items): p (lower) 0.0055
+== E3 by item (right of 16 in 4..19; old right of 4 in brackets), sorted by new C - A
+   item                                        A        B        C     C-A   B-C
+   tmmluplus-official_document_management-146 12 (4)  10 (2)   5 (1)    -7    +5
+   tmmluplus-three_principles_of_people-8     13 (2)   8 (2)   7 (3)    -6    +1
+   tmmluplus-finance_banking-28               10 (1)   6 (2)   6 (1)    -4    +0
+   tmmluplus-politic_science-786               5 (1)   2 (0)   1 (0)    -4    +1
+   tmmluplus-anti_money_laundering-58         16 (4)  14 (4)  13 (3)    -3    +1
+   tmmluplus-clinical_psychology-19            9 (2)  11 (2)   6 (1)    -3    +5
+   tmmluplus-general_principles_of_law-14     12 (3)  12 (3)   9 (4)    -3    +3
+   tmmluplus-computer_science-107             16 (4)  16 (3)  14 (4)    -2    +2
+   tmmluplus-education-55                     10 (3)   6 (1)   8 (3)    -2    -2
+   tmmluplus-fire_science-108                  7 (3)   6 (1)   5 (2)    -2    +1
+   tmmluplus-jce_humanities-21                13 (3)  10 (3)  11 (4)    -2    -1
+   tmmluplus-jce_humanities-49                 9 (2)   5 (3)   7 (0)    -2    -2
+   tmmluplus-organic_chemistry-61             10 (4)   5 (2)   8 (2)    -2    -3
+   tmmluplus-taiwanese_hokkien-110            16 (3)  14 (4)  14 (4)    -2    +0
+   tmmluplus-administrative_law-366           13 (4)  13 (3)  12 (3)    -1    +1
+   tmmluplus-finance_banking-58               12 (3)   9 (1)  11 (2)    -1    -2
+   tmmluplus-taxation-100                     12 (3)  11 (3)  11 (3)    -1    +0
+   tmmluplus-taxation-151                      9 (4)   8 (0)   8 (2)    -1    +0
+   tmmluplus-economics-279                    15 (4)  15 (3)  15 (3)    +0    +0
+   tmmluplus-junior_science_exam-20           13 (4)  12 (3)  13 (4)    +0    -1
+   tmmluplus-nautical_science-123             14 (3)  15 (4)  14 (3)    +0    +1
+   tmmluplus-pharmacology-303                 16 (4)  16 (4)  16 (3)    +0    +0
+   tmmluplus-real_estate-33                   16 (3)  16 (4)  16 (4)    +0    +0
+   tmmluplus-real_estate-4                     6 (1)   6 (3)   6 (2)    +0    +0
+   tmmluplus-trust_practice-82                 1 (1)   5 (1)   1 (0)    +0    +4
+   tmmluplus-clinical_psychology-62           15 (3)  15 (4)  16 (4)    +1    -1
+   tmmluplus-dentistry-242                     4 (2)   4 (1)   5 (1)    +1    -1
+   tmmluplus-education-73                     14 (4)  11 (3)  15 (3)    +1    -4
+   tmmluplus-dentistry-57                      9 (3)   7 (2)  11 (3)    +2    -4
+   tmmluplus-education-43                      4 (0)   6 (1)   6 (0)    +2    +0
+   tmmluplus-fire_science-82                  12 (4)  11 (2)  14 (4)    +2    -3
+   tmmluplus-general_principles_of_law-75     14 (4)  16 (3)  16 (4)    +2    +0
+   tmmluplus-official_document_management-105  0 (1)   1 (1)   2 (1)    +2    -1
+   tmmluplus-taxation-51                       2 (1)   4 (0)   4 (1)    +2    +0
+   tmmluplus-agriculture-125                   6 (4)  11 (3)  10 (0)    +4    +1
+   tmmluplus-human_behavior-117                6 (2)  11 (3)  10 (4)    +4    +1
+   tmmluplus-jce_humanities-43                 7 (2)  11 (2)  11 (2)    +4    +0
+   heterogeneity C vs A (sum over items of (y - E y)^2 / Var y, within-item label shuffles, 20000): 42.7, p 0.1505
+   heterogeneity B vs C (sum over items of (y - E y)^2 / Var y, within-item label shuffles, 20000): 25.4, p 0.8717
+   heterogeneity B vs A (sum over items of (y - E y)^2 / Var y, within-item label shuffles, 20000): 40.4, p 0.1958
+== E4 the answers' letters, not only right or wrong: within-item shuffles of the arm labels
+   A vs C: chi-square summed over items 73.6, p 0.0684 (5000 shuffles)
+   B vs C: chi-square summed over items 60.9, p 0.5753 (5000 shuffles)
+   A vs B: chi-square summed over items 65.8, p 0.2352 (5000 shuffles)
+   control, A samples 4..11 vs 12..19: 46.1, p 0.4721
+   control, B samples 4..11 vs 12..19: 47.7, p 0.7978
+   control, C samples 4..11 vs 12..19: 55.2, p 0.4879
+   kinds: A {'right': 378, 'wrong letter': 214}; B {'right': 359, 'wrong letter': 232, 'no answer read': 1}; C {'right': 357, 'wrong letter': 234, 'no answer read': 1}
+== E5 the same seed in two arms (sample k has seed 1000k + 7 in every arm)
+   A vs C: same letter 379/592 (random pairing within items: mean 363.0, sd 8.5, p of as many or more 0.0349); identical reasoning and answer 0/592; common start of the reasoning: median 15 chars, max 498; seeds equal True
+   B vs C: same letter 362/592 (random pairing within items: mean 359.4, sd 8.8, p of as many or more 0.4036); identical reasoning and answer 0/592; common start of the reasoning: median 100 chars, max 1111; seeds equal True
+   A vs B: same letter 387/592 (random pairing within items: mean 364.6, sd 8.6, p of as many or more 0.0065); identical reasoning and answer 0/592; common start of the reasoning: median 15 chars, max 389; seeds equal True
+== E6 each arm's two windows (samples 4..11 and 12..19 ran in different windows)
+   A: 4..11 193/296, 12..19 185/296; exact two-sided p 0.4749; median tok/s 28.4 / 28.4; mean tokens 8894 / 8971
+   B: 4..11 192/296, 12..19 167/296; exact two-sided p 0.0198; median tok/s 32.1 / 32.3; mean tokens 8662 / 9610
+   C: 4..11 171/296, 12..19 186/296; exact two-sided p 0.1686; median tok/s 28.5 / 28.6; mean tokens 8517 / 8843
+== E6b each arm's old samples (0..3) against its new ones (4..19) on the 37 items
+   A: old 103/148, new 378/592; exact stratified p (new lower) 0.0748, (new higher) 0.9528
+   B: old 86/148, new 359/592; exact stratified p (new lower) 0.7759, (new higher) 0.2938
+   C: old 88/148, new 357/592; exact stratified p (new lower) 0.6311, (new higher) 0.4550
+== E7 length (completion tokens, reasoning included) on the 37 items
+   A: mean 8932, median 6044, max 24863; right replies median 5240, wrong 7458
+   B: mean 9136, median 6241, max 24736; right replies median 4428, wrong 9040
+   C: mean 8680, median 5660, max 24754; right replies median 5561, wrong 5702
+   C - A, per item mean tokens: -252 (-1078..+574)
+   B - C, per item mean tokens: +456 (-181..+1093)
+== E8 speed: completion tokens / (e2e - time to first token), per reply; B and C ran alone, A beside the service's other users
+   A: median 28.4 tok/s per reply (p10 28.0, p90 28.6); sum of e2e 52.10 h
+   B: median 32.2 tok/s per reply (p10 31.0, p90 34.1); sum of e2e 46.92 h
+   C: median 28.5 tok/s per reply (p10 28.2, p90 28.7); sum of e2e 50.22 h

@@ -983,3 +983,32 @@ d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
 ede4d1766494091c7390c61524a20e81736c074590d575cae5beb0a93f4c601a  items/tmmluplus-m37.jsonl
 fb5ba62304d2779441d7bfb626c1dcfce71c1120b8220e0cb1677b02b6297d50  runs/src-20261211/PLAN.md
 ```
+
+### Result of the run
+
+The windows ran from 2026-12-10 15:59 to 2026-12-12 07:09. Every arm has its 592 samples and none failed. B and C
+kept the service stopped for 25.7 hours in all (`results/quality-src-tmmluplus-20261212.txt`, which holds the logs,
+the test's output and every number below).
+
+| Arm | Right of 592 on the 37 items |
+|---|---|
+| A, 0.1.45 with the fixes | 378 |
+| B, 0.2.28 with X3 | 359 |
+| C, 0.2.28 without X3 | 357 |
+
+The test rejects neither hypothesis: H1 (C below A) has p 0.079 and H2 (B below C) p 0.58, against 0.0125 at Holm's
+first step. By the plan's reading, the run does not tell where the drop is.
+
+What else the samples show, from analyses written after the test (not part of the reading):
+
+- The samples show no effect of X3 on the answers. B has 2 more right than C, and the letters the two arms pick
+  differ no more than chance would give.
+- The drop is smaller than the one that led to the rollback. On these items B - A was -11.5 points in the samples the
+  items were chosen from and is -3.2 in the new ones. Spread over the whole benchmark, with the other items assumed
+  unchanged, that is about -0.4 points instead of -1.6.
+- The earlier A samples came from 0.1.45 without the fixes. They scored 103 of 148 on these items, more than A does
+  now (p 0.075), while B and C score close to their earlier samples. Since then the engine got the fixes and the
+  server config changed; the run cannot tell whether the gap is chance or comes from these changes.
+- B's first window scored 192 of 296 and its second 167 (p 0.02). The two windows ran the same engine, config and
+  environment, and neither journal shows a fault.
+- With four requests at once, each of B's replies ran at 32.2 tokens per second against 28.5 for C and 28.4 for A.
