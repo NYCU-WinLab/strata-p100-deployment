@@ -1,0 +1,53 @@
+Computations behind the plan of the run that measures B - A over the whole of TMMLU+, made before its first sample
+(2026-12-12). Eval repo commit 9a51b15.
+
+== venv/bin/python -B runs/src2-20261212/design/precision.py
+37 items, samples 4..19: B - A -3.21 pts; per-item variance of d: observed 266.1 pts^2, of which sampling 214.0, between items 52.1
+   error rate on the 224 always-right items 0.000, 231 items x  8, 37 items x 32: 95% half-width, whole benchmark: fixed items 0.46 pts, items as random 0.57 pts
+   error rate on the 224 always-right items 0.000, 231 items x  8, 37 items x 48: 95% half-width, whole benchmark: fixed items 0.38 pts, items as random 0.50 pts
+   error rate on the 224 always-right items 0.000, 231 items x  8, 37 items x 64: 95% half-width, whole benchmark: fixed items 0.33 pts, items as random 0.46 pts
+   error rate on the 224 always-right items 0.000, 231 items x 16, 37 items x 32: 95% half-width, whole benchmark: fixed items 0.46 pts, items as random 0.57 pts
+   error rate on the 224 always-right items 0.000, 231 items x 16, 37 items x 48: 95% half-width, whole benchmark: fixed items 0.38 pts, items as random 0.50 pts
+   error rate on the 224 always-right items 0.000, 231 items x 16, 37 items x 64: 95% half-width, whole benchmark: fixed items 0.33 pts, items as random 0.46 pts
+   error rate on the 224 always-right items 0.003, 231 items x  8, 37 items x 32: 95% half-width, whole benchmark: fixed items 0.55 pts, items as random 0.64 pts
+   error rate on the 224 always-right items 0.003, 231 items x  8, 37 items x 48: 95% half-width, whole benchmark: fixed items 0.48 pts, items as random 0.58 pts
+   error rate on the 224 always-right items 0.003, 231 items x  8, 37 items x 64: 95% half-width, whole benchmark: fixed items 0.44 pts, items as random 0.55 pts
+   error rate on the 224 always-right items 0.003, 231 items x 16, 37 items x 32: 95% half-width, whole benchmark: fixed items 0.51 pts, items as random 0.60 pts
+   error rate on the 224 always-right items 0.003, 231 items x 16, 37 items x 48: 95% half-width, whole benchmark: fixed items 0.43 pts, items as random 0.54 pts
+   error rate on the 224 always-right items 0.003, 231 items x 16, 37 items x 64: 95% half-width, whole benchmark: fixed items 0.39 pts, items as random 0.51 pts
+   error rate on the 224 always-right items 0.010, 231 items x  8, 37 items x 32: 95% half-width, whole benchmark: fixed items 0.71 pts, items as random 0.79 pts
+   error rate on the 224 always-right items 0.010, 231 items x  8, 37 items x 48: 95% half-width, whole benchmark: fixed items 0.66 pts, items as random 0.74 pts
+   error rate on the 224 always-right items 0.010, 231 items x  8, 37 items x 64: 95% half-width, whole benchmark: fixed items 0.63 pts, items as random 0.72 pts
+   error rate on the 224 always-right items 0.010, 231 items x 16, 37 items x 32: 95% half-width, whole benchmark: fixed items 0.60 pts, items as random 0.69 pts
+   error rate on the 224 always-right items 0.010, 231 items x 16, 37 items x 48: 95% half-width, whole benchmark: fixed items 0.54 pts, items as random 0.63 pts
+   error rate on the 224 always-right items 0.010, 231 items x 16, 37 items x 64: 95% half-width, whole benchmark: fixed items 0.50 pts, items as random 0.60 pts
+time per sample (wall, 4 slots; runs/src-20261211 and the old samples): 37 items A 0.81 h, B 0.73 h; 231 items A 0.75 h, B 0.64 h
+
+== venv/bin/python -B runs/src2-20261212/design/coverage.py
+case: error rate e on the 224 items' samples; D (pts); interval wholly above D; wholly below D; covers D
+   none            D -0.417; above 2.67%; below 2.67%; covers 94.66%
+   both arms 0.3%  D -0.417; above 2.66%; below 2.38%; covers 94.97%
+   both arms 1%    D -0.417; above 2.31%; below 2.54%; covers 95.14%
+   B alone 0.1%    D -0.501; above 2.72%; below 2.19%; covers 95.09%
+   B alone 0.3%    D -0.668; above 2.80%; below 2.19%; covers 95.01%
+   B alone 1%      D -1.253; above 3.48%; below 1.74%; covers 94.78%
+   A alone 0.3%    D -0.166; above 2.06%; below 2.73%; covers 95.22%
+
+== runs/src2-20261212/FILES.sha256 (src2_chain.sh refuses to start, or to run a window, when these differ)
+73800d508c79a7f3e179c1ac2cc2ed58ff69f74d2207fc42135c9803f92bbfb9  src2_chain.sh
+0ecfbd3796dfdebebb43e4bd9b77fc0ade04c6a01a4af8daec65b040bdf8739b  qc_arm.sh
+14f7a5c7ee242f71fbd4a66757a3e8b4401cc252ea8f3a1f4bec1f948ec9c871  live_window.sh
+980517e90930bad50e0c15e91c58e0412707591b82cfba9bfe4817dc190e13b8  run_side.sh
+d886f7ad5dc315f5db219e6dd71c250059c027d76eb378eee4a2c62d0a8fc5a3  driver2.py
+1a75378f9153523e7966c3f03393d6e9c17e26bedddcf2fbcdd9465a81b3749d  render.py
+5850885c2cb4695098b6db7b6bfb42bcdd58274f2f856c8dac260101b91e4760  tok.py
+38befc2539a675af5a6e9c4f6c3d5a3222e917f31bbd55f2576117f785aa7bdc  score.py
+2b765f117f60b680fc08762aeb6fab836e3492bbf8a9d1480a876a8b7bcc83e7  mc_grader.py
+828d6eea29f5cb02fc2cf8c4c28a360af2c344497521131c316b1a0143ffd734  src2_test.py
+d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
+68a3e1465e319b7b076d816619ad6500d7240aa021ce2a820483cbb7824ebfed  set_aside.py
+ede4d1766494091c7390c61524a20e81736c074590d575cae5beb0a93f4c601a  items/tmmluplus-m37.jsonl
+0fbf91e0b1f4518bb43e169e0d8b3e1e757137a1e6757cd8c17661c484b51e01  items/tmmluplus-s231.jsonl
+
+== sha256 of the plan
+d3f68434609b14d1d1a7139700081afc83be6cdbffecc001bbc28235588d70b0  runs/src2-20261212/PLAN.md

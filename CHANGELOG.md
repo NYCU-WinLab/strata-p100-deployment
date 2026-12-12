@@ -6,6 +6,11 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ### Added
 
+- The plan of a run that measures how much 0.2.28 with X3 differs from 0.1.45 with the fixes over the whole of
+  TMMLU+, published before its first sample: 32 more samples per item on the 37 items whose answers vary and 8 on the
+  other 231, in ten windows back to back that stop the service for about 30 hours in all
+  ([engine experiments](docs/engine-experiments.md#how-much-0228-with-x3-differs-from-0145-on-tmmlu-plan),
+  `results/src2-design-20261212.txt`).
 - The result of the run that finds where the TMMLU+ drop comes from: it rejects neither hypothesis, so it does not
   tell whether the drop is 0.2.28's or X3's
   ([engine experiments](docs/engine-experiments.md#result-of-the-run), `results/quality-src-tmmluplus-20261212.txt`).

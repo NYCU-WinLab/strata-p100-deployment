@@ -1012,3 +1012,130 @@ What else the samples show, from analyses written after the test (not part of th
 - B's first window scored 192 of 296 and its second 167 (p 0.02). The two windows ran the same engine, config and
   environment, and neither journal shows a fault.
 - With four requests at once, each of B's replies ran at 32.2 tokens per second against 28.5 for C and 28.4 for A.
+
+## How much 0.2.28 with X3 differs from 0.1.45 on TMMLU+: plan
+
+Written on 2026-12-12, after the run above and before any sample of this one, and published here before its first
+window. It is the plan `runs/src2-20261212/PLAN.md` of the evaluation harness (commit `9a51b15`). The computations
+behind it, the sha256 of its files and of the plan are in `results/src2-design-20261212.txt`.
+
+### Why
+
+The run before this one (runs/src-20261211, `results/quality-src-tmmluplus-20261212.txt`) did
+not tell where the TMMLU+ drop of 0.2.28 with X3 comes from. It found no effect of X3, and a smaller drop than the one
+that led to the rollback: on the 37 items whose answers vary, 0.2.28 with X3 scored 3.21 points below 0.1.45 with the
+fixes. Over the whole benchmark, with the other 231 items assumed unchanged, B would be 0.44 points lower, with a 95%
+interval of -1.19 to +0.31 (the per-item t-interval of that file's analysis E2, -8.65 to +2.23, times 37/268). The 231
+items were never measured with enough samples to know whether they change.
+
+The maintainer asked how large the difference is. This run estimates it over the whole benchmark.
+
+### Arms
+
+- A: 0.1.45 with the three fixes, the production service as it runs (`live_window.sh`), engine sha256
+  89482452cafd3460, config sha256 9b8274cd3ff5af52; it must not run `--batch-mtp`. Nothing is stopped.
+- B: 0.2.28 with X3, `cfg-x3-qc.json` (sha256 52ef16fbab78821d), engine sha256 53a42c672e7164d3, run by `qc_arm.sh` in
+  place of the service, which is stopped for each B window; it must run `--batch-mtp` with `STRATA_PIPED_MTP=1` and
+  `STRATA_BATCH_SELF_COMMIT=0`. A window whose engine or config does not match refuses.
+
+0.2.28 without X3 is left out: the version that would be deployed is B.
+
+A's windows share the service with its users, and B's arm serves the users who come while it runs. The comparison is
+under these conditions; the other users' replies in each window are counted and reported.
+
+### Items and samples
+
+- The 37 items of `items/tmmluplus-m37.jsonl`: samples 20..51 (seeds 20007..51007), 32 per item and arm. With samples
+  4..19 of runs/src-20261211, 48 per item and arm.
+- The other 231 items, `items/tmmluplus-s231.jsonl` (the lines of `items/tmmluplus.jsonl` not in the first file):
+  samples 4..11 (seeds 4007..11007), 8 per item and arm. Of them, 224 were right and 7 wrong in all 12 earlier samples.
+- None of these seeds was used on these items before. The earlier samples 0..3 (runs/final-20261019 for A,
+  runs/x3-20261209 for B) are not used: they chose the 37 items and showed the drop, and A's were 0.1.45 without the
+  fixes.
+
+A sample is right when its reply ends with "stop" and `mc_grader.py` reads the right letter. A sample that failed 3
+times without a usable reply counts as wrong.
+
+### Windows
+
+`src2_chain.sh` runs ten windows back to back, each arm's chunk next to the other arm's:
+
+| | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Arm | B | A | A | B | B | A | A | B | B | A |
+| Items | 37 | 37 | 231 | 231 | 37 | 37 | 37 | 37 | 37 | 37 |
+| Samples | 20..27 | 20..27 | 4..11 | 4..11 | 28..35 | 28..35 | 36..43 | 36..43 | 44..51 | 44..51 |
+
+A window does the samples its arm still lacks on its items, from sample 20 (37 items) or 4 (231 items) up to the
+window's last sample, so a window cut short is made up by the next window of the same arm and items. A window with
+nothing left to do is skipped. After the ten, up to four make-up windows go to the first (arm, items) still short, in
+the order (B, 37), (A, 37), (B, 231), (A, 231); one whose make-up windows did nothing twice in a row gets no more. A
+window starts no sample after 8 hours, and its evaluation is stopped 30 minutes later.
+
+The chain stops, leaving the service as it is:
+
+- if, within 30 minutes before a window, the service is not active and loaded with its watchdog timer on and no rescue
+  timer of `qc_arm.sh` armed;
+- if the harness's `STOP` file is there before a window;
+- when a B window leaves the service failed or inactive;
+- after two B windows that stopped the service, failed and did no sample, with no B sample between them;
+- when the harness files change during a window. That window's samples are then moved aside by hand with
+  `set_aside.py` (by the window's start and end times) before the chain is started again or the analysis runs.
+
+The harness files must match the sha256 in `results/src2-design-20261212.txt`, published with this plan, when the
+chain starts and before each window. A chain that stopped may be started again with the same files. No window starts
+after 2026-12-20 00:00.
+
+Time, from runs/src-20261211 and the earlier samples (wall hours per sample, 4 requests at once): on the 37 items A
+0.81 and B 0.73, on the 231 items A 0.75 and B 0.64. The service is stopped for about 30 hours in all, in five
+stretches of about 6 hours, each with about 20 minutes of loading (and sometimes a 10-minute wait for the rescue timer
+before the next window). A's windows take about 32 hours on the running service. About 62 hours in all.
+
+The results are not looked at before the chain ends: its logs are read for progress (samples done, failures, the
+service), not for right or wrong answers, and `src2_test.py` is not run before then.
+
+### Analysis (`src2_test.py`, fixed with this plan)
+
+The estimate is D, the difference of the share right over the 268 items, B minus A, each item counted once. The items
+are treated as fixed, so the noise counted is the sampling of answers within an item.
+
+- D^ is the mean over the 268 items of B's share right minus A's.
+- Its standard error adds each item's and arm's sampling variance, estimated as p^(1 - p^)/(n - 1).
+- The 95% interval is D^ plus or minus 1.96 standard errors. With a flat prior on D and the normal approximation, the
+  probabilities that D is below 0, -0.5 and -1 points are printed too.
+- The reading needs every sample. If a sample is still missing once no window can start (after 2026-12-20 00:00), the
+  run is reported as incomplete with no reading.
+
+Reading, by the interval:
+
+- wholly below 0: B scores lower than A on TMMLU+, by an amount within the interval;
+- wholly above 0: B scores higher, by an amount within the interval;
+- it holds 0 and its lower end is above -0.5 points: B is at most 0.5 points below A;
+- otherwise: the run does not tell whether B is lower, nor whether by more than 0.5 points.
+
+No service decision follows from the reading; the maintainer decides with it.
+
+Printed but not part of the reading: each part's counts and its share of D^; the t-interval over the 268 items'
+differences (items as random, the method of the earlier quality checks, wider because it also counts how the true
+difference varies between items); each arm's share right by window; the exact stratified test of B below A; the estimate
+from the new samples alone and from the 37 items' samples 4..19 alone; and the estimate with every sample that had a
+failure of the engine's side counted as wrong.
+
+### Limits
+
+- Samples 4..19 of the 37 items, a third of their samples here, were looked at before this plan; this run was asked
+  for because of them, and the 0.5-point line was chosen after them.
+- The interval assumes the windows do not differ: each sample is counted as independent within its item. In
+  runs/src-20261211, B's two windows scored 192 and 167 of 296 (p 0.02, one of three such checks there), with the same
+  engine, config and environment. A real difference between windows would make the interval too narrow; each arm's
+  share right by window is printed to show it.
+- When only one arm has errors too rare to show in its samples, the interval's misses fall more often on that arm's
+  side. In simulation (`results/src2-design-20261212.txt`) the interval covered D in 94.7%
+  to 95.2% of runs in every case, but with errors in 1% of B's samples on the 224 items and none in A's, it lay wholly
+  above D in 3.5% of runs and wholly below it in 1.7%, against 2.5% each.
+- The estimate is for TMMLU+ as this harness asks it (one prompt per item, `mc_grader.py`), not for other benchmarks.
+
+### Expected precision
+
+From `results/src2-design-20261212.txt`: the 95% interval's half-width is about 0.38 points if the
+224 items stay always right, 0.48 if their error rate is 0.3%, and 0.66 if it is 1%.
