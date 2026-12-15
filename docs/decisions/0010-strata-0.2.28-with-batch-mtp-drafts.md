@@ -94,6 +94,15 @@ A larger run on the 37 items whose answers varied, 16 new samples per item on ea
 12-12 and did not tell either ([engine experiments](../engine-experiments.md#result-of-the-run)). On those items
 0.2.28 with X3 scored 3.2 points below 0.1.45 with the fixes, against 11.5 in the samples that showed the drop.
 
+A run over the whole benchmark followed on 2026-12-12 to 12-15: 32 more samples per item on those 37 items (48 with
+the earlier run's 16) and 8 on the other 231. Over the 268 items, B - A was +0.05 points with a 95% interval of -0.501
+to +0.594 ([engine experiments](../engine-experiments.md#result-of-this-run),
+`results/quality-src2-tmmluplus-20261215.txt`). The lower end lies just below -0.5, a line chosen after the earlier
+run's samples, so by the reading set before this run it does not tell whether B is lower, nor whether by more than
+0.5 points. In checks written after the reading, B's windows on the 37 items differed more than within-item shuffles
+give (p 0.008, or 0.058 on the new windows alone), which the interval does not count; with the window as the unit it
+is -0.68 to +0.78.
+
 ## Pros and Cons of the Options
 
 - 0.2.28 with X3: the most tokens per second for several users (four users +14.9% over 0.2.28 without X3); the

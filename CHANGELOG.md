@@ -2,6 +2,17 @@
 
 Notable changes to this machine and this repository, newest first. There are no version numbers; sections are by date. The categories follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-15
+
+### Added
+
+- The result of the run that measures B - A over the whole of TMMLU+: +0.05 points, with a 95% interval of -0.501 to
+  +0.594. The lower end lies just below -0.5, so by the plan's reading the run does not tell whether 0.2.28 with X3
+  is lower than 0.1.45 with the fixes, nor whether by more than 0.5 points
+  ([engine experiments](docs/engine-experiments.md#result-of-this-run), `results/quality-src2-tmmluplus-20261215.txt`).
+- The deployment record's startup time notes the monthly ZFS scrub: on 2026-12-13 two starts during it were not ready
+  within 30 minutes (`results/quality-src2-tmmluplus-20261215.txt`).
+
 ## 2026-12-12
 
 ### Added

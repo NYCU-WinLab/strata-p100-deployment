@@ -1,0 +1,374 @@
+How much 0.2.28 with X3 differs from 0.1.45 on TMMLU+, over the whole benchmark: 32 more samples per item on the 37
+items whose answers vary (samples 20..51, seeds 20007..51007) and 8 on the other 231 (samples 4..11, seeds
+4007..11007), on each of two arms, 2026-12-12 09:21 to 2026-12-15 09:34. The plan and its reading were published
+before the run (docs/engine-experiments.md, "How much 0.2.28 with X3 differs from 0.1.45 on TMMLU+: plan", PR #30;
+results/src2-design-20261212.txt); the analysis is src2_test.py, fixed with the plan, and adds the 37 items' samples
+4..19 of runs/src-20261211 (results/quality-src-tmmluplus-20261212.txt). Eval repo commit 0671250 holds the records, logs
+and outputs below, except the journal, ZFS and cron sections, which were read on the machine on 2026-12-15.
+A = 0.1.45 with the three fixes, the production service as it ran (live_window.sh), engine sha256 89482452cafd3460,
+    config sha256 9b8274cd3ff5af52.
+B = 0.2.28 with X3 (cfg-x3-qc.json, sha256 52ef16fbab78821d), engine sha256 53a42c672e7164d3, run by qc_arm.sh in
+    place of strata-q3.
+
+== chain.log (the hash lines are the harness files at each start of src2_chain.sh)
+2026-12-12 09:21:16 chain (src2_chain.sh) starts; harness files:
+73800d508c79a7f3e179c1ac2cc2ed58ff69f74d2207fc42135c9803f92bbfb9  src2_chain.sh
+0ecfbd3796dfdebebb43e4bd9b77fc0ade04c6a01a4af8daec65b040bdf8739b  qc_arm.sh
+14f7a5c7ee242f71fbd4a66757a3e8b4401cc252ea8f3a1f4bec1f948ec9c871  live_window.sh
+980517e90930bad50e0c15e91c58e0412707591b82cfba9bfe4817dc190e13b8  run_side.sh
+d886f7ad5dc315f5db219e6dd71c250059c027d76eb378eee4a2c62d0a8fc5a3  driver2.py
+1a75378f9153523e7966c3f03393d6e9c17e26bedddcf2fbcdd9465a81b3749d  render.py
+5850885c2cb4695098b6db7b6bfb42bcdd58274f2f856c8dac260101b91e4760  tok.py
+38befc2539a675af5a6e9c4f6c3d5a3222e917f31bbd55f2576117f785aa7bdc  score.py
+2b765f117f60b680fc08762aeb6fab836e3492bbf8a9d1480a876a8b7bcc83e7  mc_grader.py
+828d6eea29f5cb02fc2cf8c4c28a360af2c344497521131c316b1a0143ffd734  src2_test.py
+d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
+68a3e1465e319b7b076d816619ad6500d7240aa021ce2a820483cbb7824ebfed  set_aside.py
+ede4d1766494091c7390c61524a20e81736c074590d575cae5beb0a93f4c601a  items/tmmluplus-m37.jsonl
+0fbf91e0b1f4518bb43e169e0d8b3e1e757137a1e6757cd8c17661c484b51e01  items/tmmluplus-s231.jsonl
+2026-12-12 09:21:17 window 1 B tmmluplus-m37 from 2026-12-12 09:21:17, deadline 2026-12-12 17:21:17: samples 20 .. 27; 1184 of samples 20 .. 51 still to do
+2026-12-12 15:25:21 window 1 B tmmluplus-m37: exit 0; 888 still to do
+2026-12-12 15:25:22 window 2 A tmmluplus-m37 from 2026-12-12 15:25:22, deadline 2026-12-12 23:25:22: samples 20 .. 27; 1184 of samples 20 .. 51 still to do
+2026-12-12 21:34:54 window 2 A tmmluplus-m37: exit 0; 888 still to do
+2026-12-12 21:34:54 window 3 A tmmluplus-s231 from 2026-12-12 21:34:54, deadline 2026-12-13 05:34:54: samples 4 .. 11; 1848 of samples 4 .. 11 still to do
+2026-12-13 03:35:53 window 3 A tmmluplus-s231: exit 0; 0 still to do
+2026-12-13 03:35:54 window 4 B tmmluplus-s231 from 2026-12-13 03:35:53, deadline 2026-12-13 11:35:53: samples 4 .. 11; 1848 of samples 4 .. 11 still to do
+2026-12-13 04:38:11 window 4 B tmmluplus-s231: exit 4; 1848 still to do
+2026-12-13 05:08:16 window 5 B tmmluplus-m37: in 30 min, strata-q3 was not active and loaded with its watchdog timer on and no rescue timer armed; the chain stops
+2026-12-13 05:08:19 arm A tmmluplus-m37: 888 still to do
+2026-12-13 05:08:21 arm A tmmluplus-s231: 0 still to do
+2026-12-13 05:08:22 arm B tmmluplus-m37: 888 still to do
+2026-12-13 05:08:22 arm B tmmluplus-s231: 1848 still to do
+2026-12-13 12:30:31 chain (src2_chain.sh) starts; harness files:
+73800d508c79a7f3e179c1ac2cc2ed58ff69f74d2207fc42135c9803f92bbfb9  src2_chain.sh
+0ecfbd3796dfdebebb43e4bd9b77fc0ade04c6a01a4af8daec65b040bdf8739b  qc_arm.sh
+14f7a5c7ee242f71fbd4a66757a3e8b4401cc252ea8f3a1f4bec1f948ec9c871  live_window.sh
+980517e90930bad50e0c15e91c58e0412707591b82cfba9bfe4817dc190e13b8  run_side.sh
+d886f7ad5dc315f5db219e6dd71c250059c027d76eb378eee4a2c62d0a8fc5a3  driver2.py
+1a75378f9153523e7966c3f03393d6e9c17e26bedddcf2fbcdd9465a81b3749d  render.py
+5850885c2cb4695098b6db7b6bfb42bcdd58274f2f856c8dac260101b91e4760  tok.py
+38befc2539a675af5a6e9c4f6c3d5a3222e917f31bbd55f2576117f785aa7bdc  score.py
+2b765f117f60b680fc08762aeb6fab836e3492bbf8a9d1480a876a8b7bcc83e7  mc_grader.py
+828d6eea29f5cb02fc2cf8c4c28a360af2c344497521131c316b1a0143ffd734  src2_test.py
+d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
+68a3e1465e319b7b076d816619ad6500d7240aa021ce2a820483cbb7824ebfed  set_aside.py
+ede4d1766494091c7390c61524a20e81736c074590d575cae5beb0a93f4c601a  items/tmmluplus-m37.jsonl
+0fbf91e0b1f4518bb43e169e0d8b3e1e757137a1e6757cd8c17661c484b51e01  items/tmmluplus-s231.jsonl
+2026-12-13 12:30:31 window 1 B tmmluplus-m37: samples 20 .. 27 all done; skipped
+2026-12-13 12:30:32 window 2 A tmmluplus-m37: samples 20 .. 27 all done; skipped
+2026-12-13 12:30:32 window 3 A tmmluplus-s231: samples 4 .. 11 all done; skipped
+2026-12-13 12:30:33 window 4 B tmmluplus-s231 from 2026-12-13 12:30:33, deadline 2026-12-13 20:30:33: samples 4 .. 11; 1848 of samples 4 .. 11 still to do
+2026-12-13 18:11:54 window 4 B tmmluplus-s231: exit 4; 0 still to do
+2026-12-13 18:21:59 window 5 B tmmluplus-m37 from 2026-12-13 18:21:58, deadline 2026-12-14 02:21:58: samples 20 .. 35; 888 of samples 20 .. 51 still to do
+2026-12-14 00:20:05 window 5 B tmmluplus-m37: exit 4; 592 still to do
+2026-12-14 00:30:10 window 6 A tmmluplus-m37 from 2026-12-14 00:30:09, deadline 2026-12-14 08:30:09: samples 20 .. 35; 888 of samples 20 .. 51 still to do
+2026-12-14 07:30:17 window 6 A tmmluplus-m37: exit 0; 592 still to do
+2026-12-14 07:30:18 window 7 A tmmluplus-m37 from 2026-12-14 07:30:17, deadline 2026-12-14 15:30:17: samples 20 .. 43; 592 of samples 20 .. 51 still to do
+2026-12-14 14:36:05 window 7 A tmmluplus-m37: exit 0; 296 still to do
+2026-12-14 14:36:06 window 8 B tmmluplus-m37 from 2026-12-14 14:36:06, deadline 2026-12-14 22:36:06: samples 20 .. 43; 592 of samples 20 .. 51 still to do
+2026-12-14 20:44:48 window 8 B tmmluplus-m37: exit 0; 296 still to do
+2026-12-14 20:44:49 window 9 B tmmluplus-m37 from 2026-12-14 20:44:49, deadline 2026-12-15 04:44:49: samples 20 .. 51; 296 of samples 20 .. 51 still to do
+2026-12-15 02:45:32 window 9 B tmmluplus-m37: exit 0; 0 still to do
+2026-12-15 02:45:34 window 10 A tmmluplus-m37 from 2026-12-15 02:45:33, deadline 2026-12-15 10:45:33: samples 20 .. 51; 296 of samples 20 .. 51 still to do
+2026-12-15 09:34:28 window 10 A tmmluplus-m37: exit 0; 0 still to do
+2026-12-15 09:34:30 nothing left for a make-up window
+2026-12-15 09:34:31 arm A tmmluplus-m37: 0 still to do
+2026-12-15 09:34:31 arm A tmmluplus-s231: 0 still to do
+2026-12-15 09:34:32 arm B tmmluplus-m37: 0 still to do
+2026-12-15 09:34:32 arm B tmmluplus-s231: 0 still to do
+2026-12-15 09:34:32 chain done
+
+== B/qc_arm.log (systemd-run's own lines for the rescue timer and the unit left out, and 12 tracebacks after
+== 04:06:16: qc_arm.sh's idle() asks strata-qc-arm's /metrics up to 12 times before it stops the unit, and json.load
+== got no answer from the engine that had not loaded)
+2026-12-12 09:21:17 waiting until 2026-12-12 09:21:17
+2026-12-12 09:21:17 strata-q3 is idle
+2026-12-12 09:21:28 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-12 09:30:32 strata-qc-arm loaded after 543 s
+2026-12-12 09:30:36 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 27
+2026-12-12 15:15:52 evaluation ended (exit 0)
+2026-12-12 15:15:52 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-12 15:25:20 strata-q3 loaded after 540 s
+2026-12-12 15:25:20 strata-q3 active; rescue timer stopped
+2026-12-13 03:35:54 waiting until 2026-12-13 03:35:53
+2026-12-13 03:35:54 strata-q3 is idle
+2026-12-13 03:36:15 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-13 04:06:16 strata-qc-arm not loaded after 30 min
+2026-12-13 04:06:16 finishing (exit 1): stopping strata-qc-arm, starting strata-q3
+2026-12-13 04:38:07 ERROR: strata-q3 is activating; the rescue timer tries again in 10 min
+2026-12-13 12:30:33 waiting until 2026-12-13 12:30:33
+2026-12-13 12:30:33 strata-q3 is idle
+2026-12-13 12:30:46 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-13 12:46:35 strata-qc-arm loaded after 949 s
+2026-12-13 12:46:39 evaluation starts: BENCHES=tmmluplus-s231 samples 4 .. 11
+2026-12-13 17:59:13 evaluation ended (exit 0)
+2026-12-13 17:59:13 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-13 18:11:53 strata-q3 loaded after 736 s
+2026-12-13 18:11:54 ERROR: strata-q3 is active; the rescue timer tries again in 10 min
+2026-12-13 18:21:59 waiting until 2026-12-13 18:21:58
+2026-12-13 18:21:59 strata-q3 is idle
+2026-12-13 18:22:12 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-13 18:31:14 strata-qc-arm loaded after 542 s
+2026-12-13 18:31:38 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 35
+2026-12-14 00:10:41 evaluation ended (exit 0)
+2026-12-14 00:10:41 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-14 00:20:05 strata-q3 loaded after 538 s
+2026-12-14 00:20:05 ERROR: strata-q3 is activating; the rescue timer tries again in 10 min
+2026-12-14 14:36:06 waiting until 2026-12-14 14:36:06
+2026-12-14 14:36:07 strata-q3 is idle
+2026-12-14 14:36:21 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-14 14:45:29 strata-qc-arm loaded after 548 s
+2026-12-14 14:45:53 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 43
+2026-12-14 20:35:31 evaluation ended (exit 0)
+2026-12-14 20:35:31 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-14 20:44:47 strata-q3 loaded after 536 s
+2026-12-14 20:44:47 strata-q3 active; rescue timer stopped
+2026-12-14 20:44:49 waiting until 2026-12-14 20:44:49
+2026-12-14 20:44:49 strata-q3 is idle
+2026-12-14 20:45:01 strata-q3 stopped; starting strata-qc-arm with /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json (sha256 52ef16fbab78821d)
+2026-12-14 20:54:01 strata-qc-arm loaded after 540 s
+2026-12-14 20:54:25 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 51
+2026-12-15 02:36:10 evaluation ended (exit 0)
+2026-12-15 02:36:10 finishing (exit 0): stopping strata-qc-arm, starting strata-q3
+2026-12-15 02:45:31 strata-q3 loaded after 538 s
+2026-12-15 02:45:31 strata-q3 active; rescue timer stopped
+tracebacks left out: 12
+
+== window 4's first start, 2026-12-13: the journals of strata-qc-arm, strata-q3 and qc_arm.sh's rescue timer
+== (strata-qc-rescue), lines on stopping, loading, readiness, restarts and the rescue's start of strata-q3
+== (sudo journalctl -u strata-q3 -u strata-qc-arm -u strata-qc-rescue, the host name as <host>; lines cut at 230
+== characters, so the rescue's "Started /bin/sh -c ..." lines end mid-command: the full command is RESTORE in
+== qc_arm.sh, line 28)
+2026-12-13T03:35:54+0800 <host> python[3653990]: [strata] stopping (Ctrl+C again to end the engine at once) ...
+2026-12-13T03:36:15+0800 <host> python[3653990]: [strata] stopped
+2026-12-13T03:36:21+0800 <host> python[3721834]: [strata] starting the engine: reading the model's weights ...
+2026-12-13T03:38:50+0800 <host> python[3721834]: [strata] loading the experts the GPU does not hold into RAM (of about 55 GB) and locking part of them for the GPU.
+2026-12-13T03:39:28+0800 <host> python[3721834]: [strata] filling the GPU's expert cache (6656 experts, 11.63 GiB of VRAM) ...
+2026-12-13T04:07:21+0800 <host> python[3721834]:     raise KeyboardInterrupt
+2026-12-13T04:07:21+0800 <host> python[3721834]: KeyboardInterrupt
+2026-12-13T04:07:39+0800 <host> strata-preflight.sh[3727234]: strata-preflight: ok: 4 GPUs, 58 GiB usable, config matches (--profile deployed --model iq3_s) in everything that decides memory and placement
+2026-12-13T04:07:43+0800 <host> python[3727283]: [strata] starting the engine: reading the model's weights ...
+2026-12-13T04:10:37+0800 <host> python[3727283]: [strata] loading the experts the GPU does not hold into RAM (of about 55 GB) and locking part of them for the GPU.
+2026-12-13T04:11:13+0800 <host> python[3727283]: [strata] filling the GPU's expert cache (6656 experts, 11.63 GiB of VRAM) ...
+2026-12-13T04:26:16+0800 <host> systemd[1]: Started /bin/sh -c pkill -f 'python.*driver2[.]py --endpoint local'; systemctl stop strata-qc-arm; systemctl reset-failed strata-q3.service; systemctl start strata-q3.service; systemctl 
+2026-12-13T04:37:40+0800 <host> strata-wait-ready.sh[3727284]: strata-wait-ready: not loaded after 30 min
+2026-12-13T04:37:49+0800 <host> systemd[1]: strata-q3.service: Failed with result 'exit-code'.
+2026-12-13T04:37:49+0800 <host> sh[3732334]: Job for strata-q3.service failed because the control process exited with error code.
+2026-12-13T04:39:49+0800 <host> systemd[1]: strata-q3.service: Scheduled restart job, restart counter is at 1.
+2026-12-13T04:39:50+0800 <host> strata-preflight.sh[3735664]: strata-preflight: ok: 4 GPUs, 58 GiB usable, config matches (--profile deployed --model iq3_s) in everything that decides memory and placement
+2026-12-13T04:39:55+0800 <host> python[3735711]: [strata] starting the engine: reading the model's weights ...
+2026-12-13T04:43:27+0800 <host> python[3735711]: [strata] loading the experts the GPU does not hold into RAM (of about 55 GB) and locking part of them for the GPU.
+2026-12-13T04:44:16+0800 <host> python[3735711]: [strata] filling the GPU's expert cache (6656 experts, 11.63 GiB of VRAM) ...
+2026-12-13T04:48:08+0800 <host> systemd[1]: Started /bin/sh -c pkill -f 'python.*driver2[.]py --endpoint local'; systemctl stop strata-qc-arm; systemctl reset-failed strata-q3.service; systemctl start strata-q3.service; systemctl 
+2026-12-13T05:09:52+0800 <host> strata-wait-ready.sh[3735712]: strata-wait-ready: not loaded after 30 min
+2026-12-13T05:09:52+0800 <host> systemd[1]: strata-q3.service: Failed with result 'exit-code'.
+2026-12-13T05:09:52+0800 <host> systemd[1]: strata-q3.service: Unit process 3736512 (strata) remains running after unit stopped.
+2026-12-13T05:09:52+0800 <host> sh[3740064]: Job for strata-q3.service failed because the control process exited with error code.
+2026-12-13T05:11:52+0800 <host> systemd[1]: strata-q3.service: Scheduled restart job, restart counter is at 1.
+2026-12-13T05:11:53+0800 <host> strata-preflight.sh[3744019]: strata-preflight: ok: 4 GPUs, 58 GiB usable, config matches (--profile deployed --model iq3_s) in everything that decides memory and placement
+2026-12-13T05:11:53+0800 <host> strata-wait-ready.sh[3744065]: strata-wait-ready: server.py exited
+2026-12-13T05:11:53+0800 <host> systemd[1]: strata-q3.service: Failed with result 'exit-code'.
+2026-12-13T05:13:53+0800 <host> systemd[1]: strata-q3.service: Scheduled restart job, restart counter is at 2.
+2026-12-13T05:13:54+0800 <host> strata-preflight.sh[3744146]: strata-preflight: ok: 4 GPUs, 58 GiB usable, config matches (--profile deployed --model iq3_s) in everything that decides memory and placement
+2026-12-13T05:13:57+0800 <host> python[3744189]: [strata] starting the engine: reading the model's weights ...
+2026-12-13T05:15:48+0800 <host> python[3744189]: [strata] loading the experts the GPU does not hold into RAM (of about 55 GB) and locking part of them for the GPU.
+2026-12-13T05:16:05+0800 <host> python[3744189]: [strata] filling the GPU's expert cache (6656 experts, 11.63 GiB of VRAM) ...
+2026-12-13T05:37:41+0800 <host> python[3744189]: [strata] almost ready ...
+2026-12-13T05:39:24+0800 <host> python[3744189]: ready: http://127.0.0.1:8080/v1  (OpenAI: /v1/chat/completions, Anthropic: /v1/messages, context 32768 tokens, API key required)
+2026-12-13T05:39:25+0800 <host> strata-wait-ready.sh[3744190]: strata-wait-ready: loaded after 1531 s
+
+== ZFS: the scrub's line in /etc/cron.d/zfsutils-linux (Ubuntu's zfsutils-linux package; the scrub runs on the
+== second Sunday of the month), zpool history -i rpool of 2026-12-13 and the scan line of zpool status rpool, 2026-12-15
+24 0 8-14 * * root if [ $(date +\%w) -eq 0 ] && [ -x /usr/lib/zfs-linux/scrub ]; then /usr/lib/zfs-linux/scrub; fi
+2026-12-13.00:24:03 [txg:2095981] scan setup func=1 mintxg=0 maxtxg=2095981
+2026-12-13.00:24:08 zpool scrub rpool
+2026-12-13.05:08:59 zpool scrub -p rpool
+2026-12-13.05:59:29 [txg:2098490] scan done errors=0
+scan: scrub repaired 0B in 05:35:26 with 0 errors on Sun Dec 13 05:59:29 2026
+The pause at 05:08:59 was run by hand (`sudo zpool scrub -p rpool`) by the operator of this run, and so was the
+resume (`sudo zpool scrub rpool`) after strata-q3 had loaded at 05:39; zpool history lists the pause but not the
+resume, and no other log records it.
+
+== disk-speed.log: 1 GiB of the model's first file (51.1 GiB) read every 20 minutes, from a different offset each
+== time (dd bs=16M count=64 iflag=direct skip=OFFSET), while strata-q3 ran and the chain was stopped. OpenZFS 2.2.2
+== does not bypass its ARC for iflag=direct; the ARC is limited to 2 GiB and each read starts at a new offset
+2026-12-13 06:02:24 offset 2500: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 27.5641 s, 39.0 MB/s
+2026-12-13 06:23:06 offset 2897: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 42.2522 s, 25.4 MB/s
+2026-12-13 06:43:41 offset 94: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 34.0011 s, 31.6 MB/s
+2026-12-13 07:04:05 offset 491: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 23.9178 s, 44.9 MB/s
+2026-12-13 07:24:35 offset 888: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 30.0484 s, 35.7 MB/s
+2026-12-13 07:45:11 offset 1285: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 36.1075 s, 29.7 MB/s
+2026-12-13 08:05:33 offset 1682: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 22.3601 s, 48.0 MB/s
+2026-12-13 08:26:06 offset 2079: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 32.3063 s, 33.2 MB/s
+2026-12-13 08:46:28 offset 2476: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 22.6537 s, 47.4 MB/s
+2026-12-13 09:06:56 offset 2873: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 27.6277 s, 38.9 MB/s
+2026-12-13 09:27:46 offset 70: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 49.801 s, 21.6 MB/s
+2026-12-13 09:48:09 offset 467: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 22.8201 s, 47.1 MB/s
+2026-12-13 10:08:33 offset 864: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 24.1819 s, 44.4 MB/s
+2026-12-13 10:28:54 offset 1261: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 20.7326 s, 51.8 MB/s
+2026-12-13 10:49:11 offset 1658: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 17.5517 s, 61.2 MB/s
+2026-12-13 11:09:28 offset 2055: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 16.3215 s, 65.8 MB/s
+2026-12-13 11:29:42 offset 2452: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 13.8974 s, 77.3 MB/s
+2026-12-13 11:49:58 offset 2849: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 16.3332 s, 65.7 MB/s
+2026-12-13 12:10:08 offset 46: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 9.89531 s, 109 MB/s
+2026-12-13 12:30:16 offset 443: 1073741824 bytes (1.1 GB, 1.0 GiB) copied, 7.71086 s, 139 MB/s
+
+== the service stopped by the B windows (from 'strata-q3 stopped' in qc_arm.log to 'strata-q3 loaded' in qc_arm.log,
+== or for window 4's first start to strata-wait-ready's 'loaded' in the journal above)
+2026-12-12 09:21:28 .. 2026-12-12 15:25:20 6.06 h (window 1)
+2026-12-13 03:36:15 .. 2026-12-13 05:39:25 2.05 h (window 4, first start, no sample)
+2026-12-13 12:30:46 .. 2026-12-13 18:11:53 5.69 h (window 4)
+2026-12-13 18:22:12 .. 2026-12-14 00:20:05 5.96 h (window 5)
+2026-12-14 14:36:21 .. 2026-12-14 20:44:47 6.14 h (window 8)
+2026-12-14 20:45:01 .. 2026-12-15 02:45:31 6.01 h (window 9)
+31.92 h in all
+
+== A/live_window.log
+2026-12-12 15:25:22 waiting until 2026-12-12 15:25:22
+2026-12-12 15:25:23 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 27
+2026-12-12 21:34:53 evaluation ended (exit 0)
+2026-12-12 21:34:53 window ends (exit 0)
+2026-12-12 21:34:54 waiting until 2026-12-12 21:34:54
+2026-12-12 21:34:55 evaluation starts: BENCHES=tmmluplus-s231 samples 4 .. 11
+2026-12-13 03:35:52 evaluation ended (exit 0)
+2026-12-13 03:35:52 window ends (exit 0)
+2026-12-14 00:30:10 waiting until 2026-12-14 00:30:09
+2026-12-14 00:30:11 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 35
+2026-12-14 07:30:17 evaluation ended (exit 0)
+2026-12-14 07:30:17 window ends (exit 0)
+2026-12-14 07:30:18 waiting until 2026-12-14 07:30:17
+2026-12-14 07:30:19 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 43
+2026-12-14 14:36:05 evaluation ended (exit 0)
+2026-12-14 14:36:05 window ends (exit 0)
+2026-12-15 02:45:34 waiting until 2026-12-15 02:45:33
+2026-12-15 02:45:35 evaluation starts: BENCHES=tmmluplus-m37 samples 20 .. 51
+2026-12-15 09:34:28 evaluation ended (exit 0)
+2026-12-15 09:34:28 window ends (exit 0)
+
+== A/live-counts.txt
+2026-12-12 15:25:23 .. 2026-12-12 21:34:53: 296 replies finished in the journal of the service, 296 of them the evaluation's usable replies, others (and the evaluation's failed ones): 0
+2026-12-12 21:34:55 .. 2026-12-13 03:35:52: 1848 replies finished in the journal of the service, 1848 of them the evaluation's usable replies, others (and the evaluation's failed ones): 0
+2026-12-14 00:30:11 .. 2026-12-14 07:30:17: 296 replies finished in the journal of the service, 296 of them the evaluation's usable replies, others (and the evaluation's failed ones): 0
+2026-12-14 07:30:19 .. 2026-12-14 14:36:05: 498 replies finished in the journal of the service, 296 of them the evaluation's usable replies, others (and the evaluation's failed ones): 202
+2026-12-15 02:45:35 .. 2026-12-15 09:34:28: 296 replies finished in the journal of the service, 296 of them the evaluation's usable replies, others (and the evaluation's failed ones): 0
+
+== replies in the B windows' journals (arm-journal.txt): '[strata] done:' lines by window, against the records
+window from 2026-12-12 09:21:17: 296 done lines
+window from 2026-12-13 03:35:54: 0 done lines
+window from 2026-12-13 12:30:33: 1848 done lines
+window from 2026-12-13 18:21:59: 296 done lines
+window from 2026-12-14 14:36:07: 341 done lines
+window from 2026-12-14 20:44:50: 296 done lines
+B records in this run: 3032 (296 + 1848 + 296 + 296 + 296 by window)
+
+== A/closes-local.txt
+2026-12-12 15:25:23 .. 2026-12-12 21:34:46: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-12 21:34:55 .. 2026-12-13 03:35:39: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-14 00:30:11 .. 2026-12-14 07:30:10: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-14 07:30:19 .. 2026-12-14 14:36:01: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-15 02:45:35 .. 2026-12-15 09:34:25: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+== B/closes-local.txt
+2026-12-12 09:30:36 .. 2026-12-12 15:15:42: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-13 12:46:39 .. 2026-12-13 17:59:08: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-13 18:31:38 .. 2026-12-14 00:10:39: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-14 14:45:53 .. 2026-12-14 20:35:27: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+2026-12-14 20:54:25 .. 2026-12-15 02:36:09: 0 reasoning_close_retry lines, 0 non-finite (#879) lines, 0 repetition-stop lines in the journal
+
+== A: live-info.txt, the identity lines
+== strata-q3.service, 2026-12-12 15:25:23, samples 20 .. 27 of tmmluplus-m37
+engine sha256: 89482452cafd3460
+server config: /home/thc1006/dev/strata/strata-iq3_xxs.json sha256 9b8274cd3ff5af52
+== strata-q3.service, 2026-12-12 21:34:55, samples 4 .. 11 of tmmluplus-s231
+engine sha256: 89482452cafd3460
+server config: /home/thc1006/dev/strata/strata-iq3_xxs.json sha256 9b8274cd3ff5af52
+== strata-q3.service, 2026-12-14 00:30:11, samples 20 .. 35 of tmmluplus-m37
+engine sha256: 89482452cafd3460
+server config: /home/thc1006/dev/strata/strata-iq3_xxs.json sha256 9b8274cd3ff5af52
+== strata-q3.service, 2026-12-14 07:30:19, samples 20 .. 43 of tmmluplus-m37
+engine sha256: 89482452cafd3460
+server config: /home/thc1006/dev/strata/strata-iq3_xxs.json sha256 9b8274cd3ff5af52
+== strata-q3.service, 2026-12-15 02:45:35, samples 20 .. 51 of tmmluplus-m37
+engine sha256: 89482452cafd3460
+server config: /home/thc1006/dev/strata/strata-iq3_xxs.json sha256 9b8274cd3ff5af52
+== B: arm-info.txt, the identity lines
+== strata-qc-arm, 2026-12-12 09:30:33, samples 20 .. 27 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json sha256 52ef16fbab78821d
+engine sha256: 53a42c672e7164d3
+== strata-qc-arm, 2026-12-13 12:46:36, samples 4 .. 11 of tmmluplus-s231
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json sha256 52ef16fbab78821d
+engine sha256: 53a42c672e7164d3
+== strata-qc-arm, 2026-12-13 18:31:14, samples 20 .. 35 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json sha256 52ef16fbab78821d
+engine sha256: 53a42c672e7164d3
+== strata-qc-arm, 2026-12-14 14:45:29, samples 20 .. 43 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json sha256 52ef16fbab78821d
+engine sha256: 53a42c672e7164d3
+== strata-qc-arm, 2026-12-14 20:54:01, samples 20 .. 51 of tmmluplus-m37
+config: /home/thc1006/dev/strata-0.2.28-prod/terminal/cfg-x3-qc.json sha256 52ef16fbab78821d
+engine sha256: 53a42c672e7164d3
+
+== sha256 of the records and outputs
+e979afbc0636c9d373c34e9eb055a120d30da707f6cd05d08715d5c6d20c9f4c  runs/src-20261211/A/tmmluplus-m37-local.jsonl
+245711bb1f30ae4cffb6d440185272805b5784244aba322bf6bcbaa70610ca2b  runs/src-20261211/B/tmmluplus-m37-local.jsonl
+ad72a61378cd53bb1b26e2285c8fce8683c500fac81463af2e6abe8ebde24df0  runs/src2-20261212/A/tmmluplus-m37-local.jsonl
+161bf07ac64b41b1ee51017a139a99157524d8978796d5eac43aeb5d8c1b7d73  runs/src2-20261212/B/tmmluplus-m37-local.jsonl
+e69850502b99623199494cabb1c5d853c9710f7496e7d682852a6e6f3d8aa1df  runs/src2-20261212/A/tmmluplus-s231-local.jsonl
+d595214044186c4cac22a89484509fb0f4cf5c817e7946aea45a14df5a0dc630  runs/src2-20261212/B/tmmluplus-s231-local.jsonl
+828d6eea29f5cb02fc2cf8c4c28a360af2c344497521131c316b1a0143ffd734  src2_test.py
+d58aeca278a67fa3a89e721ccdc7ef141dba31ed7747b0915c3969486fffefb9  src_test.py
+1a85297148ec3a3990f4a44ce88d39bff9313f744715f383a66b36b220165f36  src2_explore.py
+d52ec57e6968bba38b934c7a58a0075cd67addc6dc41e2011c6b7d96c806de58  runs/src2-20261212/src2_test-output.txt
+10327b56cf37ad1b600e161187d2dc5596a3f500fd32ed95df469c52a6a331a6  runs/src2-20261212/src2_explore-output.txt
+
+== venv/bin/python -B src2_test.py runs/src-20261211 runs/src2-20261212  (the plan's analysis)
+== samples
+   A tmmluplus-m37 4..19 (run 1): 592 samples, 378 right; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 {}
+   B tmmluplus-m37 4..19 (run 1): 592 samples, 359 right; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 {}
+   A tmmluplus-m37 20..51 (run 2): 1184 samples, 729 right; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 {}
+   B tmmluplus-m37 20..51 (run 2): 1184 samples, 754 right; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 {}
+   A tmmluplus-s231 4..11 (run 2): 1848 samples, 1792 right; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 {}
+   B tmmluplus-s231 4..11 (run 2): 1848 samples, 1792 right; left out {'stale': 0, 'failed_now': 0, 'unreadable_lines': 0}; failed attempts by cause {}; samples wrong after 3 failures: 0 {}
+   A: items short of their samples: 0
+   B: items short of their samples: 0
+== by part of the benchmark
+   A tmmluplus-m37: 1107 right of 1776 (62.33%)
+   B tmmluplus-m37: 1113 right of 1776 (62.67%)
+   tmmluplus-m37's share of D^: +0.05 pts (SE 0.19)
+   A tmmluplus-s231: 1792 right of 1848 (96.97%)
+   B tmmluplus-s231: 1792 right of 1848 (96.97%)
+   tmmluplus-s231's share of D^: +0.00 pts (SE 0.21)
+== D, B - A over the 268 items (the plan's estimate)
+   all samples: D^ +0.047 pts (+0.12 of 268 questions), SE 0.279; 95% -0.501..+0.594 pts
+      P(D < +0.0) 0.434; P(D < -0.5) 0.025; P(D < -1.0) 0.000
+== reading (the plan's)
+   the interval holds both 0 and a drop of more than 0.5 points
+== not part of the reading
+   share right by window (each range of samples ran in one window; the interval assumes no window effect)
+      tmmluplus-m37 4..11: A 193/296; B 192/296
+      tmmluplus-m37 12..19: A 185/296; B 167/296
+      tmmluplus-m37 20..27: A 188/296; B 203/296
+      tmmluplus-m37 28..35: A 178/296; B 181/296
+      tmmluplus-m37 36..43: A 172/296; B 191/296
+      tmmluplus-m37 44..51: A 191/296; B 179/296
+      tmmluplus-s231 4..11: A 1792/1848; B 1792/1848
+   items as random, t-interval over 268 items: +0.05 pts (95% -0.47..+0.57)
+   exact stratified test, B below A over 268 items: B 2905 right, A 2899; p (lower) 0.611327, (higher) 0.419965
+   new samples only (run 2: 37 items 20..51, 231 items 4..11): D^ +0.292 pts (+0.78 of 268 questions), SE 0.309; 95% -0.314..+0.897 pts
+      P(D < +0.0) 0.173; P(D < -0.5) 0.005; P(D < -1.0) 0.000
+   the 37 items' samples 4..19 only (run 1; the 231 items as no difference): D^ -0.443 pts (-1.19 of 268 questions), SE 0.332; 95% -1.094..+0.208 pts
+      P(D < +0.0) 0.909; P(D < -0.5) 0.432; P(D < -1.0) 0.047
+   sensitivity: an engine-side failure before the reply counted as wrong: D^ +0.047 pts (+0.12 of 268 questions), SE 0.279; 95% -0.501..+0.594 pts
+      P(D < +0.0) 0.434; P(D < -0.5) 0.025; P(D < -1.0) 0.000
+
+== venv/bin/python -B src2_explore.py runs/src-20261211 runs/src2-20261212  (written after the reading; not in the plan)
+== 1. window effect on the 37 items (within-item shuffles of the windows, 20,000 per test)
+   six windows, samples 4..51, A: right of 296 by window [193, 185, 188, 178, 172, 191]; p 0.2510
+   six windows, samples 4..51, B: right of 296 by window [192, 167, 203, 181, 191, 179]; p 0.0083
+   run 2's four windows, samples 20..51, A: right of 296 by window [188, 178, 172, 191]; p 0.1967
+   run 2's four windows, samples 20..51, B: right of 296 by window [203, 181, 191, 179]; p 0.0580
+== 2. D with the window as the unit on the 37 items
+   37 items' part: +0.047 pts, SE 0.284 from the windows (within items, as src2_test.py: 0.189)
+   231 items' part: +0.000 pts, SE 0.206 (one window per arm: no window effect counted)
+   D^ +0.047 pts, SE 0.350; t(19.9) 95% -0.684..+0.778 pts
+   37 items' part on the six pairs of windows next to each other in time: +0.047 pts, SE 0.277; t(5) 95% -0.665..+0.759 pts
+   that with the 231 items' part (half-widths added in quadrature, no window effect on the 231 items): -0.771..+0.865 pts
