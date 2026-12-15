@@ -1139,3 +1139,39 @@ failure of the engine's side counted as wrong.
 
 From `results/src2-design-20261212.txt`: the 95% interval's half-width is about 0.38 points if the
 224 items stay always right, 0.48 if their error rate is 0.3%, and 0.66 if it is 1%.
+
+### Result of this run
+
+The chain ran from 2026-12-12 09:21 to 2026-12-15 09:34. Both arms have every sample of the plan and none failed.
+The B windows kept the service stopped for 31.9 hours in all, 2.1 of them in a first try of window 4 that did no
+sample (`results/quality-src2-tmmluplus-20261215.txt`, which holds the logs, the analysis's output and every number
+below).
+
+| | A, 0.1.45 with the fixes | B, 0.2.28 with X3 |
+|---|---|---|
+| 37 items, 48 samples each (16 from runs/src-20261211) | 1107 of 1776 | 1113 of 1776 |
+| 231 items, 8 samples each | 1792 of 1848 | 1792 of 1848 |
+
+D, B minus A over the 268 items, is +0.05 points, with a 95% interval of -0.501 to +0.594. The lower end lies just
+below -0.5, so by the plan's reading the run does not tell whether B is lower, nor whether by more than 0.5 points.
+
+Not part of the reading:
+
+- From `src2_test.py`'s other output: samples 4..19 of the 37 items alone, with the 231 items counted as no
+  difference, give -0.44 points (95% interval -1.09 to +0.21); this run's new samples alone give +0.29 (-0.31 to
+  +0.90).
+- On the 37 items, B's six windows scored 167 to 203 of 296 and A's 172 to 193. In `src2_explore.py`, written after
+  the reading, within-item shuffles of the windows give p 0.008 for B and 0.25 for A; on this run's four windows
+  alone, which leave out the two that led to the plan's limit on windows, 0.058 and 0.20. With the window as the unit
+  on the 37 items, the interval for D is -0.68 to +0.78 points.
+- Other users came on Monday 2026-12-14: 202 replies in A's window 7 and 45 in B's window 8. No other window had any.
+
+The first try of window 4 failed during the monthly ZFS scrub, which had run since 00:24 on Sunday 2026-12-13. B's
+engine was not loaded 30 minutes after the service stopped at 03:36, so `qc_arm.sh` stopped it and started the
+service at 04:07. That start was not ready within `strata-wait-ready.sh`'s 30 minutes, and systemd's restart at
+04:39 was still loading when the chain stopped at 05:08:16, as the plan says: the service was not ready in the 30
+minutes before window 5. The scrub was paused by hand at 05:08:59, and the restart failed at 05:09:52. Of the next
+two starts, the first exited at once and the second was ready at 05:39 after 1531 s. After the scrub ended at 05:59,
+the model's file read at 22 to 52 MB/s until 10:28 and at 61 to 77 MB/s until 11:49; at 12:10 and 12:30 it read at 109 and 139 MB/s, and the chain was started again at 12:30
+with the same files. Window 4 then ran, and no sample was lost or set aside. Its B engine loaded in 949 s and the
+service after it in 736 s, against 536 to 548 s for the other eight loads in `qc_arm.log`.
