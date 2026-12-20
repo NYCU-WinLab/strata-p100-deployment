@@ -4,6 +4,14 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ## 2026-12-20
 
+### Changed
+
+- The service runs Strata 0.2.28 with X3 again, as decision 0010 ran it on 2026-12-09: the tree at `e654c3151` in
+  `~/dev/strata`, run from its `terminal/`, and the repository's changes of commits `42e0d34` to `d44ccef`, which the
+  rollback had taken back. The maintainer decided it after the whole-benchmark TMMLU+ run measured B - A at +0.05
+  points (95% interval -0.501 to +0.594) ([decision 0011](docs/decisions/0011-strata-0.2.28-with-x3-again.md)).
+  0.1.45 with the fixes is kept at `~/dev/strata-0.1.45-fixes`.
+
 ### Fixed
 
 - `strata-wait-ready.sh` could take a main process that had not yet taken the unit's user for one that had exited, and

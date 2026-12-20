@@ -21,7 +21,7 @@ set -u
 export LC_ALL=C                                           # systemctl timestamps and date -d in one locale
 UNIT=${STRATA_UNIT:-strata-q3.service}       # overridable only to test this script on a throwaway unit
 URL=${STRATA_URL:-http://127.0.0.1:8080}
-CFG=${STRATA_CFG:-/home/thc1006/dev/strata/strata-iq3_xxs.json}
+CFG=${STRATA_CFG:-/home/thc1006/dev/strata/terminal/strata-iq3_xxs.json}
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 RUN=/run/strata-q3-health                                 # tmpfs: every counter starts from 0 after a reboot
 # a dry run reads the counters and changes nothing there: its temporary files go to a directory of its own

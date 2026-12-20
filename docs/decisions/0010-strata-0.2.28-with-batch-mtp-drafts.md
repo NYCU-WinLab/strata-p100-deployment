@@ -1,5 +1,5 @@
 ---
-status: deprecated   # rolled back on 2026-12-09: see Confirmation
+status: superseded by 0011   # rolled back on 2026-12-09 (see Confirmation); run again from 2026-12-20 by 0011
 date: 2026-12-09
 decision-makers: thc1006
 ---
