@@ -10,7 +10,8 @@ Notable changes to this machine and this repository, newest first. There are no 
   `~/dev/strata`, run from its `terminal/`, and the repository's changes of commits `42e0d34` to `d44ccef`, which the
   rollback had taken back. The maintainer decided it after the whole-benchmark TMMLU+ run measured B - A at +0.05
   points (95% interval -0.501 to +0.594) ([decision 0011](docs/decisions/0011-strata-0.2.28-with-x3-again.md)).
-  0.1.45 with the fixes is kept at `~/dev/strata-0.1.45-fixes`.
+  0.1.45 with the fixes is kept at `~/dev/strata-0.1.45-fixes`. The switch stopped the service from 19:30:15 to
+  19:42:03 (`results/deploy-0228-x3-20261220.txt`).
 
 ### Fixed
 
