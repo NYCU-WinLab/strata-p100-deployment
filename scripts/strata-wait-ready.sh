@@ -13,7 +13,10 @@ while [ $(( $(uptime_s) - t0 )) -lt 1800 ]; do              # 30 min, polled eve
     echo "strata-wait-ready: loaded after $(( $(uptime_s) - t0 )) s"
     exit 0
   fi
-  [ -n "${MAINPID:-}" ] && ! kill -0 "$MAINPID" 2>/dev/null && { echo "strata-wait-ready: server.py exited"; exit 1; }
+  # /proc/MAINPID, not kill -0: with Type=simple, systemd starts this right after it forks the main process, which
+  # sets up the unit's namespaces as root before it takes the unit's user, and kill -0 on it then fails with EPERM.
+  # It needs /proc without hidepid: the unit sets no ProtectProc=
+  [ -n "${MAINPID:-}" ] && [ ! -e "/proc/$MAINPID" ] && { echo "strata-wait-ready: server.py exited"; exit 1; }
   sleep 2
 done
 echo "strata-wait-ready: not loaded after 30 min"

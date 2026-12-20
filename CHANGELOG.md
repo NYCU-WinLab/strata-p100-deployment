@@ -2,6 +2,16 @@
 
 Notable changes to this machine and this repository, newest first. There are no version numbers; sections are by date. The categories follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-20
+
+### Fixed
+
+- `strata-wait-ready.sh` could take a main process that had not yet taken the unit's user for one that had exited, and
+  fail the start: `kill -0` gets EPERM while systemd still sets up the process as root. A start on 2026-12-13 that
+  failed 0.1 s after the preflight fits this. It now checks `/proc/$MAINPID`
+  ([deployment record](docs/deployment-record.md#4-problems-found-in-this-deployment-by-impact) item 7,
+  `results/wait-ready-race-20261220.txt`).
+
 ## 2026-12-15
 
 ### Added

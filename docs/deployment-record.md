@@ -202,6 +202,14 @@ Decision 0004's runs, on 0.1.45 with this configuration: two runs of each model 
    Since 2026-10-19, 0.1.45's `STRATA_PIPED_CONCURRENT=1` reads a prompt on its own thread while the others decode: while a 16K prompt was read beside three decoders, their longest stop was 0.50–0.61 s with IQ3_XXS (section 3.8) and 0.64–0.88 s with IQ3_S in its screen (section 5). On 0.1.45 with both switches, a short question sent 1 s into a 28K read got its first token after 6.66–6.74 s with IQ3_XXS and 7.84–7.86 s with IQ3_S (`short question TTFT` in `results/ab3-*-perf.log`), against 35.8 s with IQ3_XXS on 0.1.43.1 (section 3.2).
 5. Multi-turn conversation cache lost under slot competition: solved by conversation parking (section 3.4).
 6. The model sometimes outputs Simplified Chinese: when strict Traditional Chinese is required, ask for it explicitly in the system prompt.
+7. A start could fail at once with `strata-wait-ready: server.py exited`. With `Type=simple`, systemd starts the
+   ExecStartPost right after it forks the main process, which sets up the unit's namespaces as root before it takes
+   the unit's user; `kill -0` on it then fails with EPERM, which `strata-wait-ready.sh` read as an exit. On 2026-12-13
+   a start failed 0.1 s after the preflight's line, with no line of `server.py` and no "Main process exited" line from
+   systemd, which fits this race but does not prove it. In a probe with the unit's user and sandbox settings, 0 of 60
+   starts hit it, and 6 of 40 with 150 extra read-only bind mounts that slow the namespace setup
+   (`results/wait-ready-race-20261220.txt`). The script now checks `/proc/$MAINPID` instead (2026-12-20); the service
+   uses it from its first start after that commit is deployed.
 
 ---
 

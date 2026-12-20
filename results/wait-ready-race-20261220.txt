@@ -1,0 +1,146 @@
+Why a start of strata-q3 can fail at once with 'strata-wait-ready: server.py exited': the probe of 2026-12-20 on <host>.
+systemd: systemd 249 (249.11-0ubuntu3.23)
+
+== 2026-12-13, the start that failed 0.1 s after the preflight (sudo journalctl, every line of the system journal from
+== 05:11:52 to 05:11:54 but the network's; the host name as <host>)
+十二 13 05:11:52.376876 <host> systemd[1]: strata-q3.service: Scheduled restart job, restart counter is at 1.
+十二 13 05:11:52.379275 <host> systemd[1]: Stopped Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+十二 13 05:11:52.379391 <host> systemd[1]: strata-q3.service: Consumed 3min 27.647s CPU time.
+十二 13 05:11:52.394527 <host> systemd[1]: Starting Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080)...
+十二 13 05:11:53.235784 <host> strata-preflight.sh[3744019]: strata-preflight: ok: 4 GPUs, 58 GiB usable, config matches (--profile deployed --model iq3_s) in everything that decides memory and placement
+十二 13 05:11:53.332494 <host> systemd[1]: strata-q3.service: Control process exited, code=exited, status=1/FAILURE
+十二 13 05:11:53.355270 <host> strata-wait-ready.sh[3744065]: strata-wait-ready: server.py exited
+十二 13 05:11:53.374042 <host> systemd[1]: strata-q3.service: Failed with result 'exit-code'.
+十二 13 05:11:53.376105 <host> systemd[1]: Failed to start Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+十二 13 05:11:53.393430 <host> systemd[1]: Starting Strata health check (server.py reload, try-restart, or retry after a failed state; see scripts/strata-health.sh)...
+十二 13 05:11:53.474709 <host> systemd[1]: strata-q3-health.service: Deactivated successfully.
+十二 13 05:11:53.475656 <host> systemd[1]: Finished Strata health check (server.py reload, try-restart, or retry after a failed state; see scripts/strata-health.sh).
+systemd 249 logs 'Found left-over process %i (%s) in control group while starting unit. Ignoring.' when a unit starts
+with processes left in its cgroup (the string is in /lib/systemd/systemd).
+$ sudo journalctl -u strata-q3 --since '2026-12-13 00:00' --until '2026-12-14 00:00' | grep -c 'left-over'
+0
+
+== the probe: a transient system unit with strata-q3.service's user and sandbox settings, Type=simple, ExecStart
+== /bin/sleep 0.3, and as ExecStartPost this script, which runs kill -0 on MAINPID as strata-wait-ready.sh's check does
+== (wait-ready runs curl first, the probe ps and cat; the counts below are the probe's, not wait-ready's exact rate):
+#!/bin/bash
+# ExecStartPost probe: what strata-wait-ready.sh's first `kill -0 "$MAINPID"` sees
+u=$(ps -o user= -p "$MAINPID" 2>/dev/null | tr -d ' '); c=$(cat /proc/"$MAINPID"/comm 2>/dev/null)
+e=$(kill -0 "$MAINPID" 2>&1); r=$?
+echo "$(date +%T.%N) mainpid=$MAINPID user=${u:-none} comm=${c:-none} kill0=$r ${e##*: }" >> /home/thc1006/.cache/wr-probe/log.txt
+exit 0
+
+== 60 starts with strata-q3.service's settings
+$ for i in $(seq 1 60); do sudo systemd-run --quiet --wait --collect --unit=wr-probe-idle-$i -p Type=simple -p User=thc1006 -p Group=thc1006 -p ProtectSystem=full -p PrivateTmp=yes -p NoNewPrivileges=yes -p LimitMEMLOCK=infinity -p LimitNOFILE=65536 -p OOMScoreAdjust=500 -p ExecStartPost=probe.sh /bin/sleep 0.3; done
+-- counts (user and process name of MAINPID, kill -0's status)
+     60 user=thc1006 comm=sleep kill0=0
+-- the probe's lines
+18:48:40.901568465 mainpid=594718 user=thc1006 comm=sleep kill0=0 
+18:48:41.333275307 mainpid=594739 user=thc1006 comm=sleep kill0=0 
+18:48:41.750127661 mainpid=594754 user=thc1006 comm=sleep kill0=0 
+18:48:42.173079597 mainpid=594769 user=thc1006 comm=sleep kill0=0 
+18:48:42.583161459 mainpid=594787 user=thc1006 comm=sleep kill0=0 
+18:48:43.008990026 mainpid=594801 user=thc1006 comm=sleep kill0=0 
+18:48:43.430290425 mainpid=594815 user=thc1006 comm=sleep kill0=0 
+18:48:43.841346474 mainpid=594828 user=thc1006 comm=sleep kill0=0 
+18:48:44.283560980 mainpid=594842 user=thc1006 comm=sleep kill0=0 
+18:48:44.716106288 mainpid=594855 user=thc1006 comm=sleep kill0=0 
+18:48:45.138359365 mainpid=594870 user=thc1006 comm=sleep kill0=0 
+18:48:45.549007500 mainpid=594885 user=thc1006 comm=sleep kill0=0 
+18:48:45.976140666 mainpid=594899 user=thc1006 comm=sleep kill0=0 
+18:48:46.373995709 mainpid=594914 user=thc1006 comm=sleep kill0=0 
+18:48:46.791255164 mainpid=594929 user=thc1006 comm=sleep kill0=0 
+18:48:47.217264201 mainpid=594944 user=thc1006 comm=sleep kill0=0 
+18:48:47.636844807 mainpid=594960 user=thc1006 comm=sleep kill0=0 
+18:48:48.054642357 mainpid=594975 user=thc1006 comm=sleep kill0=0 
+18:48:48.477002633 mainpid=594991 user=thc1006 comm=sleep kill0=0 
+18:48:48.885100227 mainpid=595006 user=thc1006 comm=sleep kill0=0 
+18:48:49.295170508 mainpid=595021 user=thc1006 comm=sleep kill0=0 
+18:48:49.716518409 mainpid=595036 user=thc1006 comm=sleep kill0=0 
+18:48:50.140612021 mainpid=595052 user=thc1006 comm=sleep kill0=0 
+18:48:50.560526490 mainpid=595067 user=thc1006 comm=sleep kill0=0 
+18:48:50.960971055 mainpid=595082 user=thc1006 comm=sleep kill0=0 
+18:48:51.392475169 mainpid=595098 user=thc1006 comm=sleep kill0=0 
+18:48:51.806026184 mainpid=595114 user=thc1006 comm=sleep kill0=0 
+18:48:52.228967151 mainpid=595129 user=thc1006 comm=sleep kill0=0 
+18:48:52.665593068 mainpid=595144 user=thc1006 comm=sleep kill0=0 
+18:48:53.081566659 mainpid=595159 user=thc1006 comm=sleep kill0=0 
+18:48:53.477709205 mainpid=595175 user=thc1006 comm=sleep kill0=0 
+18:48:53.909574356 mainpid=595191 user=thc1006 comm=sleep kill0=0 
+18:48:54.349179940 mainpid=595206 user=thc1006 comm=sleep kill0=0 
+18:48:54.758017778 mainpid=595221 user=thc1006 comm=sleep kill0=0 
+18:48:55.175858905 mainpid=595236 user=thc1006 comm=sleep kill0=0 
+18:48:55.607137035 mainpid=595252 user=thc1006 comm=sleep kill0=0 
+18:48:56.010119495 mainpid=595267 user=thc1006 comm=sleep kill0=0 
+18:48:56.452969397 mainpid=595283 user=thc1006 comm=sleep kill0=0 
+18:48:56.867261452 mainpid=595298 user=thc1006 comm=sleep kill0=0 
+18:48:57.287668562 mainpid=595312 user=thc1006 comm=sleep kill0=0 
+18:48:57.714576662 mainpid=595336 user=thc1006 comm=sleep kill0=0 
+18:48:58.134398137 mainpid=595359 user=thc1006 comm=sleep kill0=0 
+18:48:58.531007045 mainpid=595374 user=thc1006 comm=sleep kill0=0 
+18:48:58.970865762 mainpid=595390 user=thc1006 comm=sleep kill0=0 
+18:48:59.380608250 mainpid=595405 user=thc1006 comm=sleep kill0=0 
+18:48:59.810462877 mainpid=595421 user=thc1006 comm=sleep kill0=0 
+18:49:00.233494470 mainpid=595435 user=thc1006 comm=sleep kill0=0 
+18:49:00.657341479 mainpid=595450 user=thc1006 comm=sleep kill0=0 
+18:49:01.080250550 mainpid=595466 user=thc1006 comm=sleep kill0=0 
+18:49:01.509732462 mainpid=595481 user=thc1006 comm=sleep kill0=0 
+18:49:01.939037903 mainpid=595496 user=thc1006 comm=sleep kill0=0 
+18:49:02.369982061 mainpid=595511 user=thc1006 comm=sleep kill0=0 
+18:49:02.771364245 mainpid=595527 user=thc1006 comm=sleep kill0=0 
+18:49:03.209344144 mainpid=595542 user=thc1006 comm=sleep kill0=0 
+18:49:03.627625994 mainpid=595556 user=thc1006 comm=sleep kill0=0 
+18:49:04.068999151 mainpid=595571 user=thc1006 comm=sleep kill0=0 
+18:49:04.469376711 mainpid=595586 user=thc1006 comm=sleep kill0=0 
+18:49:04.889945470 mainpid=595601 user=thc1006 comm=sleep kill0=0 
+18:49:05.314293081 mainpid=595616 user=thc1006 comm=sleep kill0=0 
+18:49:05.766122055 mainpid=595632 user=thc1006 comm=sleep kill0=0 
+
+== 40 starts with the same settings and 150 BindReadOnlyPaths= (the first 150 directories of /usr/share), which slow
+== the namespace setup that a unit's processes do as root before they take the unit's user
+$ for i in $(seq 1 40); do sudo systemd-run --quiet --wait --collect --unit=wr-probe-slowed-$i -p Type=simple -p User=thc1006 -p Group=thc1006 -p ProtectSystem=full -p PrivateTmp=yes -p NoNewPrivileges=yes -p LimitMEMLOCK=infinity -p LimitNOFILE=65536 -p OOMScoreAdjust=500 <the 150 BindReadOnlyPaths=> -p ExecStartPost=probe.sh /bin/sleep 0.3; done
+-- counts (user and process name of MAINPID, kill -0's status)
+      1 user=root comm=sleep kill0=0
+      6 user=root comm=(sleep) kill0=1
+     33 user=thc1006 comm=sleep kill0=0
+-- the probe's lines
+18:49:08.182154835 mainpid=595657 user=thc1006 comm=sleep kill0=0 
+18:49:10.575572402 mainpid=595681 user=thc1006 comm=sleep kill0=0 
+18:49:12.971650670 mainpid=595709 user=thc1006 comm=sleep kill0=0 
+18:49:15.361292086 mainpid=595734 user=root comm=(sleep) kill0=1 Operation not permitted
+18:49:17.777971550 mainpid=595759 user=root comm=sleep kill0=0 
+18:49:20.228911011 mainpid=595781 user=thc1006 comm=sleep kill0=0 
+18:49:22.590616994 mainpid=595805 user=root comm=(sleep) kill0=1 Operation not permitted
+18:49:25.033659599 mainpid=595827 user=thc1006 comm=sleep kill0=0 
+18:49:27.410664322 mainpid=595851 user=thc1006 comm=sleep kill0=0 
+18:49:29.826041752 mainpid=595874 user=thc1006 comm=sleep kill0=0 
+18:49:32.228239219 mainpid=595904 user=thc1006 comm=sleep kill0=0 
+18:49:34.542495939 mainpid=595927 user=thc1006 comm=sleep kill0=0 
+18:49:36.877687662 mainpid=595945 user=thc1006 comm=sleep kill0=0 
+18:49:39.209005005 mainpid=595958 user=thc1006 comm=sleep kill0=0 
+18:49:41.486053421 mainpid=595997 user=thc1006 comm=sleep kill0=0 
+18:49:43.816655538 mainpid=596010 user=thc1006 comm=sleep kill0=0 
+18:49:46.211745237 mainpid=596023 user=root comm=(sleep) kill0=1 Operation not permitted
+18:49:48.868919485 mainpid=596043 user=thc1006 comm=sleep kill0=0 
+18:49:51.106028746 mainpid=596066 user=thc1006 comm=sleep kill0=0 
+18:49:53.450294543 mainpid=596081 user=thc1006 comm=sleep kill0=0 
+18:49:55.812383073 mainpid=596094 user=thc1006 comm=sleep kill0=0 
+18:49:58.103770242 mainpid=596108 user=thc1006 comm=sleep kill0=0 
+18:50:00.468925439 mainpid=596121 user=thc1006 comm=sleep kill0=0 
+18:50:02.817348058 mainpid=596142 user=thc1006 comm=sleep kill0=0 
+18:50:05.134873716 mainpid=596156 user=thc1006 comm=sleep kill0=0 
+18:50:07.461327395 mainpid=596169 user=thc1006 comm=sleep kill0=0 
+18:50:09.830523381 mainpid=596183 user=thc1006 comm=sleep kill0=0 
+18:50:12.174838683 mainpid=596196 user=thc1006 comm=sleep kill0=0 
+18:50:14.521722815 mainpid=596226 user=thc1006 comm=sleep kill0=0 
+18:50:16.853151864 mainpid=596243 user=thc1006 comm=sleep kill0=0 
+18:50:19.129045112 mainpid=596267 user=thc1006 comm=sleep kill0=0 
+18:50:21.469172395 mainpid=596280 user=thc1006 comm=sleep kill0=0 
+18:50:23.937929712 mainpid=596343 user=thc1006 comm=sleep kill0=0 
+18:50:26.204133267 mainpid=596405 user=root comm=(sleep) kill0=1 Operation not permitted
+18:50:28.721673049 mainpid=596439 user=root comm=(sleep) kill0=1 Operation not permitted
+18:50:31.261177201 mainpid=596465 user=thc1006 comm=sleep kill0=0 
+18:50:33.587596131 mainpid=596498 user=root comm=(sleep) kill0=1 Operation not permitted
+18:50:36.034744214 mainpid=596527 user=thc1006 comm=sleep kill0=0 
+18:50:38.443972725 mainpid=596586 user=thc1006 comm=sleep kill0=0 
+18:50:40.852470459 mainpid=596620 user=thc1006 comm=sleep kill0=0 

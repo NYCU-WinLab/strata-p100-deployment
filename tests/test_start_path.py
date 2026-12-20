@@ -505,6 +505,24 @@ class WaitReady(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("strata-wait-ready: server.py exited", r.stdout)
 
+    def test_a_main_process_of_another_user_is_not_taken_for_one_that_exited(self):
+        # with Type=simple systemd starts wait-ready right after it forks the main process, which is still root while
+        # it sets up the unit's namespaces: kill -0 on it fails with EPERM (results/wait-ready-race-20261220.txt).
+        # PID 1 stands in for it: alive, and another user's
+        try:
+            os.kill(1, 0)
+        except PermissionError:
+            pass
+        else:
+            self.skipTest("machine: this user may signal PID 1 here, so kill -0 would not fail on it")
+        if not os.path.exists("/proc/1"):
+            self.skipTest("machine: /proc/1 is hidden here (hidepid)")
+        loading = json.dumps({"status": "ok", "loaded": False}).encode()
+        loaded = json.dumps({"status": "ok", "loaded": True}).encode()
+        r = self.run_wr(self.server([loading, loading, loaded]), mainpid="1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertRegex(r.stdout, r"strata-wait-ready: loaded after [0-9]+ s")
+
     def test_a_poll_gives_up_on_a_server_that_never_answers(self):
         # each poll waits at most 5 s (-m 5): a listener that accepts and never answers would hold the wait, which then
         # could not see that server.py has exited

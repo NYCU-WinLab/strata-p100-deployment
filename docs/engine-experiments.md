@@ -1167,11 +1167,12 @@ Not part of the reading:
 - Other users came on Monday 2026-12-14: 202 replies in A's window 7 and 45 in B's window 8. No other window had any.
 
 The first try of window 4 failed during the monthly ZFS scrub, which had run since 00:24 on Sunday 2026-12-13. B's
-engine was not loaded 30 minutes after the service stopped at 03:36, so `qc_arm.sh` stopped it and started the
-service at 04:07. That start was not ready within `strata-wait-ready.sh`'s 30 minutes, and systemd's restart at
-04:39 was still loading when the chain stopped at 05:08:16, as the plan says: the service was not ready in the 30
-minutes before window 5. The scrub was paused by hand at 05:08:59, and the restart failed at 05:09:52. Of the next
-two starts, the first exited at once and the second was ready at 05:39 after 1531 s. After the scrub ended at 05:59,
-the model's file read at 22 to 52 MB/s until 10:28 and at 61 to 77 MB/s until 11:49; at 12:10 and 12:30 it read at 109 and 139 MB/s, and the chain was started again at 12:30
-with the same files. Window 4 then ran, and no sample was lost or set aside. Its B engine loaded in 949 s and the
-service after it in 736 s, against 536 to 548 s for the other eight loads in `qc_arm.log`.
+engine was not loaded 30 minutes after the service stopped at 03:36, so `qc_arm.sh` stopped it and started the service
+at 04:07. That start was not ready within `strata-wait-ready.sh`'s 30 minutes, and systemd's restart at 04:39 was
+still loading when the chain stopped at 05:08:16, as the plan says: the service was not ready in the 30 minutes before
+window 5. The scrub was paused by hand at 05:08:59, and the restart failed at 05:09:52. Of the next two starts, the
+first failed at once ([deployment record](deployment-record.md#4-problems-found-in-this-deployment-by-impact), section
+4 item 7) and the second was ready at 05:39 after 1531 s. After the scrub ended at 05:59, the model's file read at 22
+to 52 MB/s until 10:28 and at 61 to 77 MB/s until 11:49; at 12:10 and 12:30 it read at 109 and 139 MB/s, and the chain
+was started again at 12:30 with the same files. Window 4 then ran, and no sample was lost or set aside. Its B engine
+loaded in 949 s and the service after it in 736 s, against 536 to 548 s for the other eight loads in `qc_arm.log`.
