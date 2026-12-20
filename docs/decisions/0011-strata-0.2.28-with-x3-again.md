@@ -64,7 +64,9 @@ deployed config gives the engine the arguments and environment of the whole-benc
 
 ### Confirmation
 
-`scripts/check-drift.sh` reports no drift and `scripts/check-deployment.sh` no problems, as for decision 0010.
+`scripts/check-drift.sh` reports no drift and `scripts/check-deployment.sh` no problems, as for decision 0010. The
+switch's commands and output are in `results/deploy-0228-x3-20261220.txt`: the service stopped at 19:30:15 and was
+active again at 19:42:03, after a start of 663 s, with the engine binary `53a42c67…` and X3's argument and variables.
 
 ## More Information
 
