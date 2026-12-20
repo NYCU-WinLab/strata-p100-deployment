@@ -21,7 +21,8 @@ $ sudo journalctl -u strata-q3 --since '2026-12-13 00:00' --until '2026-12-14 00
 0
 
 == the probe: a transient system unit with strata-q3.service's user and sandbox settings, Type=simple, ExecStart
-== /bin/sleep 0.3, and as ExecStartPost this script, which does what strata-wait-ready.sh's first check does:
+== /bin/sleep 0.3, and as ExecStartPost this script, which runs kill -0 on MAINPID as strata-wait-ready.sh's check does
+== (wait-ready runs curl first, the probe ps and cat; the counts below are the probe's, not wait-ready's exact rate):
 #!/bin/bash
 # ExecStartPost probe: what strata-wait-ready.sh's first `kill -0 "$MAINPID"` sees
 u=$(ps -o user= -p "$MAINPID" 2>/dev/null | tr -d ' '); c=$(cat /proc/"$MAINPID"/comm 2>/dev/null)

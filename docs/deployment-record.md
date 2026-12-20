@@ -205,9 +205,11 @@ Decision 0004's runs, on 0.1.45 with this configuration: two runs of each model 
 7. A start could fail at once with `strata-wait-ready: server.py exited`. With `Type=simple`, systemd starts the
    ExecStartPost right after it forks the main process, which sets up the unit's namespaces as root before it takes
    the unit's user; `kill -0` on it then fails with EPERM, which `strata-wait-ready.sh` read as an exit. On 2026-12-13
-   a start failed 0.1 s after the preflight with no line of `server.py`. In a probe with the unit's settings, 0 of 60
-   starts hit it, and 6 of 40 with a slowed namespace setup (`results/wait-ready-race-20261220.txt`). Since
-   2026-12-20 the script checks `/proc/$MAINPID` instead.
+   a start failed 0.1 s after the preflight's line, with no line of `server.py` and no "Main process exited" line from
+   systemd, which fits this race but does not prove it. In a probe with the unit's user and sandbox settings, 0 of 60
+   starts hit it, and 6 of 40 with 150 extra read-only bind mounts that slow the namespace setup
+   (`results/wait-ready-race-20261220.txt`). The script now checks `/proc/$MAINPID` instead (2026-12-20); the service
+   uses it from its first start after that commit is deployed.
 
 ---
 

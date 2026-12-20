@@ -509,8 +509,14 @@ class WaitReady(unittest.TestCase):
         # with Type=simple systemd starts wait-ready right after it forks the main process, which is still root while
         # it sets up the unit's namespaces: kill -0 on it fails with EPERM (results/wait-ready-race-20261220.txt).
         # PID 1 stands in for it: alive, and another user's
-        if os.geteuid() == 0 or os.stat("/proc/1").st_uid == os.geteuid():
-            self.skipTest("PID 1 is not another user's process here")
+        try:
+            os.kill(1, 0)
+        except PermissionError:
+            pass
+        else:
+            self.skipTest("machine: this user may signal PID 1 here, so kill -0 would not fail on it")
+        if not os.path.exists("/proc/1"):
+            self.skipTest("machine: /proc/1 is hidden here (hidepid)")
         loading = json.dumps({"status": "ok", "loaded": False}).encode()
         loaded = json.dumps({"status": "ok", "loaded": True}).encode()
         r = self.run_wr(self.server([loading, loading, loaded]), mainpid="1")
