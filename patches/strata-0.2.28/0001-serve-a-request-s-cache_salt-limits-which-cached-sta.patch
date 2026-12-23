@@ -1,0 +1,1169 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Tim Kuo <>
+Date: Thu, 24 Dec 2026 00:17:08 +0800
+Subject: [PATCH] serve: a request's cache_salt limits which cached states it
+ continues from
+
+A request may carry "cache_salt", a non-empty string (chat completions, messages and responses). Its prompt then
+continues only from states read under the same value: the live session and its checkpoints, the batch slots, the
+conversations parked in RAM and on the SSD, a prompt that yielded half read, and one read along with another's
+(BCO). Requests without the field share with each other as before, and not with those that have one. The model never
+sees the value.
+
+The server hashes the string to 63 bits and passes it as salt=<hex> on GEN / BGEN; the engine announces the key as
+cache_salt=1 in INFO, with --batch only. A salt the engine cannot read is an error, and the server refuses a
+cache_salt when its engine does not announce the key, so a request never shares by mistake.
+
+In the engine the salt travels with the control-vector flag (ReuseKey, reuse_key.hpp): every place that compares or
+keeps the flag already decides reuse. drop_superseded and supersedes_richer follow, so one salt's conversations
+never drop another's. Without a salt the session file is unchanged; a salted file is refused by an engine without
+this commit ("invalid cvec flag"). A salted SSD entry gets no index file and does not outlive the process.
+
+When a batch slot gives its conversation back to the main session, cvec_cached now takes the slot's value: it kept
+the previous conversation's, and with a salt that would clear the checkpoints just copied back.
+
+Tests: conversation_cache_salt_test (CPU) and terminal/serve/test_cache_salt.py (the server over HTTP with a fake
+engine). They do not cover the request loop in generate.cpp.
+
+engine/sycl is not changed and does not build with this commit: two assignments there read the flag back as a bool.
+---
+ engine/CMakeLists.txt                         |   4 +
+ .../strata/core/conversation_cache.hpp        |  23 +-
+ .../strata/core/conversation_snapshot.hpp     |   2 +-
+ .../strata/core/conversation_spill.hpp        |  21 +-
+ engine/include/strata/core/reuse_key.hpp      |  41 +++
+ .../src/core/conversation_cache_salt_test.cpp | 127 ++++++++++
+ engine/src/core/conversation_file.cpp         |   5 +-
+ engine/src/program/generate.cpp               |  39 ++-
+ terminal/serve/server.py                      |  99 ++++++--
+ terminal/serve/test_cache_salt.py             | 239 ++++++++++++++++++
+ 10 files changed, 540 insertions(+), 60 deletions(-)
+ create mode 100644 engine/include/strata/core/reuse_key.hpp
+ create mode 100644 engine/src/core/conversation_cache_salt_test.cpp
+ create mode 100644 terminal/serve/test_cache_salt.py
+
+diff --git a/engine/CMakeLists.txt b/engine/CMakeLists.txt
+index aba611ed1..14cc7be1e 100644
+--- a/engine/CMakeLists.txt
++++ b/engine/CMakeLists.txt
+@@ -192,6 +192,10 @@ if(STRATA_BUILD_CONVERSATION_TESTS)
+   add_executable(conversation_cache_test src/core/conversation_cache_test.cpp)
+   target_include_directories(conversation_cache_test PRIVATE include)
+   add_test(NAME conversation_cache_test COMMAND conversation_cache_test)
++  # salt=<hex> (reuse_key.hpp): a request continues only from states read under its own salt, in RAM, in a file and on the SSD
++  add_executable(conversation_cache_salt_test src/core/conversation_cache_salt_test.cpp src/core/conversation_file.cpp)
++  target_include_directories(conversation_cache_salt_test PRIVATE include)
++  add_test(NAME conversation_cache_salt_test COMMAND conversation_cache_salt_test)
+   # STRATA_PARK_SEGPOOL_MIB: the arena behind the conversation buffers' segments (header-only; a fake OS counts the calls)
+   find_package(Threads REQUIRED)
+   add_executable(conversation_segment_pool_test src/core/conversation_segment_pool_test.cpp)
+diff --git a/engine/include/strata/core/conversation_cache.hpp b/engine/include/strata/core/conversation_cache.hpp
+index f3fe6532d..8a09c61dd 100644
+--- a/engine/include/strata/core/conversation_cache.hpp
++++ b/engine/include/strata/core/conversation_cache.hpp
+@@ -1,8 +1,9 @@
+ // CPU-only ownership and matching policy for --serve's parked conversations.
+-// Token equality, image identity, and steering mode are all required for reuse.
++// Token equality, image identity, steering mode and the request's cache salt (reuse_key.hpp) are all required for reuse.
+ #pragma once
+ 
+ #include "strata/core/conversation_buffer.hpp"
++#include "strata/core/reuse_key.hpp"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -220,7 +221,7 @@ struct SavedConversation {
+     ConversationCheckpoint live;
+     std::vector<ConversationCheckpoint> checkpoints;
+     std::vector<ConversationKv> kv; // main layers followed by the draft layer
+-    bool cvec = true;
++    ReuseKey cvec = true;
+ #ifdef STRATA_WITH_LOOP
+     uint64_t loop_key = 0; // looped adapter execution mode key (0 = stock, 1 = T=1 bypass, >=2 = looped config hash)
+ #endif
+@@ -404,10 +405,10 @@ public:
+ 
+     template<class Token>
+ #ifdef STRATA_WITH_LOOP
+-    Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images, bool cvec,
++    Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images, ReuseKey cvec,
+                uint64_t loop_key = 0) const {
+ #else
+-    Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images, bool cvec) const {
++    Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images, ReuseKey cvec) const {
+ #endif
+         Match best;
+         // Ties prefer the most recently parked branch. The caller prefers its
+@@ -433,10 +434,10 @@ public:
+     /// same pictures, same steering): see conversation_covers.  Read-only; no LRU effect.
+     template<class Token>
+ #ifdef STRATA_WITH_LOOP
+-    bool holds(const std::vector<Token>& ids, const std::vector<ConversationImageKey>& images, bool cvec,
++    bool holds(const std::vector<Token>& ids, const std::vector<ConversationImageKey>& images, ReuseKey cvec,
+                uint64_t loop_key = 0) const {
+ #else
+-    bool holds(const std::vector<Token>& ids, const std::vector<ConversationImageKey>& images, bool cvec) const {
++    bool holds(const std::vector<Token>& ids, const std::vector<ConversationImageKey>& images, ReuseKey cvec) const {
+ #endif
+         for (const auto& e : entries_) {
+ #ifdef STRATA_WITH_LOOP
+@@ -601,7 +602,7 @@ public:
+         return true;
+     }
+     size_t drop_superseded(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& images,
+-                           const std::vector<ConversationCheckpoint>& checkpoints, bool cvec,
++                           const std::vector<ConversationCheckpoint>& checkpoints, ReuseKey cvec,
+ #ifdef STRATA_WITH_LOOP
+                            std::vector<size_t>* dropped_tokens = nullptr, uint64_t loop_key = 0) {
+ #else
+@@ -644,10 +645,10 @@ public:
+     // given chain does not hold.  Nothing is changed.
+     bool supersedes_richer(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& images,
+ #ifdef STRATA_WITH_LOOP
+-                           const std::vector<ConversationCheckpoint>& checkpoints, bool cvec,
++                           const std::vector<ConversationCheckpoint>& checkpoints, ReuseKey cvec,
+                            uint64_t loop_key = 0) const {
+ #else
+-                           const std::vector<ConversationCheckpoint>& checkpoints, bool cvec) const {
++                           const std::vector<ConversationCheckpoint>& checkpoints, ReuseKey cvec) const {
+ #endif
+         auto held = [&](const ConversationCheckpoint& c) {
+             if (c.ids == ids && c.imgs == images) return true;
+@@ -679,10 +680,10 @@ public:
+     /// prefix, and the conversation only appends, so the copy stays usable for the reuse it was made for.
+     size_t parked_prefix_tokens(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& images,
+ #ifdef STRATA_WITH_LOOP
+-                                const std::vector<ConversationCheckpoint>& checkpoints, bool cvec,
++                                const std::vector<ConversationCheckpoint>& checkpoints, ReuseKey cvec,
+                                 uint64_t loop_key = 0) const {
+ #else
+-                                const std::vector<ConversationCheckpoint>& checkpoints, bool cvec) const {
++                                const std::vector<ConversationCheckpoint>& checkpoints, ReuseKey cvec) const {
+ #endif
+         size_t longest = 0;
+         for (const auto& e : entries_) {
+diff --git a/engine/include/strata/core/conversation_snapshot.hpp b/engine/include/strata/core/conversation_snapshot.hpp
+index a95b6ac58..2eaa0a994 100644
+--- a/engine/include/strata/core/conversation_snapshot.hpp
++++ b/engine/include/strata/core/conversation_snapshot.hpp
+@@ -120,7 +120,7 @@ struct ConversationView {
+     const std::vector<int32_t>& ids;
+     const std::vector<ConversationImageKey>& images;
+     const std::vector<ConversationCheckpoint>& checkpoints;
+-    bool cvec;
++    ReuseKey cvec;
+ #ifdef STRATA_WITH_LOOP
+     uint64_t loop_key = 0;
+ #endif
+diff --git a/engine/include/strata/core/conversation_spill.hpp b/engine/include/strata/core/conversation_spill.hpp
+index db8cefda3..e0cfa7d69 100644
+--- a/engine/include/strata/core/conversation_spill.hpp
++++ b/engine/include/strata/core/conversation_spill.hpp
+@@ -275,7 +275,7 @@ public:
+         uint64_t serial = 0;
+         std::filesystem::path file;
+         uint64_t bytes = 0;
+-        bool cvec = false;
++        ReuseKey cvec = false;
+ #ifdef STRATA_WITH_LOOP
+         uint64_t loop_key = 0;
+ #endif
+@@ -356,7 +356,8 @@ public:
+         }
+         std::lock_guard<std::mutex> lk(mu_);
+         budget_.finish(need, ok ? written : 0);
+-        if (ok && ns_.persistent() && !meta_write(f, e, id)) {
++        // (a salted entry gets no index file: it serves this process only, and the next start deletes it)
++        if (ok && ns_.persistent() && e.cvec.salt == 0 && !meta_write(f, e, id)) {
+             std::error_code ec;
+             std::filesystem::remove(f, ec);
+             budget_.drop(written);
+@@ -379,9 +380,9 @@ public:
+     template <class Token>
+ #ifdef STRATA_WITH_LOOP
+     ConversationCache::Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images,
+-                                  bool cvec, uint64_t loop_key = 0) const {
++                                  ReuseKey cvec, uint64_t loop_key = 0) const {
+ #else
+-    ConversationCache::Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images, bool cvec) const {
++    ConversationCache::Match best(const std::vector<Token>& prompt, const std::vector<ConversationImageKey>& images, ReuseKey cvec) const {
+ #endif
+         std::lock_guard<std::mutex> lk(mu_);
+         ConversationCache::Match m;
+@@ -458,9 +459,9 @@ public:
+     /// token counts of the deleted entries.
+ #ifdef STRATA_WITH_LOOP
+     std::vector<size_t> drop_superseded(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& imgs,
+-                                        bool cvec, uint64_t loop_key = 0) {
++                                        ReuseKey cvec, uint64_t loop_key = 0) {
+ #else
+-    std::vector<size_t> drop_superseded(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& imgs, bool cvec) {
++    std::vector<size_t> drop_superseded(const std::vector<int32_t>& ids, const std::vector<ConversationImageKey>& imgs, ReuseKey cvec) {
+ #endif
+         SavedConversation image_live;   // (tokens and pictures only)
+         image_live.live.ids = ids;
+@@ -539,11 +540,11 @@ private:
+ #endif
+         put_pod(b, id.model); put_pod(b, id.config);
+ #ifdef STRATA_WITH_LOOP
+-        put_pod(b, (uint8_t) e.cvec);
++        put_pod(b, (uint8_t) e.cvec.cvec);
+         if (e.loop_key != 0) put_pod(b, e.loop_key);
+         put_pod(b, e.bytes);
+ #else
+-        put_pod(b, (uint8_t) e.cvec); put_pod(b, e.bytes);
++        put_pod(b, (uint8_t) e.cvec.cvec); put_pod(b, e.bytes);
+ #endif
+         put_ckpt(b, e.live);
+         put_pod(b, (uint64_t) e.checkpoints.size());
+@@ -678,10 +679,10 @@ private:
+ template <class Token>
+ std::pair<int64_t, bool> conversation_image_prefix(const SavedConversation& s, const std::vector<Token>& prompt,
+ #ifdef STRATA_WITH_LOOP
+-                                                   const std::vector<ConversationImageKey>& images, bool cvec,
++                                                   const std::vector<ConversationImageKey>& images, ReuseKey cvec,
+                                                    uint64_t loop_key = 0) {
+ #else
+-                                                   const std::vector<ConversationImageKey>& images, bool cvec) {
++                                                   const std::vector<ConversationImageKey>& images, ReuseKey cvec) {
+ #endif
+     std::pair<int64_t, bool> m{0, false};
+ #ifdef STRATA_WITH_LOOP
+diff --git a/engine/include/strata/core/reuse_key.hpp b/engine/include/strata/core/reuse_key.hpp
+new file mode 100644
+index 000000000..5056b292b
+--- /dev/null
++++ b/engine/include/strata/core/reuse_key.hpp
+@@ -0,0 +1,41 @@
++#pragma once
++
++#include <cstdint>
++#include <cstdlib>
++#include <cstring>
++
++namespace strata::core {
++
++/// What a cached conversation state must share with a request besides its tokens and pictures: the control-vector mode it was read
++/// with, and the request's cache salt.  The salt is opaque (GEN / BGEN salt=<hex>, 63 bits; 0: none).  It never reaches the model:
++/// it only decides which cached states a request may continue from.  States of two different salts never serve each other, and a
++/// request without a salt shares only with other requests without one.
++struct ReuseKey {
++    bool cvec = true;
++    uint64_t salt = 0;
++
++    ReuseKey() = default;
++    ReuseKey(bool cvec_, uint64_t salt_ = 0) : cvec(cvec_), salt(salt_ & kSaltMask) {}   // (implicit: a bare control-vector flag is "no salt")
++
++    static constexpr uint64_t kSaltMask = (uint64_t(1) << 63) - 1;
++
++    friend bool operator==(const ReuseKey& a, const ReuseKey& b) { return a.cvec == b.cvec && a.salt == b.salt; }
++    friend bool operator!=(const ReuseKey& a, const ReuseKey& b) { return !(a == b); }
++
++    /// One word for the session file, where the flag had one: without a salt it is the 0 / 1 written before, and an engine that
++    /// does not know salts refuses a salted file ("invalid cvec flag") instead of taking it as unsalted.
++    uint64_t packed() const { return (salt << 1) | uint64_t(cvec); }
++    static ReuseKey unpack(uint64_t v) { return ReuseKey((v & 1) != 0, v >> 1); }
++};
++
++/// The value of a salt= key: 1 to 16 hex digits, not zero and below 2^63.  False (and `salt` untouched) for anything else.
++inline bool parse_cache_salt(const char* text, uint64_t& salt) {
++    const size_t n = std::strlen(text);
++    if (n < 1 || n > 16 || std::strspn(text, "0123456789abcdefABCDEF") != n) return false;
++    const uint64_t v = std::strtoull(text, nullptr, 16);
++    if (v == 0 || v > ReuseKey::kSaltMask) return false;
++    salt = v;
++    return true;
++}
++
++}  // namespace strata::core
+diff --git a/engine/src/core/conversation_cache_salt_test.cpp b/engine/src/core/conversation_cache_salt_test.cpp
+new file mode 100644
+index 000000000..06830161b
+--- /dev/null
++++ b/engine/src/core/conversation_cache_salt_test.cpp
+@@ -0,0 +1,127 @@
++// The cache salt (reuse_key.hpp): which cached states a request may continue from, over every tier that is not on a GPU.
++#include "strata/core/conversation_cache.hpp"
++#include "strata/core/conversation_file.hpp"
++#include "strata/core/conversation_spill.hpp"
++
++#include <cstdio>
++#include <filesystem>
++#include <random>
++#include <string>
++#include <vector>
++
++using namespace strata::core;
++namespace fs = std::filesystem;
++
++namespace {
++int checks = 0, failed = 0;
++void check(bool value, const char* description) {
++    ++checks;
++    if (!value) { ++failed; std::fprintf(stderr, "FAIL: %s\n", description); }
++}
++using Ids = std::vector<int32_t>;
++const ReuseKey A(true, 0xa11ce), B(true, 0xb0b), NONE(true);
++
++SavedConversation image(const Ids& live, ReuseKey key, const std::vector<Ids>& checkpoints = {}) {
++    SavedConversation s;
++    s.live.ids = live;
++    s.live.gdn.resize(64, 7);
++    s.cvec = key;
++    for (const Ids& c : checkpoints) {
++        ConversationCheckpoint k;
++        k.ids = c;
++        k.gdn.resize(64, 9);
++        s.checkpoints.push_back(k);
++    }
++    return s;
++}
++}  // namespace
++
++int main() {
++    const Ids chat{1, 2, 3, 4, 5, 6}, next{1, 2, 3, 4, 5, 6, 7, 8}, branch{1, 2, 3, 9, 9};
++    {   // the key's text and its word in the session file
++        uint64_t s = 5;
++        check(parse_cache_salt("1", s) && s == 1, "one digit");
++        check(parse_cache_salt("7fffffffffffffff", s) && s == ReuseKey::kSaltMask, "the largest salt");
++        for (const char* bad : {"", "0", "0000", "8000000000000000", "ffffffffffffffff", "12345678901234567", "0x1", "-1", " 1", "1 ", "xyz", "12g"}) {
++            s = 77;
++            check(!parse_cache_salt(bad, s) && s == 77, bad);
++        }
++        check(ReuseKey(true).packed() == 1 && ReuseKey(false).packed() == 0, "without a salt: the flag as it was written before");
++        for (const ReuseKey k : {A, B, NONE, ReuseKey(false, 0xa11ce), ReuseKey(false), ReuseKey(true, ReuseKey::kSaltMask)})
++            check(ReuseKey::unpack(k.packed()) == k, "packed and back");
++        check(A != B && A != NONE && A != ReuseKey(false, 0xa11ce) && A == ReuseKey(true, 0xa11ce), "both parts count");
++    }
++    for (const ReuseKey owner : {A, B, NONE})
++        for (const ReuseKey asker : {A, B, NONE}) {   // the parked conversations: live state and checkpoints
++            ConversationCache cache(1 << 20, 8);
++            check(cache.put(image(chat, owner, {{1, 2, 3}})), "park");
++            const bool same = owner == asker;
++            const auto live = cache.best(next, {}, asker), ck = cache.best(branch, {}, asker);
++            check(live.tokens == (same ? 6 : 0) && live.live == same, "the next turn: from the live state under the same salt only");
++            check(ck.tokens == (same ? 3 : 0) && !ck.live, "a branch: from the checkpoint under the same salt only");
++            check(cache.holds(chat, {}, asker) == same, "holds: under the same salt only");
++            const std::vector<ConversationCheckpoint> none;
++            const auto parked = image(chat, owner, {{1, 2, 3}});
++            check((cache.parked_prefix_tokens(next, {}, none, asker) > 0) == same, "parked_prefix_tokens: under the same salt only");
++            const auto direct = conversation_image_prefix(parked, next, {}, asker);
++            check(direct.first == (same ? 6 : 0), "an image in the SSD writer's hands: under the same salt only");
++        }
++    for (const bool exchanged : {false, true}) {   // the same text sent by someone else never drops, replaces or hides a parked conversation
++        ConversationCache cache(1 << 20, 8);
++        check(cache.put(image(chat, A)), "A parks");
++        auto put = [&](const Ids& ids, ReuseKey k) { return exchanged ? cache.put_exchanged(image(ids, k)) : cache.put(image(ids, k)); };
++        check(put(chat, B) && cache.size() == 2, "B parks the same tokens: A's stays");
++        check(put(next, B) && cache.size() == 2, "B's grown one replaces B's only");
++        check(cache.best(next, {}, A).tokens == 6 && cache.best(Ids{1, 2, 3, 4, 5, 6, 7, 8, 9}, {}, B).tokens == 8, "each finds its own");
++        check(put(next, NONE) && cache.size() == 3, "nor does one without a salt");
++        check(put(next, A) && cache.size() == 3, "A's own grown one replaces A's");
++        check(cache.best(Ids{1, 2, 3, 4, 5, 6, 7, 8, 9}, {}, A).tokens == 8, "... and serves A");
++    }
++    {   // supersedes_richer (a slot is not parked when that would drop a parked copy with more checkpoints): the same salt only
++        ConversationCache cache(1 << 20, 8);
++        check(cache.put(image(chat, A, {{1, 2}, {1, 2, 3, 4}})), "A parks with two checkpoints");
++        std::vector<ConversationCheckpoint> one(1);
++        one[0].ids = {1, 2, 3, 4};
++        check(cache.supersedes_richer(next, {}, one, A), "A's slot: the parked copy is richer");
++        check(!cache.supersedes_richer(next, {}, one, B) && !cache.supersedes_richer(next, {}, one, NONE), "someone else's is not concerned");
++    }
++    std::error_code ec;
++    const fs::path root = fs::temp_directory_path() / ("strata-salt-test-" + std::to_string(std::random_device{}()));
++    {   // the session file keeps the salt, so what is read back still belongs to it
++        fs::create_directories(root);
++        const SessionFileIdentity id{1, 2};
++        for (const ReuseKey k : {A, NONE}) {
++            std::string e;
++            size_t n = 0;
++            SavedConversation back;
++            const std::string f = (root / "one.session").string();
++            check(session_file_write(f, image(chat, k), id, n, e), "write");
++            check(session_file_read(f, id, back, n, e) && back.cvec == k && back.live.ids == chat, "read back under its salt");
++        }
++    }
++    {   // the SSD tier: found and superseded under the same salt; a salted entry does not outlive the process
++        const SessionFileIdentity id{0xa1, 5};
++        const uint64_t cap = uint64_t(64) << 20;
++        std::string e;
++        size_t adopted = 0;
++        {
++            ConversationSpill s;
++            check(s.open(root / "spill", cap, e, nullptr, &id, &adopted) && s.persistent(), "open");
++            check(s.put(image(chat, A), id, e) && s.put(image(chat, B), id, e) && s.put(image(chat, NONE), id, e) && s.size() == 3, "three owners, one text: three entries");
++            for (const ReuseKey k : {A, B, NONE}) {
++                const auto m = s.best(next, {}, k);
++                check(m.tokens == 6 && s.find(m.serial)->cvec == k, "each finds its own");
++            }
++            check(s.best(next, {}, ReuseKey(true, 0xe5e)).tokens == 0, "a fourth finds nothing");
++            check(s.drop_superseded(next, {}, B).size() == 1 && s.size() == 2 && s.best(next, {}, A).tokens == 6, "B's grown one drops B's only");
++        }
++        {
++            ConversationSpill s;
++            check(s.open(root / "spill", cap, e, nullptr, &id, &adopted) && adopted == 1, "a restart keeps the one without a salt");
++            check(s.best(next, {}, NONE).tokens == 6 && s.best(next, {}, A).tokens == 0 && s.best(next, {}, B).tokens == 0, "... and nobody's else");
++        }
++    }
++    fs::remove_all(root, ec);
++    std::printf("conversation_cache_salt_test: %d checks, %d failed\n", checks, failed);
++    return failed != 0;
++}
+diff --git a/engine/src/core/conversation_file.cpp b/engine/src/core/conversation_file.cpp
+index d04154c77..6c7fcb9ad 100644
+--- a/engine/src/core/conversation_file.cpp
++++ b/engine/src/core/conversation_file.cpp
+@@ -688,7 +688,7 @@ void put_checkpoint(Out& o, const ConversationCheckpoint& c) {
+ 
+ void put_payload(Out& o, const SavedConversation& s, const std::vector<SessionKvSource>* sources = nullptr) {
+     for (int64_t g : s.geometry) o.i64(g);
+-    o.i64(s.layer_lo); o.i64(s.layer_hi); o.u64(s.cvec ? 1 : 0);
++    o.i64(s.layer_lo); o.i64(s.layer_hi); o.u64(s.cvec.packed());
+     put_checkpoint(o, s.live);
+     o.u64(s.checkpoints.size());
+     for (const auto& c : s.checkpoints) put_checkpoint(o, c);
+@@ -781,8 +781,7 @@ bool get_payload(In& in, SavedConversation& s) {
+     if (in.limits.layer_range &&
+         (in.limits.layer_range->first != s.layer_lo || in.limits.layer_range->second != s.layer_hi))
+         return in.fail("saved with another layer range than this runtime's");
+-    if (cvec > 1) return in.fail("invalid cvec flag");
+-    s.cvec = cvec == 1;
++    s.cvec = ReuseKey::unpack(cvec);   // the control-vector flag, with the cache salt above it
+     if (!get_checkpoint(in, s.live)) return false;
+     uint64_t n = 0;
+     // a checkpoint is at least 8 counts + used = 72 bytes; a K/V layer at least 7 + 5 = 96
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+index c0ce81bfc..2fdbc7f4f 100644
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -14332,7 +14332,7 @@ int main(int argc, char** argv) {
+         // --prefill-pipe: the plan of the prompt segment being read (read_part sets it around its runs), for the
+         // checkpoints taken inside it
+         ConvCheckpoint::PromptPlan seg_plan;
+-        bool cvec_cached = true;   // the control vector's state the live session and the checkpoints were read with
++        strata::core::ReuseKey cvec_cached = true;   // the control vector's state and the cache salt the live session and the checkpoints were read with
+ #ifdef STRATA_WITH_LOOP
+         uint64_t loop_key_cached = strata::kernels::loop_cache_key(
+             strata::kernels::loop_adapter().num_passes, strata::kernels::loop_adapter().cd_omega,
+@@ -14693,7 +14693,7 @@ int main(int argc, char** argv) {
+             const std::vector<int32_t>& ids;
+             const std::vector<ImgKey>& imgs;
+             std::vector<ConvCheckpoint>& checks;          ///< moved apart into stage parts for the capture, put back after
+-            bool cvec;
++            strata::core::ReuseKey cvec;
+ #ifdef STRATA_WITH_LOOP
+             uint64_t loop_key;
+ #endif
+@@ -16775,6 +16775,7 @@ int main(int argc, char** argv) {
+                         strata::prefill::Prefill::pipe_setting(),
+                         o.batch > 0 ? (" batch_slots=" + std::to_string(o.batch) +
+                                        " slot_cache=" + std::to_string(o.prompt_cache > 0 ? 1 : 0) +
++                                       " cache_salt=1"   // salt= is a GEN / BGEN key of this engine
+                                        " batch_groups=" + std::to_string(o.batch_groups) +
+ #ifdef STRATA_WITH_LOOP
+                                        " slot_read=" + std::to_string(slot_read_cap ? 1 : 0)).c_str() : "",
+@@ -17330,7 +17331,7 @@ int main(int argc, char** argv) {
+             int64_t reply0 = 0;            ///< the index in `ids` where its penalty window starts (the last prompt token; 0 with STRATA_PENALTY_PROMPT=1)
+             int pen_n = 0;                 ///< its request's penalty window (penalty_last_n) when it has a repeat / frequency / presence penalty, else 0
+             bool cached = false;           ///< idle, and its sessions still hold `ids`
+-            bool cvec = true;              ///< the control vector setting `ids` were read with
++            strata::core::ReuseKey cvec = true;   ///< the control vector setting and the cache salt `ids` were read with
+             bool img = false;              ///< the conversation has pictures (never reused from the slot)
+             // the checkpoint its prompt read took at the last turn boundary (the history before the new turn's
+             // header): a client's next turn renders the history again WITHOUT this reply's thinking, so it matches
+@@ -17411,7 +17412,8 @@ int main(int argc, char** argv) {
+         // the SAME layer-major pass as the next BGEN's prompt into the named idle slots' sessions (the experts a layer
+         // streams are shared), so their own admissions find the prompt in the slot and read nothing.  BCOK <slot> <tokens>
+         // says a slot holds its prompt; a declined or failed co-read says nothing and costs nothing.
+-        struct CoReq { int slot = -1; std::vector<int64_t> ids; };
++        // BCO <slot> salt=<hex> <ids>: the waiting request's own salt, which the slot keeps whichever BGEN reads it.
++        struct CoReq { int slot = -1; std::vector<int64_t> ids; uint64_t salt = 0; };
+         std::vector<CoReq> co_pending, co_set;
+         auto batch_on = [&] { for (const BSlot& b : bs) if (b.active) return true; return false; };
+         auto try_next_line = [&](std::string& out) -> bool {
+@@ -19005,10 +19007,16 @@ int main(int argc, char** argv) {
+                 if (b >= 0 && b < (int) bs.size()) bs[(size_t) b].stop = true;
+                 continue;
+             }
+-            if (line.rfind("BCO ", 0) == 0) {   // BCO <slot> <id,id,...>: kept for the next BGEN
++            if (line.rfind("BCO ", 0) == 0) {   // BCO <slot> [salt=<hex>] <id,id,...>: kept for the next BGEN
+                 CoReq cr;
+                 char* e1 = nullptr;
+                 cr.slot = (int) std::strtol(line.c_str() + 4, &e1, 10);
++                if (std::strncmp(e1, " salt=", 6) == 0) {
++                    const char* v = e1 + 6;
++                    const size_t n = std::strcspn(v, " ");
++                    if (!strata::core::parse_cache_salt(std::string(v, n).c_str(), cr.salt)) continue;   // (no co-read: its own admission reads it)
++                    e1 += 6 + n;
++                }
+                 for (const char* q = e1; q != nullptr && *q != '\0';) {
+                     while (*q == ' ' || *q == ',') ++q;
+                     if (*q == '\0') break;
+@@ -19404,6 +19412,8 @@ int main(int argc, char** argv) {
+             std::string req_bias_text;
+             bool req_bias_present = false;
+             int req_cvec = 1;   // cvec=0|1: a loaded control vector for this request (on when absent)
++            uint64_t req_salt = 0;       // salt=<hex>: only states read under the same salt are continued from (reuse_key.hpp; absent: none)
++            bool req_salt_bad = false;
+ #ifdef STRATA_WITH_LOOP
+             // Looped adapter per-request overrides (absent = engine start-up defaults):
+             //   loop_passes=N: 1 (stock 48-layer bypass) or the loaded --loop-passes N
+@@ -19468,6 +19478,7 @@ int main(int argc, char** argv) {
+                     if (key == "logit_bias") { req_bias_text = tok.substr(eq + 1); req_bias_present = true; }
+                     else if (key == "pen_from") req_pen_from = std::atoll(tok.c_str() + eq + 1);
+                     else if (key == "cvec") req_cvec = std::atoi(tok.c_str() + eq + 1);
++                    else if (key == "salt") req_salt_bad = !strata::core::parse_cache_salt(tok.c_str() + eq + 1, req_salt);
+ #ifdef STRATA_WITH_LOOP
+                     else if (key == "loop_passes") { req_loop_passes = std::atoi(tok.c_str() + eq + 1); req_loop_passes_set = true; }
+                     else if (key == "loop_cd_omega") req_loop_cd_omega = fv;
+@@ -19550,6 +19561,10 @@ int main(int argc, char** argv) {
+                 req_loop_cd_omega = 0.0f;
+             }
+ #endif
++            if (req_salt_bad) {   // never read as "no salt": that request would share with every other one without a salt
++                std::printf("ERR salt: expected 1 to 16 hex digits, not zero and below 2^63\n");
++                continue;
++            }
+             bool req_df2 = use_df2;   // --draft auto: this request's drafter, decided once the prompt is parsed (below)
+             std::vector<float> req_bias;
+             std::string bias_error;
+@@ -19755,7 +19770,7 @@ int main(int argc, char** argv) {
+                     if ((int32_t) ids[(size_t) i] != pre[(size_t) i]) return false;
+                 return imgs_below(req_imgs, L) == pre_imgs;
+             };
+-            const bool want_cvec = strata::kernels::cvec().loaded() ? req_cvec != 0 : true;
++            const strata::core::ReuseKey want_cvec(strata::kernels::cvec().loaded() ? req_cvec != 0 : true, req_salt);
+ #ifdef STRATA_WITH_LOOP
+             const uint64_t want_loop_key =
+                 strata::kernels::loop_cache_key(req_loop_passes, req_loop_cd_omega, req_loop_cd_thinking);
+@@ -20020,7 +20035,8 @@ int main(int argc, char** argv) {
+                 if (slot_source == b) {
+                     rd_ck = slot_ck;
+                     rd_from = slot_tokens;
+-                } else if (slot_source < 0 && lent_slot == b && !from_live && !bs[(size_t) b].active && bs[(size_t) b].cached) {
++                } else if (slot_source < 0 && lent_slot == b && !from_live && !bs[(size_t) b].active && bs[(size_t) b].cached &&
++                           bs[(size_t) b].cvec == want_cvec) {
+                     // (the main sessions still hold this conversation and would restore the slot's checkpoint there)
+                     for (const ConvCheckpoint& c : bs[(size_t) b].checks)
+                         if ((int64_t) c.ids.size() == resume && starts_with(c.ids, c.imgs)) {
+@@ -20066,7 +20082,7 @@ int main(int argc, char** argv) {
+                     }
+                     std::vector<int32_t> held = std::move(sl.ids);
+                     held.resize((size_t) rd_from);
+-                    const bool held_cvec = sl.cvec;
++                    const strata::core::ReuseKey held_cvec = sl.cvec;
+                     sl = BSlot{};
+                     sl.ids = std::move(held);
+                     sl.checks = std::move(kept);
+@@ -20603,6 +20619,7 @@ int main(int argc, char** argv) {
+                         live = bs[(size_t) slot_source].ids;
+                     }
+                     live_imgs.clear();
++                    cvec_cached = bs[(size_t) slot_source].cvec;   // (the slot's, which is this request's: else the chain copied back is cleared below)
+                     resume = slot_tokens;
+                     from_live = true;
+                     std::fprintf(stderr, "strata batch: slot %d gave back %lld tokens of this conversation (%s) in "
+@@ -20638,6 +20655,7 @@ int main(int argc, char** argv) {
+                     if ((int64_t) c.ids.size() <= parked.tokens && starts_with(c.ids, c.imgs)) checks.push_back(c);
+                 for (const ConvCheckpoint& c : checks)
+                     if ((int64_t) c.ids.size() == parked.tokens) { live = c.ids; live_imgs = c.imgs; }
++                if (donor->cvec != cvec_cached) conversations.take_reuse();   // (the retained K/V is of the other salt's conversation)
+                 cvec_cached = donor->cvec;
+ #ifdef STRATA_WITH_LOOP
+                 loop_key_cached = donor->loop_key;
+@@ -20725,12 +20743,13 @@ int main(int argc, char** argv) {
+ #endif
+                 live_ok = false;
+                 checks.clear();
++                conversations.take_reuse();   // (the retained K/V is of the other salt's conversation)
+                 cvec_cached = want_cvec;
+ #ifdef STRATA_WITH_LOOP
+                 loop_key_cached = want_loop_key;
+ #endif
+             }
+-            if (strata::kernels::cvec().loaded()) strata::kernels::cvec_set_enabled(want_cvec);
++            if (strata::kernels::cvec().loaded()) strata::kernels::cvec_set_enabled(want_cvec.cvec);
+             // this request rewrites every cell from `resume` on, so a checkpoint past it (or not on this prompt's
+             // path) no longer has its cells; the ones kept are prefixes of both the old tokens and the new
+             auto off_path = [&](const ConvCheckpoint& c) {
+@@ -21571,7 +21590,7 @@ int main(int argc, char** argv) {
+                         sl = BSlot{};
+                         sl.ids.assign(c->ids.begin(), c->ids.end() - 1);
+                         sl.cached = true;
+-                        sl.cvec = want_cvec;
++                        sl.cvec = strata::core::ReuseKey(want_cvec.cvec, c->salt);
+                         std::printf("BCOK %d %lld\n", c->slot, (long long) sl.ids.size());
+                     }
+                     std::fflush(stdout);
+diff --git a/terminal/serve/server.py b/terminal/serve/server.py
+index 1091a016c..7aacca41b 100644
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -822,6 +822,12 @@ def configure_batch_telemetry_env(env: dict, cfg: dict, override: bool | None) -
+         env.pop("STRATA_BATCH_TELEMETRY", None)
+ 
+ 
++def slot_salt_of(engine, b: int) -> int:
++    """The cache_salt_id batch slot b's held tokens were read with (0: none)."""
++    salts = getattr(engine, "slot_salt", None)
++    return salts[b] if salts else 0
++
++
+ class StrataEngine:
+     """The resident engine: `strata --serve` reads `GEN <max_new> <ids>` lines and streams `T <id>` lines, then
+     `DONE ...`.  Requests are serialized by the service's FIFO, so one pipe is enough.
+@@ -1124,6 +1130,7 @@ class StrataEngine:
+         # what each slot's sessions hold (prompt + every token a window fed), so a conversation's next turn goes to
+         # the slot that has its start (the engine checks it again); when the slot was last used
+         self.slot_held: list[list[int]] = [[] for _ in range(self.batch)]
++        self.slot_salt: list[int] = [0] * self.batch     # the cache_salt_id slot_held[b] was read with
+         # Inkling-2-Mini: the prompt of the request a slot ran last (valid while slot_held[b] is not empty).  Its engine resumes the
+         # next turn at the end of that prompt (the prompt-end checkpoint), not only from the whole held stream: the reply it
+         # decoded (hidden thinking, a call's own spacing) is never sent back token for token (#6733)
+@@ -1503,6 +1510,27 @@ class StrataEngine:
+             return ""
+         return f" pen_from={orig_len - 1}"
+ 
++    @staticmethod
++    def cache_salt_id(sampling: dict | None) -> int:
++        """`"cache_salt"`: an opaque string; only cached state read under the same one is reused for this request (as vLLM's
++        field of that name).  -> the engine's 63-bit `salt=` value, 0 when the request names none (such requests share
++        among themselves, as before, and with no salted one).  Hashed: the string never reaches the engine or its log."""
++        value = (sampling or {}).get("cache_salt")
++        if value is None:
++            return 0
++        if not isinstance(value, str) or not value:
++            raise ValueError("cache_salt: a non-empty string")
++        digest = hashlib.sha256(b"strata/cache-salt/v1|" + value.encode("utf-8", "surrogatepass")).digest()
++        return int.from_bytes(digest[:8], "big") & ((1 << 63) - 1) or 1
++
++    def check_cache_salt(self, sampling: dict | None) -> int:
++        """cache_salt_id, refused by an engine that would ignore the key: the caller asked for isolation, so sharing
++        silently is not an answer."""
++        salt = self.cache_salt_id(sampling)
++        if salt and not (getattr(self, "info", None) or {}).get("cache_salt"):
++            raise ValueError("cache_salt: this engine does not isolate its prompt cache (no INFO cache_salt=1)")
++        return salt
++
+     @staticmethod
+     def sampling_keys(sampling: dict, *, hy4: bool = False, inkling: bool = False, ling32: bool = False, split: bool = False, q4s: bool = False) -> str:
+         if q4s:
+@@ -1644,6 +1672,9 @@ class StrataEngine:
+         # extends: no conversation checkpoint for it (#830).  It still reuses a cached prefix.  Absent = as before.
+         if sampling.get("strata_checkpoint") is False:
+             keys += " ckpt=0"
++        salt = StrataEngine.cache_salt_id(sampling)
++        if salt:
++            keys += f" salt={salt:016x}"
+         # Looped-core per-request overrides (opt-in; absent = engine start-up defaults).
+         # Unknown GEN keys are ignored by older engines, but NOT by the all-cards split engine (sFNX): its parse_gen ends the request with "GEN: unknown key", so the loop
+         # keys are not sent to it (it has no loop: a request's loop_passes=1, the only value an engine without --loop-adapter accepts, is already what it runs).
+@@ -2128,7 +2159,7 @@ class StrataEngine:
+             self.slot_claims.discard(slot)
+             self.slot_cv.notify_all()
+ 
+-    def _coalesce(self, cancel, lead_prompt):
++    def _coalesce(self, cancel, lead_prompt, salt: int = 0):
+         """STRATA_COALESCE_PREFILL (the caller holds the control lines and sends its BGEN right after): reserve free slots
+         for requests still waiting for the control lines and send their prompts as BCO lines; the engine reads them in the
+         same layer-major pass as the BGEN's prompt.  Each follower finds its slot in cancel._strata_preslot."""
+@@ -2156,18 +2187,21 @@ class StrataEngine:
+                     continue
+                 if getattr(rq, "_strata_co", False) or len(prompt) < 32 or total + len(prompt) > COALESCE_TOKENS:
+                     continue
+-                slot = self.pick_slot(prompt)
++                if getattr(rq, "_strata_cache_salt", 0) != salt:     # (this request's burst only: one salt per read)
++                    continue
++                slot = self.pick_slot(prompt, salt=salt)
+                 if slot is None:
+                     break
+                 self.slot_busy[slot] = True
+                 self.slot_claims.add(slot)
+-                self.slot_held[slot] = []
++                self.slot_held[slot], self.slot_salt[slot] = [], salt
+                 rq._strata_preslot = slot
+                 rq._strata_co = True
+                 total += len(prompt)
+                 picked.append((slot, prompt))
++        key = f"salt={salt:016x} " if salt else ""
+         for slot, prompt in picked:
+-            self._send(f"BCO {slot} {','.join(str(int(t)) for t in prompt)}")
++            self._send(f"BCO {slot} {key}{','.join(str(int(t)) for t in prompt)}")
+         if picked:
+             print(f"[strata] coalesce: {len(picked)} waiting prompt(s) ({total - len(lead_prompt)} tokens) read with this "
+                   f"request's {len(lead_prompt)}", flush=True)
+@@ -2223,14 +2257,14 @@ class StrataEngine:
+             return sum(1 for b in range(self.batch)
+                        if self.slot_busy[b] or now - self.slot_used[b] <= self.PARALLEL_STICKY_S) >= 2
+ 
+-    def _turn_in_slot(self, prompt: list[int]) -> bool:
++    def _turn_in_slot(self, prompt: list[int], salt: int = 0) -> bool:
+         """This prompt is the next turn of a conversation a free slot holds, and several conversations are going on:
+         it is read in that slot (slot_read) instead of on the solo path."""
+         if not self.slot_read or not self._several_chats():
+             return False
+         with self.slot_cv:
+             agreed = {}
+-            return any(not self.slot_busy[b] and self._slot_prefix(b, prompt, agreed) >= self.SLOT_PREFIX_MIN
++            return any(not self.slot_busy[b] and self._slot_prefix(b, prompt, agreed, salt) >= self.SLOT_PREFIX_MIN
+                        for b in range(self.batch))
+ 
+     INKLING_ROUTE_MIN = 32       # a held prefix shorter than this does not decide the slot
+@@ -2255,7 +2289,7 @@ class StrataEngine:
+ 
+     _side_note_said = False      # the "--parallel 2 keeps it" line is printed once per server run
+ 
+-    def _inkling_route(self, prompt: list[int]) -> int:
++    def _inkling_route(self, prompt: list[int], salt: int = 0) -> int:
+         """Inkling-2-Mini with several slots, nothing else running: where this prompt goes.  0 is the solo path (GEN: slot 0, where
+         the drafter works); another number is the slot BGEN reads it in (no drafts there).  The engine keeps one conversation per slot
+         and a request that does not continue it wipes it, so (#6733, the reports of LobeHub / Hermes titles, mstrent's table):
+@@ -2265,7 +2299,7 @@ class StrataEngine:
+         - everything else takes slot 0 as before."""
+         with self.slot_cv:
+             agreed = {}
+-            held = [0 if self.slot_busy[b] else self._slot_prefix(b, prompt, agreed) for b in range(self.batch)]
++            held = [0 if self.slot_busy[b] else self._slot_prefix(b, prompt, agreed, salt) for b in range(self.batch)]
+             best = max(range(self.batch), key=lambda b: (held[b], b == 0))
+             if os.environ.get("STRATA_DEBUG"):
+                 print(f"[strata] route: prompt {len(prompt)} tokens, slots held {[len(x) for x in self.slot_held]}, busy {self.slot_busy}, "
+@@ -2298,6 +2332,7 @@ class StrataEngine:
+             raise EngineDied("the engine is unavailable; this request was not sent")
+         self.progress, self.progress_ms, self.reused = None, 0, 0
+         born = self.gen                                 # the engine process this request is sent to
++        salt = cancel._strata_cache_salt = self.cache_salt_id(sampling)
+         hold = (sampling or {}).get(HOLD_KEY)           # the thinking budget's hold (P2b): the reasoning tokens left when this pass starts, and </think>'s id
+         keys0 = self.sampling_keys({k: v for k, v in (sampling or {}).items() if k != HOLD_KEY},
+                                    hy4=getattr(self, "hy4_engine", False),
+@@ -2362,17 +2397,17 @@ class StrataEngine:
+                 with self.slot_cv:
+                     alone = not any(self.slot_busy) and self.waiting == 0
+                 if getattr(self, "inkling_engine", False) and self.batch > 1:
+-                    solo = alone and left > 1 and not embeddings and self._inkling_route(prompt) == 0
++                    solo = alone and left > 1 and not embeddings and self._inkling_route(prompt, salt) == 0
+                 else:
+-                    solo = alone and left > 1 and not (not embeddings and self._turn_in_slot(prompt))
++                    solo = alone and left > 1 and not (not embeddings and self._turn_in_slot(prompt, salt))
+                 if solo:
+                     if getattr(self, "inkling_engine", False) and self.batch:
+                         if (self.batch == 1 and not self._side_note_said and len(self.slot_held[0]) >= self.SIDE_REQUEST_MIN
+-                                and len(prompt) < self.SIDE_REQUEST_MIN and self._slot_prefix(0, prompt, {}) < self.INKLING_ROUTE_MIN):
++                                and len(prompt) < self.SIDE_REQUEST_MIN and self._slot_prefix(0, prompt, {}, salt) < self.INKLING_ROUTE_MIN):
+                             self._side_note_said = True     # once per server run
+                             print(f"[strata] a side request ({len(prompt)} tokens) replaced the cached chat ({len(self.slot_held[0])} tokens); "
+                                   "--parallel 2 keeps it", flush=True)
+-                        self.slot_held[0] = []              # the solo path is slot 0 of this engine: the read overwrites what it held
++                        self.slot_held[0], self.slot_salt[0] = [], salt     # the solo path is slot 0 of this engine: the read overwrites what it held
+                         self.slot_used[0] = time.time()     # (#7226: the solo path used slot 0 now: the least-recently-used choice and the keep window read it)
+                         if not (" ckpt=0" in keys0 and self.inkling_keep_chats() and prompt[:len(self.slot_prompt[0])] == self.slot_prompt[0]):
+                             self.slot_prompt[0] = list(prompt)   # (a later pass, ckpt=0, keeps the first pass's checkpoint: so does this record, #7226)
+@@ -2401,7 +2436,7 @@ class StrataEngine:
+                         if (reserved is None and not out and not embeddings and yields < self.YIELDS_MAX and
+                                 self._shorter_waiting(len(prompt))):
+                             with self.slot_cv:          # the slot the part read will wait in
+-                                reserved = self.pick_slot(prompt)
++                                reserved = self.pick_slot(prompt, salt=salt)
+                                 if reserved is not None:
+                                     self.slot_busy[reserved] = True
+                                     self.slot_claims.add(reserved)
+@@ -2456,7 +2491,7 @@ class StrataEngine:
+                                 raise QueueWaitExpired("the inference queue wait deadline expired; retry later")
+                             patience = pick_t0 + self.OWN_SLOT_WAIT_S
+                             with self.slot_cv:
+-                                slot = self.pick_slot(prompt, patience_until=patience)
++                                slot = self.pick_slot(prompt, patience_until=patience, salt=salt)
+                                 if slot is not None:
+                                     self.slot_busy[slot] = True
+                                     self.slot_claims.add(slot)
+@@ -2474,7 +2509,7 @@ class StrataEngine:
+                                 self.ctl.release()
+                                 holding = False
+                             with self.slot_cv:
+-                                if self.pick_slot(prompt, patience_until=patience) is None:
++                                if self.pick_slot(prompt, patience_until=patience, salt=salt) is None:
+                                     if (ENGINE_STALL_S or 0) > 0 and time.monotonic() - admit_since >= ENGINE_STALL_S:
+                                         # the stall check of #1317 only watches a request on the control lines; one
+                                         # waiting here is covered by looking for a slot nobody owns, and by saying so
+@@ -2485,7 +2520,7 @@ class StrataEngine:
+                                                   f"for a free slot (busy: {busy}, in use: {sorted(self.slot_claims)}, "
+                                                   f"ending: {sorted(self.slot_releasing)}) (issue #1603)", flush=True)
+                                     self._reap_orphan_slots()
+-                                if self.pick_slot(prompt, patience_until=patience) is None:
++                                if self.pick_slot(prompt, patience_until=patience, salt=salt) is None:
+                                     wait_remaining = deadline - time.monotonic() if deadline is not None else 1.0
+                                     self.slot_cv.wait(timeout=min(1.0, max(0, wait_remaining)))
+                             if cancel.is_set():
+@@ -2497,7 +2532,7 @@ class StrataEngine:
+                                 holding, born = True, self.gen
+                                 lines_q, sq = self.lines, self.slot_q   # (a slot is claimed below, on this engine)
+                     if self._yielded is not None:           # it gave way: the others waiting then go first
+-                        self.slot_held[slot] = list(prompt[:self._yielded[1]])
++                        self.slot_held[slot], self.slot_salt[slot] = list(prompt[:self._yielded[1]]), salt
+                         self._yielded = None
+                         yields += 1
+                         self.ctl.release()
+@@ -2526,14 +2561,14 @@ class StrataEngine:
+                     self.slot_live[slot] = live
+                     self._last_done = None                  # (#879: this admission's DONE decides below)
+                     if COALESCE_PREFILL > 1 and not embeddings:
+-                        self._coalesce(cancel, prompt)
++                        self._coalesce(cancel, prompt, salt)
+                     self._send(f"{head} {','.join(str(int(t)) for t in prompt)}")
+                     if deadline is not None:
+                         cancel._strata_queue_deadline = None
+                     started = getattr(cancel, "_strata_queue_started", None)
+                     if started is not None:
+                         started()
+-                    self.slot_held[slot] = []               # the admission overwrites what the slot held
++                    self.slot_held[slot], self.slot_salt[slot] = [], salt     # the admission overwrites what the slot held
+                     if not (" ckpt=0" in keys0 and self.inkling_keep_chats() and prompt[:len(self.slot_prompt[slot])] == self.slot_prompt[slot]):
+                         self.slot_prompt[slot] = list(prompt)   # (Inkling: valid once the BDONE sets slot_held again; a ckpt=0 pass keeps the first pass's, #7226)
+                     adm_from = len(out)                     # (the admission's own token comes after these)
+@@ -2784,7 +2819,7 @@ class StrataEngine:
+             agreed[b] = lo
+         return agreed[b]
+ 
+-    def _slot_prefix(self, b: int, prompt: list[int], agreed: dict) -> int:
++    def _slot_prefix(self, b: int, prompt: list[int], agreed: dict, salt: int = 0) -> int:
+         """What of `prompt` slot b's cache serves (the caller holds slot_cv): the slot's whole held stream (the prompt
+         and what it decoded) when this prompt continues it, else its turn checkpoint - the engine takes one at the
+         last <|im_start|> of a prompt (the next request of the chat renders the history again, but not the reply it
+@@ -2792,7 +2827,7 @@ class StrataEngine:
+         next turn too (#2518: it was only found by the engine's own source search, after pick_slot had sent it to
+         another slot and the request in that slot had overwritten the chat whose cache the next one needed)."""
+         h = self.slot_held[b]
+-        if not h:
++        if not h or slot_salt_of(self, b) != salt:     # another salt's tokens: the engine continues nothing from them
+             return 0
+         if len(h) < len(prompt) and prompt[:len(h)] == h:
+             return len(h)
+@@ -2824,7 +2859,8 @@ class StrataEngine:
+         i -= window[::-1].index(self.TURN_ID)
+         # a boundary every other held conversation shares as well (the system prompt and tools of one client) says
+         # nothing about whose it is: the old order (an empty slot, then the least recent one) keeps all chats
+-        if not any(self._slot_agree(c, prompt, agreed) < i for c in range(self.batch) if c != b and self.slot_held[c]):
++        if not any(slot_salt_of(self, c) != salt or self._slot_agree(c, prompt, agreed) < i
++                   for c in range(self.batch) if c != b and self.slot_held[c]):
+             return 0
+         return i
+ 
+@@ -2836,7 +2872,7 @@ class StrataEngine:
+         "dflash2" (drafting.engine_info), and the check for "dspark" alone silently turned the slot-0 preference off."""
+         return bool(getattr(self, "inkling_engine", False) and (getattr(self, "info", None) or {}).get("drafting") in ("dspark", "dflash2"))
+ 
+-    def pick_slot(self, prompt: list[int], patience_until: float | None = None) -> int | None:
++    def pick_slot(self, prompt: list[int], patience_until: float | None = None, salt: int = 0) -> int | None:
+         """A free slot for `prompt` (the caller holds slot_cv): the one whose held tokens are the longest start of the
+         prompt (the engine then reads only the rest), else an empty one, else the one used longest ago - so the
+         conversations other slots hold stay for their next turns.  None: every slot is busy."""
+@@ -2845,7 +2881,7 @@ class StrataEngine:
+             # the first pass's slot is still being released: it waits for that slot, instead of taking the only free one (the chat's) and wiping it
+             for b in range(self.batch):
+                 sp = self.slot_prompt[b]
+-                if self.slot_busy[b] and sp and len(prompt) > len(sp) and prompt[:len(sp)] == sp:
++                if self.slot_busy[b] and slot_salt_of(self, b) == salt and sp and len(prompt) > len(sp) and prompt[:len(sp)] == sp:
+                     return None
+         free = [b for b in self.slot_order if not self.slot_busy[b]]
+         if not free:
+@@ -2862,7 +2898,7 @@ class StrataEngine:
+                 return any(self.slot_busy[x] for x in range(b + 1, g0 + gs))
+             return min(free, key=lambda b: (not fills_hole(b), self.slot_order.index(b)))
+         agreed = {}
+-        held_prefix = lambda b: self._slot_prefix(b, prompt, agreed)
++        held_prefix = lambda b: self._slot_prefix(b, prompt, agreed, salt)
+         best = max(free, key=held_prefix)
+         # #7226: slot 0 holds a long chat and another slot is free: the drafter's preference gives way (the chat keeps its slot; the request takes an empty or the
+         # least recently used slot below).  STRATA_INKLING_KEEP_CHATS=0 brings back the 0.2.22 rule.
+@@ -2908,6 +2944,7 @@ class StrataEngine:
+             raise EngineDied("the engine is unavailable; this request was not sent")
+         bias_api.validate_request(sampling or {}, self, None)
+         refuse_for_split(self, sampling or {})
++        self.check_cache_salt(sampling)
+         if getattr(self, "batch", 0):
+             yield from self.generate_batched(ids, max_new, sampling, cancel, embeddings)
+             return
+@@ -6408,6 +6445,15 @@ class Service:
+             if ka is not None:
+                 ka.release()
+ 
++    def validate_cache_salt(self, req: dict) -> None:
++        """A `cache_salt` of the wrong type, or one the loaded engine cannot honour, is a 400 before anything is sent."""
++        if not isinstance(req, dict) or req.get("cache_salt") is None:
++            return
++        check = getattr(self.engine, "check_cache_salt", None)
++        if check is None:
++            raise ValueError("cache_salt: this engine does not isolate its prompt cache")
++        check(req)
++
+     def validate_loop_request(self, req: dict) -> None:
+         """Check per-request ``loop_passes`` against the loaded engine's ``INFO loop_passes`` before sending a request."""
+         if not isinstance(req, dict):
+@@ -8891,6 +8937,7 @@ def make_handler(svc: Service):
+             stop_strings(req)                                 # ... and so is a bad stop / stop_sequences
+             check_request_sampling(req)                       # ... and a sampling field of the wrong type
+             svc.validate_loop_request(req)                    # ... and an unsupported loop_passes value
++            svc.validate_cache_salt(req)                      # ... and a cache_salt nothing would honour
+             cancel = threading.Event()
+             self._watch_client(cancel)                       # #430 #431 (#1999: before prepare, which can take long)
+             ids, thinking, max_new = svc.prepare(messages, tools, kw, max_new, force=force, req=req, cancel=cancel)
+@@ -9138,6 +9185,7 @@ def make_handler(svc: Service):
+             svc.load()
+             try:
+                 svc.validate_loop_request(req)
++                svc.validate_cache_salt(req)
+             except ValueError as e:
+                 raise ResponsesError(str(e), str(e).partition(":")[0]) from None
+             # #924 (opt-in): a Codex compaction request is rendered with its conversation's tools, so its prompt
+@@ -9198,6 +9246,7 @@ def make_handler(svc: Service):
+             stop_strings(req)                                 # ... and so is a bad stop / stop_sequences
+             check_request_sampling(req)                       # ... and a sampling field of the wrong type
+             svc.validate_loop_request(req)                    # ... and an unsupported loop_passes value
++            svc.validate_cache_salt(req)                      # ... and a cache_salt nothing would honour
+             cancel = threading.Event()
+             self._watch_client(cancel)                       # #430 #431 (#1999: before prepare, which can take long)
+             try:
+diff --git a/terminal/serve/test_cache_salt.py b/terminal/serve/test_cache_salt.py
+new file mode 100644
+index 000000000..1428dfffc
+--- /dev/null
++++ b/terminal/serve/test_cache_salt.py
+@@ -0,0 +1,239 @@
++"""`"cache_salt"`: only cached state read under the same salt is reused for a request (vLLM's field of that name).
++
++The rule itself is the engine's (engine/src/core/conversation_cache_salt_test.cpp).  Here: the server hands every
++request's salt to the engine on each path (solo, batch slot, a read that gave way), keeps its own picture of the slots
++apart by salt, and refuses a salt that the running engine would ignore."""
++import json
++import threading
++import time
++import unittest
++import urllib.error
++import urllib.request
++from unittest import mock
++
++from serve import server
++from serve import test_parallel
++from serve.server import StrataEngine
++
++A, B = "a" * 64, "b" * 64
++
++
++def salted_engine(script: str, says: bool = True) -> str:
++    """FAKE_BATCH that keeps what it read, per salt, as the engine does: a prompt reuses the longest held start that was
++    read under its own salt (0 tokens when there is none), and every request's salt is logged."""
++    def sub(old, new):
++        nonlocal script
++        assert script.count(old) == 1, (script.count(old), old)
++        script = script.replace(old, new)
++    if says:
++        sub('print("INFO engine=0.1.39"', 'print("INFO engine=0.1.39 cache_salt=1"')
++    sub("def reused(ids):", '''kept = []
++cur = [0]
++def took(f, ids):
++    salt = next((w[5:] for w in f if w.startswith("salt=")), "-")
++    ids = [int(x) for x in ids]
++    cur[0] = max((len(h) for s, h in kept if s == salt and len(h) < len(ids) and ids[:len(h)] == h), default=0)
++    kept.append((salt, ids[:-1]))
++    if log:
++        log.write(f"SALT {f[0]} {salt} {cur[0]}\\n"); log.flush()
++def reused(ids):
++    return cur[0]
++def unused(ids):''')
++    sub('''        ids = f[-1].split(",")
++''', '''        ids = f[-1].split(",")
++        took(f, ids)
++''')
++    return script
++
++
++class SaltId(unittest.TestCase):
++    def test_same_string_same_id_and_every_other_string_another(self):
++        ids = [StrataEngine.cache_salt_id({"cache_salt": s}) for s in (A, B, "a", "é", " ")]
++        self.assertEqual(len(set(ids)), len(ids))
++        self.assertEqual(ids[0], StrataEngine.cache_salt_id({"cache_salt": A}))
++        self.assertTrue(all(0 < i < 1 << 63 for i in ids))
++
++    def test_absent_and_null_are_no_salt(self):
++        for sampling in (None, {}, {"cache_salt": None}):
++            self.assertEqual(StrataEngine.cache_salt_id(sampling), 0)
++
++    def test_anything_else_is_refused_not_read_as_no_salt(self):
++        for bad in ("", 0, 1, True, False, [], {}, ["a"]):
++            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "cache_salt"):
++                StrataEngine.cache_salt_id({"cache_salt": bad})
++
++    def test_the_engine_key(self):
++        base = {"temperature": 0.7, "top_p": 0.9}
++        plain, salted = StrataEngine.sampling_keys(base), StrataEngine.sampling_keys({**base, "cache_salt": A})
++        self.assertNotIn("salt", plain)
++        self.assertEqual(salted, plain + f" salt={StrataEngine.cache_salt_id({'cache_salt': A}):016x}")
++        self.assertNotIn(A, salted)
++
++
++class SlotsBySalt(unittest.TestCase):
++    engine = test_parallel.PickSlot.engine
++
++    def held(self, held, salts):
++        e = self.engine(len(held))
++        e.slot_held, e.slot_salt = held, salts
++        return e
++
++    def test_only_the_same_salt_goes_back_to_the_slot(self):
++        e = self.held([[1, 2, 3], []], [7, 0])
++        self.assertEqual(e.pick_slot([1, 2, 3, 4], salt=7), 0)
++        self.assertEqual(e.pick_slot([1, 2, 3, 4], salt=8), 1)
++        self.assertEqual(e.pick_slot([1, 2, 3, 4]), 1)
++
++    def test_no_salt_is_a_group_of_its_own(self):
++        e = self.held([[1, 2, 3], []], [0, 0])
++        self.assertEqual(e.pick_slot([1, 2, 3, 4]), 0)
++        self.assertEqual(e.pick_slot([1, 2, 3, 4], salt=7), 1)
++
++    def test_the_choice_does_not_depend_on_what_another_salts_slot_holds(self):
++        for theirs in ([1, 2, 3], [9, 9, 9]):
++            with self.subTest(theirs=theirs):
++                e = self.held([theirs, [5, 5, 5], [6, 6, 6]], [7, 8, 8])
++                e.slot_used = [3.0, 2.0, 1.0]
++                self.assertEqual(e.pick_slot([1, 2, 3, 4], salt=8), 2)
++
++    def test_a_fixture_or_engine_without_the_list_is_as_before(self):
++        e = self.engine(2)
++        if hasattr(e, "slot_salt"):
++            del e.slot_salt
++        e.slot_held = [[], [1, 2, 3]]
++        self.assertEqual(e.pick_slot([1, 2, 3, 4]), 1)
++
++    def coalesced(self, salt):
++        """The waiting requests a leader with `salt` took along, and the lines sent for them."""
++        e = self.held([[], [], [], []], [0] * 4)
++        e.arrivals, sent = [time.monotonic()] * 8, []
++        e.slot_cv, e.slot_claims = threading.Condition(), set()
++        e._send = sent.append
++        lead = threading.Event()
++        waiting = []
++        for own in (7, 8, 0, 7):
++            rq = threading.Event()
++            rq._strata_cache_salt = own
++            waiting.append(rq)
++        e.wait_lens = [[64, 0.0, True, [n + 1] * 64, rq] for n, rq in enumerate(waiting)]
++        with mock.patch.multiple(server, COALESCE_PREFILL=8, COALESCE_MIN_REQS=1, COALESCE_WAIT_MS=0, COALESCE_BURST_MS=60000,
++                                 COALESCE_TOKENS=100000):
++            e._coalesce(lead, [9] * 64, salt)
++        return [getattr(rq, "_strata_preslot", None) is not None for rq in waiting], sent
++
++    def test_a_coalesced_read_takes_only_the_leaders_salt(self):
++        taken, sent = self.coalesced(7)
++        self.assertEqual(taken, [True, False, False, True])
++        # each line names the salt: the engine labels the slot with it, also when another request's BGEN reads the line
++        self.assertEqual([line.split(" ")[2:] for line in sent],
++                         [["salt=0000000000000007", ",".join([str(n)] * 64)] for n in (1, 4)])
++
++    def test_a_coalesced_read_without_a_salt_sends_the_line_as_before(self):
++        taken, sent = self.coalesced(0)
++        self.assertEqual(taken, [False, False, True, False])
++        self.assertEqual([line.split(" ")[2:] for line in sent], [[",".join(["3"] * 64)]])
++
++
++class OverHttp(test_parallel.FakeEngineCase):
++    """The real StrataEngine and Service behind HTTP."""
++
++    def start(self, slots, says=True, **kw):
++        with mock.patch.object(test_parallel, "FAKE_BATCH", salted_engine(test_parallel.FAKE_BATCH, says)):
++            super().start(slots, reuse=True, **kw)
++
++    def post(self, path, body):
++        req = urllib.request.Request(self.base + path, data=json.dumps(body).encode(),
++                                     headers={"Content-Type": "application/json", "anthropic-version": "2023-06-01"})
++        with urllib.request.urlopen(req, timeout=30) as r:
++            return json.loads(r.read().decode())
++
++    TEXT = "the shared start " * 20
++    CALLS = {
++        "/v1/chat/completions": (lambda t: {"messages": [{"role": "user", "content": t}], "max_tokens": 16, "reasoning_effort": "none"},
++                                 lambda r: r["usage"]["prompt_tokens_details"]["cached_tokens"]),
++        "/v1/responses": (lambda t: {"input": t, "max_output_tokens": 16, "reasoning": {"effort": "none"}},
++                          lambda r: r["usage"]["input_tokens_details"]["cached_tokens"]),
++        "/v1/messages": (lambda t: {"model": "m", "messages": [{"role": "user", "content": t}], "max_tokens": 16},
++                         lambda r: r["usage"]["cache_read_input_tokens"]),
++    }
++
++    def cached(self, path, text, salt=None):
++        body, figure = self.CALLS[path]
++        return figure(self.post(path, {**body(text), **({"cache_salt": salt} if salt else {})}))
++
++    def salts(self):
++        return [x.split()[1:3] for x in self.log.read_text().splitlines() if x.startswith("SALT ")]
++
++    def test_reuse_is_within_one_salt_on_every_api(self):
++        for path in self.CALLS:
++            with self.subTest(path):
++                self.start(2)
++                try:
++                    self.assertEqual(self.cached(path, self.TEXT, A), 0)
++                    self.assertGreater(self.cached(path, self.TEXT, A), 300)      # the same person: as before
++                    self.assertEqual(self.cached(path, self.TEXT, B), 0)          # somebody else, the very same prompt
++                    self.assertEqual(self.cached(path, self.TEXT), 0)             # no salt: not the salted ones'
++                    self.assertGreater(self.cached(path, self.TEXT), 300)         # ... but each other's, as before
++                    self.assertEqual(len({s for _, s in self.salts()}), 3)
++                finally:
++                    self.tearDown()
++                    self.httpd = self.engine = self.tmp = None
++
++    def test_two_at_once_keep_their_own_salts_in_the_slots(self):
++        self.start(2, slot_cache=True)
++        def go(text, salt):
++            self.post("/v1/chat/completions", {"messages": [{"role": "user", "content": text}], "max_tokens": 64,
++                                               "reasoning_effort": "none", "cache_salt": salt})
++        first = threading.Thread(target=go, args=("LONGREPLY " + self.TEXT, A))
++        first.start()
++        time.sleep(0.15)
++        go("LONGREPLY " + self.TEXT, B)
++        first.join(30)
++        time.sleep(0.2)
++        want = {f"{StrataEngine.cache_salt_id({'cache_salt': s}):016x}" for s in (A, B)}
++        self.assertEqual({s for _, s in self.salts()}, want)
++        self.assertIn("BGEN", {kind for kind, _ in self.salts()})
++        held = {self.engine.slot_salt[b] for b in range(2) if self.engine.slot_held[b]}
++        self.assertTrue(held and held <= {int(s, 16) for s in want}, held)
++
++    def test_a_read_that_gave_way_leaves_its_salt_on_the_slot(self):
++        self.start(3)
++        done = {}
++        def go(name, text, salt):
++            done[name] = self.post("/v1/chat/completions", {"messages": [{"role": "user", "content": text}], "max_tokens": 16,
++                                                            "reasoning_effort": "none", "cache_salt": salt})
++        long = threading.Thread(target=go, args=("long", "x" * 3000, A))
++        long.start()
++        time.sleep(0.2)
++        go("short", "hi", B)
++        long.join(30)
++        self.assertIn("YIELD", self.log.read_text())
++        self.assertEqual({len(v["choices"][0]["message"]["content"]) > 0 for v in done.values()}, {True})
++        a = f"{StrataEngine.cache_salt_id({'cache_salt': A}):016x}"
++        self.assertGreaterEqual([s for _, s in self.salts()].count(a), 2)         # both legs of the long read name it
++        for b, held in enumerate(self.engine.slot_held):
++            if len(held) > 2000:
++                self.assertEqual(self.engine.slot_salt[b], int(a, 16))
++
++    def test_an_engine_that_would_ignore_it_refuses_the_request(self):
++        self.start(2, says=False)
++        for path in self.CALLS:
++            with self.subTest(path), self.assertRaises(urllib.error.HTTPError) as e:
++                self.cached(path, self.TEXT, A)
++            self.assertEqual(e.exception.code, 400)
++            self.assertIn("cache_salt", e.exception.read().decode())
++            self.cached(path, self.TEXT)                                          # without one: served as before
++        self.assertEqual({s for _, s in self.salts()}, {"-"})
++
++    def test_a_malformed_salt_is_a_400(self):
++        self.start(2)
++        body = self.CALLS["/v1/chat/completions"][0]("hi")
++        for bad in ("", 7, True, ["a"]):
++            with self.subTest(bad=bad), self.assertRaises(urllib.error.HTTPError) as e:
++                self.post("/v1/chat/completions", {**body, "cache_salt": bad})
++            self.assertEqual(e.exception.code, 400)
++        self.assertEqual(self.salts(), [])
++
++
++if __name__ == "__main__":
++    unittest.main()

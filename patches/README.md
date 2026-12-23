@@ -1,5 +1,7 @@
 # Patches for Strata
 
+## `strata-0.1.45/`
+
 `strata-0.1.45/` holds three upstream commits for Strata 0.1.45 (`477ac13cb`), as `git format-patch` wrote them, with
 the authors' email addresses left out:
 
@@ -17,5 +19,29 @@ GIT_COMMITTER_NAME=strata-p100-deployment GIT_COMMITTER_EMAIL= \
 ```
 
 Why each one and how they were tested: [docs/engine-experiments.md](../docs/engine-experiments.md#three-upstream-fixes-on-0145-plan-and-criteria).
+
+## `strata-0.2.28/`
+
+One commit for Strata 0.2.28 (`e654c3151`), written for this service and not an upstream commit. It is not deployed:
+`config/deployed-artifacts.sha256` pins `e654c3151` without it.
+
+| Patch | What it does |
+|---|---|
+| 0001 | A request's `cache_salt` limits which cached prompt states it continues from |
+
+A request may carry `cache_salt`, a non-empty string. It continues only from states read under the same value, in the
+live session, the batch slots and the parked conversations. Requests without the field share with each other, as
+without the patch. The engine and `terminal/serve/server.py` change together: with `--batch`, the engine's INFO line
+has `cache_salt=1`, and the server answers 400 to a `cache_salt` when its engine does not have it.
+
+Applied on `e654c3151` with a fixed committer, it gives the commit `3cca586da5326015355e13e14476be12d972b6d7`:
+
+```bash
+GIT_COMMITTER_NAME=strata-p100-deployment GIT_COMMITTER_EMAIL= \
+  git am --committer-date-is-author-date ~/dev/p100-q3-deployment/patches/strata-0.2.28/*.patch
+```
+
+Its tests run without a GPU: `conversation_cache_salt_test` (CMake option `STRATA_BUILD_CONVERSATION_TESTS`), and in
+`terminal/`, `python3 -B -m unittest serve.test_cache_salt`. It has not been built with nvcc or run on a GPU.
 
 Strata is under the MIT License, and so are these patches: see [`results/LICENSE-strata.txt`](../results/LICENSE-strata.txt).

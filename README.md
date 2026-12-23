@@ -73,7 +73,7 @@ The engine ran until 2026-10-19, the model until 2026-10-20.
 | `tests/` | Unit tests, and the stub harnesses of the `bench/` drivers |
 | `bench/` | Load, latency and robustness tests, A/B tests of engine versions, switches and models, tracing, and the engine build script |
 | `results/` | Raw test results ([index](results/README.md)) |
-| `patches/` | Upstream Strata commits applied to the deployed release ([list](patches/README.md)) |
+| `patches/` | Strata commits to apply to a release: upstream ones, and one written for this service ([list](patches/README.md)) |
 | `examples/requests/` | Example API requests |
 | `docs/` | Documentation, listed below. `docs/images/`: this page's figures and `readme_figures.py`, which draws them from measured runs |
 | `.github/workflows/` | CI: `test.yml` runs `scripts/test.sh --repo-only --harnesses --jobs 6` |

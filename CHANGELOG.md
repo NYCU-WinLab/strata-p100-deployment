@@ -2,6 +2,14 @@
 
 Notable changes to this machine and this repository, newest first. There are no version numbers; sections are by date. The categories follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-24
+
+### Added
+
+- `patches/strata-0.2.28/`: a commit for Strata 0.2.28 that lets a request limit which cached prompt states it
+  continues from (`cache_salt`). It is not deployed, and it has not been built with nvcc or run on a GPU
+  ([patches](patches/README.md)).
+
 ## 2026-12-20
 
 ### Changed
