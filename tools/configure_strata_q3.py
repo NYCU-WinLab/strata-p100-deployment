@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Tune an existing Strata GSQ-RCO IQ3_XXS or IQ3_S configuration for four P100 GPUs.
 
-Audited source: e654c31512de7dce66cd767c210ffb28d8e26fb9 (v0.2.28; checked on 2026-12-08: its server runs from
+Audited source: 3cca586da5326015355e13e14476be12d972b6d7 (v0.2.28, e654c3151, with patches/strata-0.2.28, which changes
+neither terminal/setup.py nor terminal/serve/server_parts/http_api.py and adds no engine option.  e654c3151 was checked
+on 2026-12-08: its server runs from
 terminal/, and terminal/serve/server_parts/http_api.py's split_joined_args and lift_reasoning_effort_arg are 0.1.45's
 code; the server fields below, terminal/setup.py's upgrade_config and the engine's options this tool writes are read as
 before.  Before it: 58912b24b, v0.1.45 with patches/strata-0.1.45, checked on 2026-12-07; v0.1.45, 477ac13cb, on
@@ -36,7 +38,7 @@ import sys
 import tempfile
 from typing import Any
 
-SOURCE_COMMIT = "e654c31512de7dce66cd767c210ffb28d8e26fb9"
+SOURCE_COMMIT = "3cca586da5326015355e13e14476be12d972b6d7"
 PROFILES = {    # "split": "model" takes the model's own cuts (MODEL_CUTS)
     "deployed": {"reserve": 1536, "prefill": "2048", "ple_io": "ram", "split": "model", "park_mib": 8192},
     "baseline": {"reserve": 1536, "prefill": "2048", "ple_io": "mmap", "split": "equal", "park_mib": 0},

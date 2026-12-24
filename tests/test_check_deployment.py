@@ -41,12 +41,14 @@ class TheKey(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.d, True)
         self.seen = seen = []
         self.keyless = keyless = {"status": 200}
+        self.metrics = metrics = {"engine": {"cache_salt": 1}}
 
         class H(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 seen.append((self.path, self.headers.get("Authorization")))
                 body = {"/health": {"status": "ok", "loaded": True, "model": "m", "max_context": 1},
-                        "/v1/models": {"object": "list", "data": [{"id": "m"}]}}.get(self.path, {})
+                        "/v1/models": {"object": "list", "data": [{"id": "m"}]},
+                        "/metrics": metrics}.get(self.path, {})
                 data = json.dumps(body).encode()
                 self.send_response(200 if self.headers.get("Authorization") else keyless["status"])
                 self.send_header("Content-Type", "application/json")
@@ -92,12 +94,12 @@ class TheKey(unittest.TestCase):
     def test_the_key_goes_in_a_header_file_never_on_a_command_line(self):
         r = self.run_check(STRATA_KEY=KEY)
         calls = self.calls()
-        self.assertEqual(len(calls), 5, r.stdout + r.stderr)          # /health, /v1/models 3 times, /v1/status
+        self.assertEqual(len(calls), 6, r.stdout + r.stderr)          # /health, /v1/models 3 times, /v1/status, /metrics
         for c in calls:
             self.assertEqual(c["args"][0], "-q", c["args"])          # first, or curl reads ~/.curlrc
             self.assertFalse(any(KEY in a for a in c["args"]), "the key is on curl's command line")
         keyed = [c for c in calls if "header" in c]
-        self.assertEqual(len(keyed), 4, calls)                        # the fifth asks without a key, on purpose
+        self.assertEqual(len(keyed), 5, calls)                        # one asks without a key, on purpose
         for c in keyed:
             h = c["header"]
             self.assertEqual((h["mode"], h["dir_mode"]), (0o600, 0o700), h)
@@ -105,9 +107,19 @@ class TheKey(unittest.TestCase):
             self.assertFalse(os.path.exists(h["path"]) or os.path.exists(os.path.dirname(h["path"])),
                              "the header file was left behind")
         self.assertEqual(sorted(p for p, _ in self.seen),
-                         ["/health", "/v1/models", "/v1/models", "/v1/models", "/v1/status"])
+                         ["/health", "/metrics", "/v1/models", "/v1/models", "/v1/models", "/v1/status"])
         self.assertEqual({a for _, a in self.seen}, {f"Bearer {KEY}", None})
         self.assertIn('"loaded": true', (self.d / "calls.jsonl.jq").read_text())   # not sent to ~/.curlrc's /dev/null
+
+    @unittest.skipUnless(shutil.which("jq"), "machine: no jq")
+    def test_an_engine_without_cache_salt_is_a_problem(self):
+        (self.d / "bin" / "jq").write_text(f'#!/bin/sh\nexec {shutil.which("jq")} "$@"\n')    # the stand-in says yes to all
+        said = "PROBLEM: /metrics does not show engine.cache_salt = 1"
+        for engine, wrong in (({"cache_salt": 1}, False), ({}, True), ({"cache_salt": 0}, True)):
+            with self.subTest(engine=engine):
+                self.metrics["engine"] = engine
+                r = self.run_check(STRATA_KEY=KEY)
+                self.assertEqual(said in r.stdout, wrong, r.stdout + r.stderr)
 
     def test_the_gateways_socket_counts(self):
         r = self.run_check()
@@ -123,7 +135,7 @@ class TheKey(unittest.TestCase):
 
     def test_no_key_no_header(self):
         r = self.run_check()
-        self.assertEqual(len(self.calls()), 5, r.stdout + r.stderr)
+        self.assertEqual(len(self.calls()), 6, r.stdout + r.stderr)
         for c in self.calls():
             self.assertNotIn("-H", c["args"])
         self.assertEqual({a for _, a in self.seen}, {None})
@@ -249,7 +261,7 @@ class TheKey(unittest.TestCase):
                 self.run_check(url, STRATA_KEY=KEY, **{var: f"http://127.0.0.1:{proxy.server_address[1]}"})
                 self.assertEqual(proxied, [], f"requests went to the proxy of {var}")
                 self.assertEqual(sorted(p for p, _ in self.seen),
-                                 ["/health", "/v1/models", "/v1/models", "/v1/models", "/v1/status"])
+                                 ["/health", "/metrics", "/v1/models", "/v1/models", "/v1/models", "/v1/status"])
                 self.assertEqual({a for _, a in self.seen}, {f"Bearer {KEY}", None})
 
 

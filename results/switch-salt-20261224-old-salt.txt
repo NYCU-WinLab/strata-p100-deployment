@@ -1,0 +1,5 @@
+/metrics engine.cache_salt: None
+cache_salt: 5 -> answered (a server with the patch answers 400)
+alone: prompt tokens [4797, 4797, 4797, 4797]; cached with salt A, A, B, none: [0, 4792, 4792, 4792]; requests running before each: [0, 0, 0, 0] -> NOT as required
+with three others: prompt tokens [4797, 4797, 4797, 4797]; cached with salt A, A, B, none: [0, 4792, 4792, 4792]; requests running before each: [3, 4, 3, 3] -> NOT as required
+rc=1

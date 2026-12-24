@@ -1,0 +1,100 @@
+The engine of Strata 0.2.28 with patches/strata-0.2.28 (commit 3cca586da5326015355e13e14476be12d972b6d7), built on this
+machine on 2026-12-24.  Only the C++ objects that depend on a file the patch changes were compiled; every other object
+is from the build of 2026-12-08 in ~/dev/strata-0.2.28, whose binary was the deployed engine.
+
+The tree: a copy of ~/dev/strata-0.2.28 (with its build directory) at ~/dev/strata-0.2.28-salt, registered as a
+worktree of ~/dev/strata-git, the patch applied with the command in patches/README.md.  Its build directory was
+configured again with cmake 4.4.3 (of ~/dev/strata-0.1.45-fixes/.venv): the cache of 2026-12-08 names a venv that is gone.
+
+== files under engine/ that the patch changes
+engine/CMakeLists.txt
+engine/include/strata/core/conversation_cache.hpp
+engine/include/strata/core/conversation_snapshot.hpp
+engine/include/strata/core/conversation_spill.hpp
+engine/include/strata/core/reuse_key.hpp
+engine/src/core/conversation_cache_salt_test.cpp
+engine/src/core/conversation_file.cpp
+engine/src/program/generate.cpp
+
+== objects that depend on one of them (ninja -t deps)
+CMakeFiles/strata_engine.dir/src/core/conversation_snapshot.cpp.o
+CMakeFiles/strata_engine.dir/src/core/conversation_state.cpp.o
+CMakeFiles/strata_engine.dir/src/core/conversation_file.cpp.o
+CMakeFiles/strata.dir/src/program/generate.cpp.o
+objects with recorded dependencies: 137
+
+A full build was not run: ninja would have compiled everything, because the C++ headers of the system were updated
+after 2026-12-08 (dpkg: gcc-11 and libstdc++-11-dev to 11.4.0-1ubuntu1~22.04.4 on 12-13 and .5 on 12-16).
+
+== the script, run in a private mount namespace with the copy mounted at ~/dev/strata-0.2.28, the path the build
+== directory was configured for, in a scope with MemoryMax=2G, at nice 19 on CPUs 1-7
+#!/bin/sh
+# Runs inside a private mount namespace in which the copy is mounted at the path the build directory was made for.
+# Compiles the 4 objects that depend on a file of the cache_salt patch, then re-archives and links.  Nothing else.
+set -eu
+NJ=$HOME/dev/strata-0.1.45-fixes/.venv/bin/ninja
+mount --bind "$HOME/dev/strata-0.2.28-salt" "$HOME/dev/strata-0.2.28"
+cd "$HOME/dev/strata-0.2.28/terminal/build-cuda12"
+export PATH="$HOME/cuda-12.9/bin:$PATH"
+[ -e strata.e654c3151 ] || cp -p strata strata.e654c3151
+"$NJ" -t commands strata > commands.txt
+run() {
+    n=$(grep -c -F -- "$1" commands.txt) || true
+    [ "$n" = 1 ] || { echo "expected one command for '$1', found $n" >&2; exit 1; }
+    echo "[$(date +%T)] $2"
+    sh -c "$(grep -F -- "$1" commands.txt)"
+}
+for o in strata_engine.dir/src/core/conversation_state.cpp.o strata_engine.dir/src/core/conversation_snapshot.cpp.o \
+         strata_engine.dir/src/core/conversation_file.cpp.o strata.dir/src/program/generate.cpp.o; do
+    run "-o CMakeFiles/$o -c " "compile ${o##*/}"
+done
+run "ar qc libstrata_engine.a " "archive libstrata_engine.a"
+run " -o strata " "link strata"
+ls -l strata strata.e654c3151 | awk '{print $5, $NF}'
+sha256sum strata strata.e654c3151 | cut -c1-16,65-
+echo "cache_salt strings: new=$(strings strata | grep -c cache_salt) old=$(strings strata.e654c3151 | grep -c cache_salt)"
+
+== its commands against those of the 2026-12-08 build directory (ninja -t commands strata)
+the four compile commands and the link command are identical; the archive command names the same 19 objects in the same
+order and differs only in the path of the cmake that removes the old archive
+
+== output
+[14:24:18] compile conversation_state.cpp.o
+[14:24:24] compile conversation_snapshot.cpp.o
+[14:24:30] compile conversation_file.cpp.o
+[14:24:36] compile generate.cpp.o
+[14:28:12] archive libstrata_engine.a
+[14:28:12] link strata
+cache_salt strings: new=2 old=0
+
+== sha256 (the second file is the binary the build started from, the pinned engine of config/deployed-artifacts.sha256)
+8dfde6b1dc30b57ee5fca817e2dd2dce8bffc559797de98707e1f5328890577c  strata
+53a42c672e7164d33ee69e29ade8f05ecea69f406c85b909f3ed60db2a028683  strata.e654c3151
+
+== compiler warnings in the four objects, by line of generate.cpp; none is in a hunk of the patch
+line 1458: ' ' flag used with ‘%s’ gnu_printf format
+line 9854: unused variable ‘lay’
+line 9880: unused variable ‘lay’
+line 10014: unused variable ‘lay’
+line 18927: unused variable ‘w’
+
+== shared libraries (ldd): the same names as the deployed engine's, none missing
+diff of the two lists of names: 0 lines; 'not found' in the new binary's: 0
+  /lib64/ld-linux-x86-64.so.2
+  libc.so.6
+  libcublasLt.so.12
+  libcublas.so.12
+  libcudart.so.12
+  libdl.so.2
+  libgcc_s.so.1
+  libm.so.6
+  libpthread.so.0
+  librt.so.1
+  libstdc++.so.6
+  linux-vdso.so.1
+
+== BUILD.json of the new tree: the deployed engine's, with "src" changed by hand from git-e654c3151 to git-3cca586da
+13c13
+<  "src": "git-e654c3151",
+---
+>  "src": "git-3cca586da",

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Read-only health and acceptance check for the Strata service on 4x P100 (IQ3_XXS or IQ3_S, config/profile.conf).  Exits 1 when the service, its
-# timer, the ARC cap, the gateway's socket, the API or its key is not as deployed (a problem line says which), 0 otherwise.
+# timer, the ARC cap, the gateway's socket, the API, its key or the engine's cache_salt is not as deployed (a problem line
+# says which), 0 otherwise.
 # Usage: scripts/check-deployment.sh [base-url]   (default http://127.0.0.1:8080)
 # The key is STRATA_KEY, else, for an address on this machine, ~/.config/strata/local-api-key.
 # The key goes to curl in a header file of its own (0600, in a directory of its own), never on a command line, which
@@ -59,6 +60,9 @@ case $mode in
 esac
 curl -q --noproxy '*' -fsS -m 10 "${AUTH[@]}" "$URL/v1/status" |
   jq -c '{engine, concurrency, context: .context.native, activity}' || true
+# patches/strata-0.2.28: without INFO cache_salt=1 the server answers 400 to every request that sends cache_salt
+[ "$code" = 200 ] && ! curl -q --noproxy '*' -fsS -m 10 "${AUTH[@]}" "$URL/metrics" | jq -e '.engine.cache_salt == 1' >/dev/null &&
+  problem "/metrics does not show engine.cache_salt = 1: the engine cannot keep cached prompts apart by cache_salt (patches/strata-0.2.28)"
 
 section "engine log (last start)"
 if [ -f "$LOG" ]; then
