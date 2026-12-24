@@ -17,6 +17,9 @@ Notable changes to this machine and this repository, newest first. There are no 
   [decision 0012](docs/decisions/0012-cache-salt-patch-on-0.2.28.md)). The binary is the one deployed before, with the
   four C++ objects the patch affects compiled again (`results/build-0228-salt-20261224.txt`).
   `scripts/check-deployment.sh` reports a problem when `/metrics` does not show `engine.cache_salt` = 1.
+  The switch stopped the service from 22:14:48 to 22:27:58. The start took 752 s; the two earlier starts of 0.2.28
+  with X3 took 590 s and 663 s. After it `check-deployment.sh` found no problems, `check-drift.sh` no drift, and
+  `bench/switch_check.py` passed (`results/deploy-0228-salt-20261224.txt`).
 
 ## 2026-12-20
 
