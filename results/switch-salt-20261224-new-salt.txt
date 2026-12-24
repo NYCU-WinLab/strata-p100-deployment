@@ -1,0 +1,5 @@
+$ python3 -B bench/switch_check.py salt # 22:29:15
+/metrics engine.cache_salt: 1
+cache_salt: 5 -> 400
+alone: prompt tokens [4798, 4798, 4798, 4798]; cached with salt A, A, B, none: [0, 4793, 0, 0]; requests running before each: [0, 0, 0, 0] -> as required
+with three others: prompt tokens [4799, 4799, 4799, 4799]; cached with salt A, A, B, none: [0, 4794, 0, 0]; requests running before each: [3, 3, 3, 3] -> as required

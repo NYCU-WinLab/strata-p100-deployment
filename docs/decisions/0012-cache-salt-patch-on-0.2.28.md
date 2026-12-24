@@ -44,6 +44,9 @@ only under that value, and a request without the field is served as before.
 in `/metrics`), and `bench/switch_check.py`: `outputs` sends nine requests whose answers must hold given strings, and
 `salt` sends one prompt with `cache_salt` A, A, B and without it, of which only the second may reuse it.
 
+At the switch on 2026-12-24 all of them passed (`results/deploy-0228-salt-20261224.txt`). The second request reused 4793 tokens alone and 4794 with
+three other requests running, and the third and fourth reused none (`results/switch-salt-20261224-new-salt.txt`).
+
 ## More Information
 
 The engine and `terminal/serve/server.py` change together, so the whole tree is switched
