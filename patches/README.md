@@ -22,8 +22,9 @@ Why each one and how they were tested: [docs/engine-experiments.md](../docs/engi
 
 ## `strata-0.2.28/`
 
-One commit for Strata 0.2.28 (`e654c3151`), written for this service and not an upstream commit. It is not deployed:
-`config/deployed-artifacts.sha256` pins `e654c3151` without it.
+One commit for Strata 0.2.28 (`e654c3151`), written for this service and not an upstream commit. It is deployed since
+2026-12-24 ([decision 0012](../docs/decisions/0012-cache-salt-patch-on-0.2.28.md)): `config/deployed-artifacts.sha256`
+pins the commit it gives.
 
 | Patch | What it does |
 |---|---|
@@ -42,6 +43,8 @@ GIT_COMMITTER_NAME=strata-p100-deployment GIT_COMMITTER_EMAIL= \
 ```
 
 Its tests run without a GPU: `conversation_cache_salt_test` (CMake option `STRATA_BUILD_CONVERSATION_TESTS`), and in
-`terminal/`, `python3 -B -m unittest serve.test_cache_salt`. It has not been built with nvcc or run on a GPU.
+`terminal/`, `python3 -B -m unittest serve.test_cache_salt`. The deployed binary was built by
+compiling the four C++ files it affects ([record](../results/build-0228-salt-20261224.txt)); on the GPUs,
+`bench/switch_check.py salt` checks it.
 
 Strata is under the MIT License, and so are these patches: see [`results/LICENSE-strata.txt`](../results/LICENSE-strata.txt).

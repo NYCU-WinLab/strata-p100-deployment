@@ -1,8 +1,8 @@
-# Deployed artifacts, 2026-12-09 - sha256 (scripts/check-drift.sh; a path is under ~/dev unless it starts with /;
+# Deployed artifacts, 2026-12-24 - sha256 (scripts/check-drift.sh; a path is under ~/dev unless it starts with /;
 # files over 1 GiB, the model shards and the pack's dense and expert weights, are hashed only with --full)
-# strata source pin: e654c31512de7dce66cd767c210ffb28d8e26fb9 (v0.2.28), engine strata 0.2.28, BUILD.json src git-e654c3151 (the binary every 0.2.28 run of results/ used: "Engines: 53a42c672e7164d3" in results/CONFIRM-0228c.md).  Since 0.2.16 the server, its venv, the config and the engine are under the tree's terminal/
-53a42c672e7164d33ee69e29ade8f05ecea69f406c85b909f3ed60db2a028683  strata/terminal/engine-cuda12/strata
-19b35e698e60fe3c167ccf046fdecd34723d0d51fd4da05d395aa76aa574b60b  strata/terminal/engine-cuda12/BUILD.json
+# strata source pin: 3cca586da5326015355e13e14476be12d972b6d7 (v0.2.28, e654c3151, with patches/strata-0.2.28), engine strata 0.2.28, BUILD.json src git-3cca586da (the objects the patch touches compiled on 2026-12-24 and linked with the others of 53a42c672e7164d3, the binary every 0.2.28 run of results/ before it used: results/build-0228-salt-20261224.txt).  Since 0.2.16 the server, its venv, the config and the engine are under the tree's terminal/
+8dfde6b1dc30b57ee5fca817e2dd2dce8bffc559797de98707e1f5328890577c  strata/terminal/engine-cuda12/strata
+593e2668d68a523a957d5d132ecddafcd3a1a1077964acc42efa094f31c41c24  strata/terminal/engine-cuda12/BUILD.json
 87f0f16c1f80570fbac123c292e608727022e036cf482f6c0773f76d9a951c45  strata/terminal/strata-iq3_xxs.json
 8f59b4aa8873209dff11c11e37bcda9529a1335b724a1afeea37bf6388975baf  strata/terminal/data/expert-profile.bin
 # the venv's settings: the system's python, without its site-packages

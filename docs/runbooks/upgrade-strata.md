@@ -77,14 +77,18 @@ back with the tree:
    `git -C ~/dev/p100-q3-deployment pull --ff-only origin main` and `scripts/install-system-files.sh` (the old units).
    To start sooner, check out the previous commit here first (`git -C ~/dev/p100-q3-deployment switch --detach <previous commit>`).
    Once the revert is on GitHub, run `git -C ~/dev/p100-q3-deployment switch main` and the pull above: `scripts/deploy.sh` refuses a checkout off `main`.
-4. `sudo systemctl start strata-q3 strata-q3-health.timer`, then `scripts/check-drift.sh` and `scripts/check-deployment.sh`.
+4. `sudo systemctl reset-failed strata-q3` (the unit starts at most 4 times in an hour, and a tree that failed to load may
+   have used them up), `sudo systemctl start strata-q3 strata-q3-health.timer`, then `scripts/check-drift.sh` and
+   `scripts/check-deployment.sh`.
 
 ## What an upgrade to 0.2.x changes here
 
 Read on 2026-12-08 against v0.2.28 (`e654c3151`, built in `~/dev/strata-0.2.28`) and done on 2026-12-09 for the switch
 to it ([decision 0010](../decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)); the service went back to 0.1.45 the same day
 and ran 0.2.28 again from 2026-12-20 ([decision 0011](../decisions/0011-strata-0.2.28-with-x3-again.md)). v0.2.28 has the three commits of
-`patches/strata-0.1.45/` (`git merge-base --is-ancestor`), so no patch is carried.
+`patches/strata-0.1.45/` (`git merge-base --is-ancestor`), so none of those is carried. Since 2026-12-24 the tree carries
+`patches/strata-0.2.28/` ([decision 0012](../decisions/0012-cache-salt-patch-on-0.2.28.md)), which an upgrade has to carry or
+drop; the upstream commit that the patch applies to is `e654c3151`.
 
 0.2.16 split the tree: the git root holds `engine/` and `terminal/`, and the server runs from `terminal/`
 (`terminal/serve/server.py:67`, `ROOT = Path(__file__).resolve().parents[1]`). The server, the venv, the config, the
@@ -146,6 +150,36 @@ programs) and `scripts/check-drift.sh` pass only after the move, and `scripts/de
 `scripts/test.sh` takes about 25 minutes (1501 s and 1519 s in `results/test-sh-20261030.txt` and `results/test-sh-1bde1d2-20261030.txt`, with fewer
 tests than now),
 so it runs before the window on the prepared tree and after the start, not while the service is down.
+
+A switch between two trees of 0.2.28, as to `patches/strata-0.2.28` on 2026-12-24, changes no path and no unit, so it
+needs no `install-system-files.sh`. The window, one line at a time (`git worktree move` onto a directory that exists
+moves the tree into it, so each move first checks that its target is free):
+
+```bash
+sudo systemctl stop strata-q3-health.timer
+sudo systemctl stop strata-q3                                   # when /metrics says idle
+[ ! -e ~/dev/strata-0.2.28-nosalt ] && git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.2.28-nosalt
+[ ! -e ~/dev/strata ] && git -C ~/dev/strata-git worktree move ~/dev/strata-0.2.28-salt-prod ~/dev/strata
+git -C ~/dev/p100-q3-deployment pull --ff-only origin main
+cd ~/dev/p100-q3-deployment                                     # on a DRIFT line, the next line starts nothing
+scripts/check-drift.sh && sudo systemctl start strata-q3 && sudo systemctl start strata-q3-health.timer
+scripts/check-deployment.sh && scripts/check-drift.sh
+python3 -B bench/switch_check.py outputs ~/switch-answers.json  # exit 1: read the answer it names
+python3 -B bench/switch_check.py salt                           # exit 1: read which of its lines failed
+```
+
+To roll this switch back, stop the service first: trees moved under a running service leave the new engine serving.
+
+```bash
+sudo systemctl stop strata-q3-health.timer strata-q3
+[ ! -e ~/dev/strata-0.2.28-salt-prod ] && git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.2.28-salt-prod
+[ ! -e ~/dev/strata ] && git -C ~/dev/strata-git worktree move ~/dev/strata-0.2.28-nosalt ~/dev/strata
+git -C ~/dev/p100-q3-deployment switch --detach 1a2f811          # the commit before the pull
+sudo systemctl reset-failed strata-q3; sudo systemctl start strata-q3 strata-q3-health.timer
+cd ~/dev/p100-q3-deployment && scripts/check-drift.sh && scripts/check-deployment.sh
+```
+
+Then revert the deployment commit on GitHub and put the checkout back on `main` ([Rollback](#rollback), step 3).
 
 Before the window, with the service running: prepare the tree with its `terminal/engine-cuda12`, `terminal/.venv`
 and the config in `terminal/` (the live config's `api_key`, the paths under `terminal/`, then
