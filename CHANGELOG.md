@@ -9,6 +9,8 @@ Notable changes to this machine and this repository, newest first. There are no 
 - `patches/strata-0.2.28/`: a commit for Strata 0.2.28 that lets a request limit which cached prompt states it
   continues from (`cache_salt`). It is not deployed, and it has not been built with nvcc or run on a GPU
   ([patches](patches/README.md)).
+- `bench/switch_check.py`: the requests sent to the running service before and after an engine switch, and the check of
+  `cache_salt`.
 
 ## 2026-12-20
 
