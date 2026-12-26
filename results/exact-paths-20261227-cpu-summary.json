@@ -1,0 +1,25 @@
+{
+ "requests": 13,
+ "reached_in_pipelined_runs": {
+  "cpu": {
+   "pipelined_runs": "39 of 39",
+   "pipelined_sum": 7668.4,
+   "serial_sum": 4145.4
+  },
+  "swaps": {
+   "pipelined_runs": "0 of 39",
+   "pipelined_sum": 0.0,
+   "serial_sum": 0.0
+  }
+ },
+ "undecided_serial_runs_differ": [],
+ "piped_runs_compared": 39,
+ "piped_runs_that_differ": [],
+ "rolled_back_in_forced_runs": 1444,
+ "problems": [],
+ "same_answer": {
+  "serial-1 vs serial-2": "13 of 13",
+  "serial-1 vs piped": "13 of 13"
+ },
+ "result": "PASS"
+}

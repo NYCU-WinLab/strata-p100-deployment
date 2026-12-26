@@ -1,0 +1,530 @@
+== warm-up
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 28 windows, avg T 3.00, 2.29 tokens/window, 61.16 ms/window = adapt wait 0.00 + verify 55.15 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.16 jobs 0.03 CPU 7.83] + stage 0.09) + commit/emit 0.72 + draft 5.29 + adapt join 0.00 + other 0.01; per layer-window: CPU experts 0.70 (1.23 entries), VRAM hits 13.14, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.4% (17664 hits / 19320 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== warm-up
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 12 windows, avg T 2.25, 1.75 tokens/window, 49.91 ms/window = adapt wait 0.00 + verify 45.33 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.10 actq 0.13 jobs 0.03 CPU 9.00] + stage 0.08) + commit/emit 0.76 + draft 3.82 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.71 (1.17 entries), VRAM hits 9.61, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.2% (5537 hits / 6210 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-1 serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 177 windows, avg T 3.28, 2.89 tokens/window, 54.75 ms/window = adapt wait 0.00 + verify 48.85 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.15 jobs 0.02 CPU 6.36] + stage 0.09) + commit/emit 0.80 + draft 5.09 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.72 (1.09 entries), VRAM hits 14.64, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.1% (124351 hits / 133630 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-2 serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 177 windows, avg T 3.38, 2.89 tokens/window, 55.18 ms/window = adapt wait 0.00 + verify 49.36 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.15 jobs 0.02 CPU 6.44] + stage 0.09) + commit/emit 0.71 + draft 5.10 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.72 (1.08 entries), VRAM hits 15.14, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.4% (128634 hits / 137770 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-3 serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 165 windows, avg T 3.44, 3.10 tokens/window, 56.21 ms/window = adapt wait 0.00 + verify 50.23 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.16 jobs 0.02 CPU 6.44] + stage 0.09) + commit/emit 0.76 + draft 5.22 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.71 (1.02 entries), VRAM hits 15.47, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.8% (122546 hits / 130640 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== code serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 60 windows, avg T 3.90, 3.60 tokens/window, 61.16 ms/window = adapt wait 0.00 + verify 54.75 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.17 jobs 0.02 CPU 7.31] + stage 0.10) + commit/emit 0.79 + draft 5.62 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.81 (1.19 entries), VRAM hits 17.50, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.6% (50399 hits / 53820 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== math serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 72 windows, avg T 3.92, 3.56 tokens/window, 62.65 ms/window = adapt wait 0.00 + verify 56.24 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.18 jobs 0.02 CPU 9.04] + stage 0.09) + commit/emit 0.77 + draft 5.64 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.92 (1.56 entries), VRAM hits 17.20, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.7% (59460 hits / 64860 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-count serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 469 windows, avg T 3.71, 3.20 tokens/window, 62.87 ms/window = adapt wait 0.00 + verify 56.61 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.16 jobs 0.03 CPU 10.75] + stage 0.10) + commit/emit 0.85 + draft 5.40 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 1.22 (1.59 entries), VRAM hits 16.19, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.0% (364372 hits / 400200 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-story serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 721 windows, avg T 2.89, 2.08 tokens/window, 54.30 ms/window = adapt wait 0.00 + verify 48.67 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.10 actq 0.12 jobs 0.02 CPU 7.45] + stage 0.09) + commit/emit 0.73 + draft 4.90 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.78 (1.42 entries), VRAM hits 12.42, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.7% (429801 hits / 479090 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-code serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 70 windows, avg T 3.84, 3.53 tokens/window, 62.92 ms/window = adapt wait 0.00 + verify 56.28 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.15 actq 0.18 jobs 0.02 CPU 8.10] + stage 0.10) + commit/emit 0.75 + draft 5.89 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.79 (1.14 entries), VRAM hits 17.28, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.8% (58045 hits / 61870 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-story serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 423 windows, avg T 2.69, 1.89 tokens/window, 52.61 ms/window = adapt wait 0.00 + verify 47.18 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.09 actq 0.11 jobs 0.02 CPU 7.14] + stage 0.08) + commit/emit 0.79 + draft 4.64 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.74 (1.31 entries), VRAM hits 11.58, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.9% (235209 hits / 261740 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== thinking serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 28 windows, avg T 3.39, 2.89 tokens/window, 53.41 ms/window = adapt wait 0.00 + verify 47.55 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.14 jobs 0.02 CPU 5.14] + stage 0.09) + commit/emit 0.75 + draft 5.10 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.53 (0.83 entries), VRAM hits 15.43, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.9% (20741 hits / 21850 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== tool serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 8 windows, avg T 3.62, 3.50 tokens/window, 56.63 ms/window = adapt wait 0.00 + verify 50.82 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.17 jobs 0.02 CPU 7.56] + stage 0.09) + commit/emit 0.78 + draft 5.03 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.87 (1.21 entries), VRAM hits 16.16, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.1% (6207 hits / 6670 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== stop serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 35 windows, avg T 3.91, 3.91 tokens/window, 64.05 ms/window = adapt wait 0.00 + verify 57.49 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.18 jobs 0.03 CPU 12.32] + stage 0.10) + commit/emit 0.80 + draft 5.76 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 1.50 (2.03 entries), VRAM hits 16.73, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.2% (28101 hits / 31510 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-prompt serial-1
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 66 windows, avg T 2.61, 2.18 tokens/window, 46.80 ms/window = adapt wait 0.00 + verify 41.45 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.07 actq 0.05 jobs 0.01 CPU 1.30] + stage 0.06) + commit/emit 0.75 + draft 4.59 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.12 (0.15 entries), VRAM hits 12.34, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 98.8% (39090 hits / 39560 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-1 piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 196 windows in 8229 ms (41.98 ms/window): 154 speculative, 82 on the path, 72 rolled back, 41 below the gate (theta 0.20); 195 chains, 6.63 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 114 windows 52.50 ms 2.63 tok | speculative 82 windows 27.36 ms 2.59 tok | forced-chain disagreements 22, chain late 53
+strata pipeline: drafter on CUDA3: 4.734 ms of host time per chain launch (0.030 ms of it staging the source rows, 2692 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:2/26 0.1:3/15 0.2:2/12 0.3:3/23 0.4:9/29 0.5:3/9 0.6:5/10 0.7:11/16 0.8:4/7 0.9:45/48
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.11 0.13 0.16 0.29 0.37 0.49 0.64 0.71 0.93 0.75
+strata decode timing: 196 windows, avg T 3.09, 2.61 tokens/window, 43.12 ms/window = verify 41.98 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.16 jobs 0.02 CPU 6.47] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.73 (1.08 entries), VRAM hits 15.26, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.4% (143552 hits / 153740 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-2 piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 191 windows in 8330 ms (43.61 ms/window): 139 speculative, 79 on the path, 60 rolled back, 51 below the gate (theta 0.20); 190 chains, 6.68 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 112 windows 54.76 ms 2.76 tok | speculative 79 windows 27.81 ms 2.57 tok | forced-chain disagreements 32, chain late 49
+strata pipeline: drafter on CUDA3: 4.436 ms of host time per chain launch (0.030 ms of it staging the source rows, 2882 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:3/35 0.1:0/16 0.2:6/19 0.3:3/19 0.4:5/18 0.5:3/10 0.6:6/11 0.7:7/10 0.8:4/6 0.9:45/46
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.06 0.08 0.19 0.16 0.29 0.35 0.50 0.63 0.70 0.95 0.77
+strata decode timing: 191 windows, avg T 3.31, 2.68 tokens/window, 43.61 ms/window = verify 43.61 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.16 jobs 0.02 CPU 6.15] + stage 0.10) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.76 (1.11 entries), VRAM hits 16.38, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.6% (150150 hits / 160370 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-3 piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 181 windows in 7631 ms (42.16 ms/window): 146 speculative, 86 on the path, 60 rolled back, 34 below the gate (theta 0.20); 180 chains, 6.73 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 95 windows 53.51 ms 2.81 tok | speculative 86 windows 29.61 ms 2.85 tok | forced-chain disagreements 23, chain late 50
+strata pipeline: drafter on CUDA3: 4.187 ms of host time per chain launch (0.029 ms of it staging the source rows, 3062 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:4/25 0.1:2/9 0.2:1/16 0.3:1/11 0.4:8/19 0.5:3/9 0.6:5/10 0.7:8/14 0.8:4/6 0.9:57/61
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.09 0.10 0.16 0.15 0.32 0.35 0.50 0.62 0.70 0.94 0.77
+strata decode timing: 181 windows, avg T 3.32, 2.83 tokens/window, 42.16 ms/window = verify 42.16 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.15 jobs 0.02 CPU 5.84] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.73 (1.03 entries), VRAM hits 16.43, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.1% (142756 hits / 151720 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== code piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 66 windows in 2683 ms (40.65 ms/window): 49 speculative, 41 on the path, 8 rolled back, 16 below the gate (theta 0.20); 65 chains, 6.91 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 25 windows 57.33 ms 3.56 tok | speculative 41 windows 30.48 ms 3.10 tok | forced-chain disagreements 16, chain late 27
+strata pipeline: drafter on CUDA3: 4.104 ms of host time per chain launch (0.029 ms of it staging the source rows, 3127 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/16 0.3:1/2 0.4:0/1 0.5:2/5 0.6:2/5 0.7:1/1 0.8:8/8 0.9:27/27
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.08 0.10 0.16 0.16 0.31 0.35 0.49 0.63 0.75 0.95 0.77
+strata decode timing: 66 windows, avg T 3.83, 3.27 tokens/window, 40.66 ms/window = verify 40.65 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.16 jobs 0.02 CPU 6.45] + stage 0.10) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.82 (1.18 entries), VRAM hits 18.12, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.9% (57416 hits / 61140 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== math piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 76 windows in 3383 ms (44.51 ms/window): 65 speculative, 43 on the path, 22 rolled back, 10 below the gate (theta 0.20); 75 chains, 6.96 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 33 windows 60.53 ms 3.42 tok | speculative 43 windows 32.21 ms 3.33 tok | forced-chain disagreements 10, chain late 27
+strata pipeline: drafter on CUDA3: 4.013 ms of host time per chain launch (0.029 ms of it staging the source rows, 3202 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/10 0.3:0/1 0.4:1/4 0.5:0/2 0.6:1/5 0.7:1/2 0.8:5/9 0.9:35/42
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.08 0.10 0.16 0.15 0.31 0.34 0.47 0.62 0.72 0.93 0.77
+strata decode timing: 76 windows, avg T 3.89, 3.37 tokens/window, 44.52 ms/window = verify 44.51 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.19 jobs 0.03 CPU 8.84] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.03 (1.75 entries), VRAM hits 18.76, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.5% (68426 hits / 74800 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-count piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 476 windows in 22345 ms (46.94 ms/window): 411 speculative, 209 on the path, 202 rolled back, 64 below the gate (theta 0.20); 475 chains, 6.86 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 267 windows 62.24 ms 3.18 tok | speculative 209 windows 27.37 ms 3.12 tok | forced-chain disagreements 57, chain late 175
+strata pipeline: drafter on CUDA3: 3.523 ms of host time per chain launch (0.028 ms of it staging the source rows, 3677 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/58 0.1:0/6 0.2:0/12 0.3:0/22 0.4:1/43 0.5:0/20 0.6:1/21 0.7:0/22 0.8:3/26 0.9:204/245
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.06 0.09 0.14 0.12 0.22 0.25 0.37 0.46 0.53 0.88 0.77
+strata decode timing: 476 windows, avg T 3.64, 3.15 tokens/window, 46.94 ms/window = verify 46.94 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.16 jobs 0.03 CPU 10.23] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.27 (1.67 entries), VRAM hits 17.49, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.3% (399682 hits / 437730 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-story piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 740 windows in 35641 ms (48.16 ms/window): 549 speculative, 108 on the path, 441 rolled back, 190 below the gate (theta 0.20); 739 chains, 6.77 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 632 windows 52.68 ms 2.11 tok | speculative 108 windows 21.75 ms 1.54 tok | forced-chain disagreements 35, chain late 81
+strata pipeline: drafter on CUDA3: 2.971 ms of host time per chain launch (0.028 ms of it staging the source rows, 4416 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:2/66 0.1:5/124 0.2:10/170 0.3:20/134 0.4:34/126 0.5:8/28 0.6:9/34 0.7:13/28 0.8:9/20 0.9:5/9
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.14 0.24 0.26 0.34 0.46 0.52 0.88 0.77
+strata decode timing: 740 windows, avg T 2.85, 2.03 tokens/window, 48.16 ms/window = verify 48.16 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.13 jobs 0.03 CPU 9.07] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.05 (1.85 entries), VRAM hits 14.59, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 88.7% (518327 hits / 584060 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-code piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 76 windows in 3187 ms (41.94 ms/window): 64 speculative, 45 on the path, 19 rolled back, 11 below the gate (theta 0.20); 75 chains, 6.83 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 31 windows 57.28 ms 3.32 tok | speculative 45 windows 31.30 ms 3.20 tok | forced-chain disagreements 11, chain late 26
+strata pipeline: drafter on CUDA3: 2.924 ms of host time per chain launch (0.027 ms of it staging the source rows, 4491 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/11 0.2:0/1 0.3:0/1 0.4:2/5 0.5:3/9 0.6:1/4 0.7:3/4 0.8:3/4 0.9:33/36
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.14 0.25 0.27 0.33 0.47 0.53 0.88 0.77
+strata decode timing: 76 windows, avg T 3.71, 3.25 tokens/window, 41.94 ms/window = verify 41.94 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.16 jobs 0.02 CPU 6.70] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.85 (1.21 entries), VRAM hits 18.40, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.8% (67118 hits / 71530 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-story piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 423 windows in 19998 ms (47.28 ms/window): 303 speculative, 49 on the path, 254 rolled back, 119 below the gate (theta 0.20); 422 chains, 6.82 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 374 windows 50.66 ms 1.93 tok | speculative 49 windows 21.46 ms 1.61 tok | forced-chain disagreements 13, chain late 39
+strata pipeline: drafter on CUDA3: 2.693 ms of host time per chain launch (0.027 ms of it staging the source rows, 4913 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/41 0.1:5/78 0.2:7/76 0.3:12/92 0.4:15/72 0.5:5/23 0.6:0/18 0.7:5/9 0.8:3/7 0.9:2/6
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.13 0.24 0.26 0.29 0.48 0.52 0.87 0.77
+strata decode timing: 423 windows, avg T 2.68, 1.89 tokens/window, 47.28 ms/window = verify 47.28 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.13 jobs 0.03 CPU 8.72] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.01 (1.72 entries), VRAM hits 13.79, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 88.9% (279896 hits / 314850 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== thinking piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 29 windows in 1290 ms (44.50 ms/window): 23 speculative, 10 on the path, 13 rolled back, 5 below the gate (theta 0.20); 28 chains, 6.89 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 19 windows 52.16 ms 2.63 tok | speculative 10 windows 29.20 ms 3.10 tok | forced-chain disagreements 2, chain late 7
+strata pipeline: drafter on CUDA3: 2.678 ms of host time per chain launch (0.027 ms of it staging the source rows, 4941 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/2 0.1:0/3 0.2:0/2 0.3:0/3 0.4:2/3 0.5:1/1 0.6:2/6 0.8:0/2 0.9:5/6
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.13 0.24 0.27 0.29 0.48 0.51 0.87 0.77
+strata decode timing: 29 windows, avg T 3.41, 2.79 tokens/window, 44.50 ms/window = verify 44.50 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.14 jobs 0.02 CPU 5.65] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.67 (1.04 entries), VRAM hits 17.64, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.4% (24549 hits / 26000 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== tool piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 8 windows in 361 ms (45.10 ms/window): 7 speculative, 4 on the path, 3 rolled back, 0 below the gate (theta 0.20); 7 chains, 7.00 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 4 windows 54.32 ms 3.25 tok | speculative 4 windows 34.31 ms 3.75 tok | forced-chain disagreements 0, chain late 2
+strata pipeline: drafter on CUDA3: 2.675 ms of host time per chain launch (0.027 ms of it staging the source rows, 4948 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.5:0/1 0.8:0/1 0.9:4/5
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.13 0.24 0.26 0.29 0.48 0.51 0.87 0.77
+strata decode timing: 8 windows, avg T 3.62, 3.50 tokens/window, 45.14 ms/window = verify 45.10 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.15 actq 0.19 jobs 0.02 CPU 8.09] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.02 (1.41 entries), VRAM hits 18.56, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 92.9% (7128 hits / 7670 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== stop piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 36 windows in 1424 ms (39.55 ms/window): 35 speculative, 34 on the path, 1 rolled back, 1 below the gate (theta 0.20); 36 chains, 7.00 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 3 windows 54.14 ms 3.00 tok | speculative 33 windows 37.36 ms 3.97 tok | forced-chain disagreements 1, chain late 18
+strata pipeline: drafter on CUDA3: 2.658 ms of host time per chain launch (0.027 ms of it staging the source rows, 4984 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/1 0.9:34/34
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.13 0.24 0.26 0.29 0.48 0.51 0.88 0.77
+strata decode timing: 36 windows, avg T 3.92, 3.89 tokens/window, 39.56 ms/window = verify 39.55 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.18 jobs 0.03 CPU 10.99] + stage 0.10) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.54 (2.09 entries), VRAM hits 17.21, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.2% (29737 hits / 33350 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-prompt piped
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 65 windows in 2725 ms (41.93 ms/window): 49 speculative, 16 on the path, 33 rolled back, 15 below the gate (theta 0.20); 64 chains, 6.77 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 49 windows 47.15 ms 2.20 tok | speculative 16 windows 25.92 ms 2.25 tok | forced-chain disagreements 6, chain late 12
+strata pipeline: drafter on CUDA3: 2.626 ms of host time per chain launch (0.027 ms of it staging the source rows, 5048 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/8 0.1:2/7 0.2:4/13 0.3:3/13 0.4:2/12 0.5:2/3 0.6:1/1 0.7:0/2 0.9:4/5
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 65 windows, avg T 2.74, 2.22 tokens/window, 41.93 ms/window = verify 41.93 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.07 actq 0.06 jobs 0.01 CPU 1.57] + stage 0.09) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.15 (0.20 entries), VRAM hits 15.03, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 98.7% (46881 hits / 47490 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-1 forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 187 windows in 8373 ms (44.77 ms/window): 152 speculative, 55 on the path, 97 rolled back, 34 below the gate (theta 0.20); 186 chains, 6.78 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 132 windows 52.51 ms 2.76 tok | speculative 55 windows 26.20 ms 2.69 tok | forced-chain disagreements 15, chain late 41
+strata pipeline: drafter on CUDA3: 2.540 ms of host time per chain launch (0.027 ms of it staging the source rows, 5234 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/20 0.1:3/14 0.2:3/13 0.3:3/25 0.4:9/31 0.5:2/8 0.6:2/9 0.7:4/14 0.8:2/7 0.9:30/45
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 187 windows, avg T 3.16, 2.74 tokens/window, 44.78 ms/window = verify 44.77 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.15 jobs 0.02 CPU 6.33] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.76 (1.13 entries), VRAM hits 16.54, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.6% (148490 hits / 158660 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-2 forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 187 windows in 8918 ms (47.69 ms/window): 137 speculative, 53 on the path, 84 rolled back, 49 below the gate (theta 0.20); 186 chains, 6.79 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 134 windows 56.01 ms 2.83 tok | speculative 53 windows 26.65 ms 2.51 tok | forced-chain disagreements 26, chain late 41
+strata pipeline: drafter on CUDA3: 2.461 ms of host time per chain launch (0.026 ms of it staging the source rows, 5420 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/30 0.1:0/19 0.2:5/20 0.3:2/19 0.4:5/19 0.5:3/9 0.6:4/11 0.7:6/12 0.8:1/4 0.9:27/43
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 187 windows, avg T 3.36, 2.74 tokens/window, 47.69 ms/window = verify 47.69 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.17 jobs 0.03 CPU 6.98] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.78 (1.14 entries), VRAM hits 17.54, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.9% (157455 hits / 167670 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-3 forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 176 windows in 7961 ms (45.23 ms/window): 147 speculative, 61 on the path, 86 rolled back, 28 below the gate (theta 0.20); 175 chains, 6.80 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 115 windows 54.70 ms 3.00 tok | speculative 61 windows 27.33 ms 2.74 tok | forced-chain disagreements 16, chain late 43
+strata pipeline: drafter on CUDA3: 2.390 ms of host time per chain launch (0.026 ms of it staging the source rows, 5595 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/19 0.1:1/9 0.2:0/16 0.3:0/10 0.4:5/20 0.5:0/8 0.6:5/12 0.7:5/11 0.8:3/7 0.9:43/63
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 176 windows, avg T 3.38, 2.91 tokens/window, 45.24 ms/window = verify 45.23 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.16 jobs 0.02 CPU 6.08] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.75 (1.06 entries), VRAM hits 17.47, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.3% (147554 hits / 156540 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== code forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 64 windows in 2910 ms (45.48 ms/window): 52 speculative, 28 on the path, 24 rolled back, 11 below the gate (theta 0.20); 63 chains, 6.94 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 36 windows 58.14 ms 3.61 tok | speculative 28 windows 29.18 ms 3.07 tok | forced-chain disagreements 11, chain late 20
+strata pipeline: drafter on CUDA3: 2.366 ms of host time per chain launch (0.026 ms of it staging the source rows, 5658 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/11 0.2:0/1 0.3:0/1 0.4:0/1 0.5:1/5 0.6:3/5 0.7:1/3 0.8:5/8 0.9:18/28
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 64 windows, avg T 3.84, 3.38 tokens/window, 45.48 ms/window = verify 45.48 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.17 jobs 0.02 CPU 6.94] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.86 (1.24 entries), VRAM hits 19.83, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.1% (60932 hits / 64750 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== math forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 76 windows in 3718 ms (48.92 ms/window): 66 speculative, 30 on the path, 36 rolled back, 9 below the gate (theta 0.20); 75 chains, 6.96 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 46 windows 60.56 ms 3.52 tok | speculative 30 windows 31.05 ms 3.13 tok | forced-chain disagreements 9, chain late 20
+strata pipeline: drafter on CUDA3: 2.338 ms of host time per chain launch (0.026 ms of it staging the source rows, 5733 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/9 0.3:0/1 0.4:1/3 0.5:0/2 0.6:1/5 0.7:0/3 0.8:3/7 0.9:25/45
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 76 windows, avg T 3.89, 3.37 tokens/window, 48.92 ms/window = verify 48.92 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.15 actq 0.20 jobs 0.03 CPU 9.55] + stage 0.13) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.10 (1.88 entries), VRAM hits 20.68, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.7% (75432 hits / 82290 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-count forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 476 windows in 23919 ms (50.25 ms/window): 420 speculative, 158 on the path, 262 rolled back, 55 below the gate (theta 0.20); 475 chains, 6.91 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 318 windows 61.83 ms 3.15 tok | speculative 158 windows 26.94 ms 3.15 tok | forced-chain disagreements 48, chain late 131
+strata pipeline: drafter on CUDA3: 2.176 ms of host time per chain launch (0.026 ms of it staging the source rows, 6208 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/49 0.1:0/6 0.2:0/15 0.3:0/22 0.4:1/45 0.5:0/21 0.6:1/22 0.7:0/25 0.8:2/24 0.9:154/246
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 476 windows, avg T 3.67, 3.15 tokens/window, 50.25 ms/window = verify 50.25 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.16 actq 0.17 jobs 0.03 CPU 10.44] + stage 0.13) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.29 (1.70 entries), VRAM hits 19.11, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.8% (436727 hits / 475510 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-story forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 734 windows in 36088 ms (49.17 ms/window): 554 speculative, 73 on the path, 481 rolled back, 179 below the gate (theta 0.20); 733 chains, 6.84 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 661 windows 52.30 ms 2.10 tok | speculative 73 windows 20.82 ms 1.56 tok | forced-chain disagreements 22, chain late 58
+strata pipeline: drafter on CUDA3: 1.968 ms of host time per chain launch (0.026 ms of it staging the source rows, 6941 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/55 0.1:1/124 0.2:8/171 0.3:15/138 0.4:26/129 0.5:2/27 0.6:5/35 0.7:8/27 0.8:5/17 0.9:4/10
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 734 windows, avg T 2.86, 2.04 tokens/window, 49.17 ms/window = verify 49.17 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.13 jobs 0.03 CPU 9.03] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.03 (1.81 entries), VRAM hits 14.93, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.2% (525861 hits / 589760 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-code forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 73 windows in 3397 ms (46.54 ms/window): 61 speculative, 31 on the path, 30 rolled back, 11 below the gate (theta 0.20); 72 chains, 6.97 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 42 windows 57.64 ms 3.40 tok | speculative 31 windows 31.49 ms 3.35 tok | forced-chain disagreements 11, chain late 20
+strata pipeline: drafter on CUDA3: 1.951 ms of host time per chain launch (0.026 ms of it staging the source rows, 7013 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/11 0.2:0/1 0.3:0/2 0.4:1/4 0.5:1/9 0.6:1/4 0.7:3/4 0.8:1/2 0.9:24/35
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 73 windows, avg T 3.84, 3.38 tokens/window, 46.54 ms/window = verify 46.54 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.17 jobs 0.02 CPU 7.04] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.89 (1.27 entries), VRAM hits 20.29, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.1% (71093 hits / 75540 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-story forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 425 windows in 20404 ms (48.01 ms/window): 303 speculative, 35 on the path, 268 rolled back, 121 below the gate (theta 0.20); 424 chains, 6.87 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 390 windows 50.57 ms 1.92 tok | speculative 35 windows 19.50 ms 1.51 tok | forced-chain disagreements 8, chain late 30
+strata pipeline: drafter on CUDA3: 1.852 ms of host time per chain launch (0.025 ms of it staging the source rows, 7437 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/37 0.1:5/84 0.2:5/77 0.3:9/94 0.4:10/70 0.5:4/22 0.6:1/19 0.7:2/9 0.8:2/6 0.9:2/6
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 425 windows, avg T 2.69, 1.88 tokens/window, 48.01 ms/window = verify 48.01 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.13 jobs 0.03 CPU 8.60] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.97 (1.67 entries), VRAM hits 14.01, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.3% (285709 hits / 319790 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== thinking forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 29 windows in 1419 ms (48.92 ms/window): 23 speculative, 5 on the path, 18 rolled back, 5 below the gate (theta 0.20); 28 chains, 6.96 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 24 windows 53.36 ms 2.71 tok | speculative 5 windows 27.54 ms 3.20 tok | forced-chain disagreements 2, chain late 4
+strata pipeline: drafter on CUDA3: 1.846 ms of host time per chain launch (0.025 ms of it staging the source rows, 7465 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/2 0.1:0/3 0.2:0/2 0.3:0/3 0.4:1/3 0.5:1/1 0.6:0/6 0.8:0/2 0.9:3/6
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 29 windows, avg T 3.41, 2.79 tokens/window, 48.93 ms/window = verify 48.92 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.16 jobs 0.02 CPU 6.48] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.76 (1.17 entries), VRAM hits 19.29, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.3% (26848 hits / 28480 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== tool forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 8 windows in 387 ms (48.41 ms/window): 7 speculative, 2 on the path, 5 rolled back, 0 below the gate (theta 0.20); 7 chains, 7.00 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 6 windows 56.45 ms 3.33 tok | speculative 2 windows 24.09 ms 4.00 tok | forced-chain disagreements 0, chain late 2
+strata pipeline: drafter on CUDA3: 1.844 ms of host time per chain launch (0.025 ms of it staging the source rows, 7472 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.5:0/1 0.8:0/1 0.9:2/5
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 8 windows, avg T 3.62, 3.50 tokens/window, 48.47 ms/window = verify 48.41 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.16 actq 0.19 jobs 0.03 CPU 9.05] + stage 0.14) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.08 (1.49 entries), VRAM hits 19.94, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.0% (7658 hits / 8230 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== stop forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 35 windows in 1690 ms (48.28 ms/window): 35 speculative, 23 on the path, 12 rolled back, 0 below the gate (theta 0.20); 35 chains, 7.00 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 13 windows 65.86 ms 3.77 tok | speculative 22 windows 36.58 ms 4.00 tok | forced-chain disagreements 0, chain late 12
+strata pipeline: drafter on CUDA3: 1.837 ms of host time per chain launch (0.025 ms of it staging the source rows, 7507 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.9:23/34
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 35 windows, avg T 3.91, 3.91 tokens/window, 48.29 ms/window = verify 48.28 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.16 actq 0.19 jobs 0.03 CPU 12.15] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.60 (2.18 entries), VRAM hits 20.15, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 90.2% (33851 hits / 37510 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-prompt forced
+strata pipeline switch: pw=2 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=3 short_read=64
+strata pipeline: 66 windows in 2853 ms (43.23 ms/window): 51 speculative, 10 on the path, 41 rolled back, 14 below the gate (theta 0.20); 65 chains, 6.86 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 56 windows 46.72 ms 2.18 tok | speculative 10 windows 23.63 ms 2.20 tok | forced-chain disagreements 4, chain late 9
+strata pipeline: drafter on CUDA3: 1.822 ms of host time per chain launch (0.025 ms of it staging the source rows, 7572 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/6 0.1:0/8 0.2:1/13 0.3:2/14 0.4:2/13 0.5:1/3 0.6:0/1 0.7:0/2 0.9:4/5
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.27 0.30 0.48 0.51 0.88 0.74
+strata decode timing: 66 windows, avg T 2.68, 2.18 tokens/window, 43.23 ms/window = verify 43.23 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.08 actq 0.06 jobs 0.01 CPU 1.52] + stage 0.09) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.15 (0.20 entries), VRAM hits 15.37, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 98.7% (48698 hits / 49320 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-1 eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 196 windows in 8167 ms (41.67 ms/window): 195 speculative, 86 on the path, 109 rolled back, 0 below the gate (theta 0.00); 195 chains, 6.63 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 110 windows 52.45 ms 2.67 tok | speculative 86 windows 27.87 ms 2.53 tok | forced-chain disagreements 25, chain late 54
+strata pipeline: drafter on CUDA3: 1.781 ms of host time per chain launch (0.025 ms of it staging the source rows, 7767 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:2/30 0.1:3/15 0.2:2/12 0.3:2/21 0.4:10/30 0.5:3/9 0.6:4/9 0.7:11/16 0.8:4/6 0.9:45/47
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.07 0.10 0.13 0.25 0.28 0.31 0.50 0.52 0.89 0.74
+strata decode timing: 196 windows, avg T 3.12, 2.61 tokens/window, 41.67 ms/window = verify 41.67 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.15 jobs 0.02 CPU 6.19] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.75 (1.11 entries), VRAM hits 15.72, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.4% (147848 hits / 158300 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-2 eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 192 windows in 8365 ms (43.57 ms/window): 191 speculative, 82 on the path, 109 rolled back, 0 below the gate (theta 0.00); 191 chains, 6.66 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 110 windows 55.13 ms 2.75 tok | speculative 82 windows 28.05 ms 2.55 tok | forced-chain disagreements 34, chain late 50
+strata pipeline: drafter on CUDA3: 1.743 ms of host time per chain launch (0.025 ms of it staging the source rows, 7958 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:3/37 0.1:0/16 0.2:5/17 0.3:3/19 0.4:5/18 0.5:3/10 0.6:6/11 0.7:7/10 0.8:5/7 0.9:45/46
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.07 0.11 0.14 0.25 0.28 0.32 0.51 0.53 0.90 0.76
+strata decode timing: 192 windows, avg T 3.30, 2.67 tokens/window, 43.57 ms/window = verify 43.57 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.16 jobs 0.02 CPU 6.36] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.77 (1.13 entries), VRAM hits 16.89, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.7% (155668 hits / 166080 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-3 eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 181 windows in 7502 ms (41.45 ms/window): 180 speculative, 92 on the path, 88 rolled back, 0 below the gate (theta 0.00); 180 chains, 6.72 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 89 windows 53.54 ms 2.79 tok | speculative 92 windows 29.74 ms 2.87 tok | forced-chain disagreements 24, chain late 53
+strata pipeline: drafter on CUDA3: 1.709 ms of host time per chain launch (0.025 ms of it staging the source rows, 8138 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:4/26 0.1:2/9 0.2:1/15 0.3:1/11 0.4:8/19 0.5:3/9 0.6:5/10 0.7:8/14 0.8:4/6 0.9:57/61
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.06 0.07 0.10 0.13 0.26 0.28 0.33 0.51 0.53 0.90 0.76
+strata decode timing: 181 windows, avg T 3.33, 2.83 tokens/window, 41.45 ms/window = verify 41.45 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.15 jobs 0.02 CPU 5.85] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.74 (1.05 entries), VRAM hits 16.68, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.1% (144913 hits / 154000 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== code eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 66 windows in 2676 ms (40.55 ms/window): 65 speculative, 42 on the path, 23 rolled back, 0 below the gate (theta 0.00); 65 chains, 6.91 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 24 windows 57.56 ms 3.54 tok | speculative 42 windows 30.82 ms 3.12 tok | forced-chain disagreements 16, chain late 27
+strata pipeline: drafter on CUDA3: 1.697 ms of host time per chain launch (0.025 ms of it staging the source rows, 8203 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/16 0.3:1/2 0.4:0/1 0.5:2/5 0.6:2/5 0.7:1/1 0.8:8/8 0.9:27/27
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.06 0.07 0.10 0.14 0.26 0.28 0.33 0.51 0.56 0.91 0.76
+strata decode timing: 66 windows, avg T 3.83, 3.27 tokens/window, 40.55 ms/window = verify 40.55 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.17 jobs 0.02 CPU 6.46] + stage 0.11) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.83 (1.18 entries), VRAM hits 18.25, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.9% (57813 hits / 61550 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== math eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 76 windows in 3538 ms (46.55 ms/window): 75 speculative, 43 on the path, 32 rolled back, 0 below the gate (theta 0.00); 75 chains, 6.97 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 33 windows 63.53 ms 3.42 tok | speculative 43 windows 33.50 ms 3.33 tok | forced-chain disagreements 11, chain late 26
+strata pipeline: drafter on CUDA3: 1.685 ms of host time per chain launch (0.025 ms of it staging the source rows, 8278 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/11 0.3:0/1 0.4:1/4 0.5:0/2 0.6:1/5 0.7:1/2 0.8:4/9 0.9:35/41
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.06 0.07 0.10 0.14 0.26 0.28 0.33 0.51 0.55 0.90 0.76
+strata decode timing: 76 windows, avg T 3.91, 3.37 tokens/window, 46.55 ms/window = verify 46.55 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.17 actq 0.23 jobs 0.03 CPU 10.71] + stage 0.14) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.05 (1.78 entries), VRAM hits 19.10, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.5% (69681 hits / 76180 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-count eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 476 windows in 22159 ms (46.55 ms/window): 475 speculative, 209 on the path, 266 rolled back, 0 below the gate (theta 0.00); 475 chains, 6.86 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 267 windows 61.80 ms 3.18 tok | speculative 209 windows 27.05 ms 3.12 tok | forced-chain disagreements 57, chain late 174
+strata pipeline: drafter on CUDA3: 1.604 ms of host time per chain launch (0.025 ms of it staging the source rows, 8753 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/58 0.1:0/6 0.2:0/12 0.3:0/22 0.4:1/43 0.5:0/20 0.6:1/21 0.7:0/22 0.8:3/26 0.9:204/245
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.07 0.10 0.13 0.23 0.25 0.30 0.46 0.49 0.87 0.76
+strata decode timing: 476 windows, avg T 3.64, 3.15 tokens/window, 46.55 ms/window = verify 46.55 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.15 jobs 0.03 CPU 9.85] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.27 (1.67 entries), VRAM hits 17.54, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.3% (400789 hits / 438910 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-story eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 741 windows in 35842 ms (48.37 ms/window): 740 speculative, 115 on the path, 625 rolled back, 0 below the gate (theta 0.00); 740 chains, 6.76 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 626 windows 53.16 ms 2.11 tok | speculative 115 windows 22.30 ms 1.54 tok | forced-chain disagreements 39, chain late 79
+strata pipeline: drafter on CUDA3: 1.496 ms of host time per chain launch (0.025 ms of it staging the source rows, 9493 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:2/70 0.1:5/125 0.2:10/166 0.3:20/133 0.4:34/126 0.5:8/29 0.6:9/34 0.7:13/28 0.8:9/20 0.9:5/9
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.14 0.24 0.25 0.30 0.46 0.49 0.86 0.76
+strata decode timing: 741 windows, avg T 2.85, 2.02 tokens/window, 48.37 ms/window = verify 48.37 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.14 jobs 0.03 CPU 9.89] + stage 0.13) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.15 (2.02 entries), VRAM hits 15.45, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 88.4% (549512 hits / 621440 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-code eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 76 windows in 3196 ms (42.05 ms/window): 75 speculative, 46 on the path, 29 rolled back, 0 below the gate (theta 0.00); 75 chains, 6.83 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 30 windows 57.30 ms 3.30 tok | speculative 46 windows 32.05 ms 3.22 tok | forced-chain disagreements 11, chain late 25
+strata pipeline: drafter on CUDA3: 1.486 ms of host time per chain launch (0.025 ms of it staging the source rows, 9568 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:1/11 0.2:0/1 0.4:2/5 0.5:3/9 0.6:1/4 0.7:3/5 0.8:3/4 0.9:33/36
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.05 0.06 0.09 0.14 0.24 0.26 0.30 0.46 0.49 0.87 0.73
+strata decode timing: 76 windows, avg T 3.72, 3.25 tokens/window, 42.06 ms/window = verify 42.05 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.16 jobs 0.02 CPU 7.05] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.87 (1.23 entries), VRAM hits 18.64, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.8% (68009 hits / 72510 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-story eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 425 windows in 20034 ms (47.14 ms/window): 424 speculative, 55 on the path, 369 rolled back, 0 below the gate (theta 0.00); 424 chains, 6.80 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 370 windows 50.86 ms 1.93 tok | speculative 55 windows 22.13 ms 1.55 tok | forced-chain disagreements 16, chain late 40
+strata pipeline: drafter on CUDA3: 1.432 ms of host time per chain launch (0.025 ms of it staging the source rows, 9992 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/44 0.1:5/78 0.2:7/74 0.3:12/92 0.4:14/71 0.5:6/24 0.6:1/19 0.7:5/9 0.8:3/7 0.9:2/6
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.06 0.09 0.14 0.23 0.26 0.28 0.47 0.49 0.86 0.73
+strata decode timing: 425 windows, avg T 2.68, 1.88 tokens/window, 47.14 ms/window = verify 47.14 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.13 jobs 0.03 CPU 9.31] + stage 0.13) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.10 (1.87 entries), VRAM hits 14.69, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 88.7% (299652 hits / 337870 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== thinking eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 29 windows in 1295 ms (44.65 ms/window): 28 speculative, 10 on the path, 18 rolled back, 0 below the gate (theta 0.00); 28 chains, 6.89 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 19 windows 52.39 ms 2.63 tok | speculative 10 windows 29.20 ms 3.10 tok | forced-chain disagreements 2, chain late 7
+strata pipeline: drafter on CUDA3: 1.429 ms of host time per chain launch (0.024 ms of it staging the source rows, 10020 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/2 0.1:0/3 0.2:0/2 0.3:0/3 0.4:2/3 0.5:1/1 0.6:2/6 0.8:0/2 0.9:5/6
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.06 0.09 0.13 0.24 0.26 0.28 0.47 0.48 0.86 0.73
+strata decode timing: 29 windows, avg T 3.41, 2.79 tokens/window, 44.66 ms/window = verify 44.65 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.15 jobs 0.02 CPU 5.93] + stage 0.13) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.68 (1.06 entries), VRAM hits 18.09, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.5% (25178 hits / 26650 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== tool eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 8 windows in 364 ms (45.50 ms/window): 7 speculative, 4 on the path, 3 rolled back, 0 below the gate (theta 0.00); 7 chains, 7.00 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 4 windows 55.13 ms 3.25 tok | speculative 4 windows 34.43 ms 3.75 tok | forced-chain disagreements 0, chain late 2
+strata pipeline: drafter on CUDA3: 1.428 ms of host time per chain launch (0.024 ms of it staging the source rows, 10027 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.5:0/1 0.8:0/1 0.9:4/5
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.06 0.09 0.13 0.24 0.26 0.28 0.47 0.48 0.86 0.73
+strata decode timing: 8 windows, avg T 3.62, 3.50 tokens/window, 45.53 ms/window = verify 45.50 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.15 actq 0.20 jobs 0.03 CPU 8.56] + stage 0.12) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.02 (1.41 entries), VRAM hits 18.67, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.0% (7168 hits / 7710 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== stop eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 36 windows in 1417 ms (39.37 ms/window): 36 speculative, 34 on the path, 2 rolled back, 0 below the gate (theta 0.00); 36 chains, 7.00 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 3 windows 54.72 ms 3.00 tok | speculative 33 windows 37.11 ms 3.97 tok | forced-chain disagreements 1, chain late 17
+strata pipeline: drafter on CUDA3: 1.423 ms of host time per chain launch (0.024 ms of it staging the source rows, 10063 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/1 0.9:34/34
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.06 0.09 0.13 0.24 0.26 0.28 0.47 0.48 0.87 0.73
+strata decode timing: 36 windows, avg T 3.92, 3.89 tokens/window, 39.38 ms/window = verify 39.37 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.18 jobs 0.03 CPU 11.30] + stage 0.10) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 1.54 (2.09 entries), VRAM hits 17.21, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.2% (29737 hits / 33350 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-prompt eager
+strata pipeline switch: pw=2 theta=0.000 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata pipeline: 65 windows in 2729 ms (41.99 ms/window): 64 speculative, 18 on the path, 46 rolled back, 0 below the gate (theta 0.00); 64 chains, 6.73 outputs each; 0 lookup-run windows
+strata pipeline classes: fresh 47 windows 47.80 ms 2.23 tok | speculative 18 windows 26.78 ms 2.17 tok | forced-chain disagreements 7, chain late 13
+strata pipeline: drafter on CUDA3: 1.415 ms of host time per chain launch (0.024 ms of it staging the source rows, 10127 times so far)
+strata pipeline calibration (p_on decile: on/scored): 0.0:0/9 0.1:2/7 0.2:4/13 0.3:3/13 0.4:2/11 0.5:2/3 0.6:1/1 0.7:0/2 0.9:4/5
+strata pipeline gate table (on-path share by p_on decile, then lookups): 0.04 0.07 0.09 0.14 0.24 0.26 0.28 0.46 0.48 0.87 0.71
+strata decode timing: 65 windows, avg T 2.78, 2.22 tokens/window, 41.99 ms/window = verify 41.99 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.08 actq 0.07 jobs 0.01 CPU 1.54] + stage 0.10) + commit/emit 0.00 + draft 0.00; per layer-window: CPU experts 0.16 (0.21 entries), VRAM hits 15.60, PCIe 0.00; adapt wait 0.00 join 0.00, 0.0 swaps/window
+strata serve: decode expert cache hit rate: 98.7% (48683 hits / 49330 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-1 serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 177 windows, avg T 3.28, 2.89 tokens/window, 54.35 ms/window = adapt wait 0.00 + verify 48.45 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.16 jobs 0.02 CPU 6.90] + stage 0.09) + commit/emit 0.80 + draft 5.09 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.72 (1.09 entries), VRAM hits 14.61, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.1% (124145 hits / 133400 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-2 serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 178 windows, avg T 3.36, 2.88 tokens/window, 55.55 ms/window = adapt wait 0.00 + verify 49.65 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.12 actq 0.15 jobs 0.02 CPU 6.39] + stage 0.09) + commit/emit 0.80 + draft 5.10 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.72 (1.07 entries), VRAM hits 15.03, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.4% (128399 hits / 137540 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== translate-3 serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 164 windows, avg T 3.45, 3.12 tokens/window, 56.29 ms/window = adapt wait 0.00 + verify 50.33 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.17 jobs 0.02 CPU 6.88] + stage 0.10) + commit/emit 0.71 + draft 5.24 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.72 (1.02 entries), VRAM hits 15.48, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.8% (121896 hits / 129950 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== code serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 60 windows, avg T 3.90, 3.60 tokens/window, 58.83 ms/window = adapt wait 0.00 + verify 52.50 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.17 jobs 0.02 CPU 7.38] + stage 0.09) + commit/emit 0.72 + draft 5.61 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.81 (1.19 entries), VRAM hits 17.50, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.6% (50399 hits / 53820 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== math serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 72 windows, avg T 3.92, 3.56 tokens/window, 60.39 ms/window = adapt wait 0.00 + verify 53.99 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.19 jobs 0.02 CPU 9.13] + stage 0.10) + commit/emit 0.76 + draft 5.64 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.92 (1.56 entries), VRAM hits 17.20, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.7% (59460 hits / 64860 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-count serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 469 windows, avg T 3.71, 3.20 tokens/window, 61.29 ms/window = adapt wait 0.00 + verify 55.09 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.16 jobs 0.02 CPU 10.66] + stage 0.10) + commit/emit 0.80 + draft 5.40 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 1.22 (1.59 entries), VRAM hits 16.19, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 91.0% (364372 hits / 400200 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-story serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 721 windows, avg T 2.89, 2.08 tokens/window, 54.34 ms/window = adapt wait 0.00 + verify 48.67 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.10 actq 0.12 jobs 0.02 CPU 7.49] + stage 0.08) + commit/emit 0.77 + draft 4.89 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.78 (1.42 entries), VRAM hits 12.42, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.7% (429801 hits / 479090 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-code serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 70 windows, avg T 3.84, 3.53 tokens/window, 61.70 ms/window = adapt wait 0.00 + verify 55.06 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.16 jobs 0.02 CPU 7.12] + stage 0.09) + commit/emit 0.75 + draft 5.89 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.79 (1.14 entries), VRAM hits 17.28, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.8% (58045 hits / 61870 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== sampled-story serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 423 windows, avg T 2.69, 1.89 tokens/window, 53.10 ms/window = adapt wait 0.00 + verify 47.60 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.10 actq 0.12 jobs 0.02 CPU 7.52] + stage 0.09) + commit/emit 0.85 + draft 4.64 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.74 (1.31 entries), VRAM hits 11.58, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.9% (235209 hits / 261740 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== thinking serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 28 windows, avg T 3.39, 2.89 tokens/window, 53.44 ms/window = adapt wait 0.00 + verify 47.59 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.11 actq 0.14 jobs 0.02 CPU 5.16] + stage 0.09) + commit/emit 0.76 + draft 5.09 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.53 (0.83 entries), VRAM hits 15.43, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 94.9% (20741 hits / 21850 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== tool serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 8 windows, avg T 3.62, 3.50 tokens/window, 56.41 ms/window = adapt wait 0.00 + verify 50.69 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.13 actq 0.17 jobs 0.02 CPU 7.42] + stage 0.09) + commit/emit 0.70 + draft 5.02 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.87 (1.21 entries), VRAM hits 16.16, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 93.1% (6207 hits / 6670 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== stop serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 35 windows, avg T 3.91, 3.91 tokens/window, 64.42 ms/window = adapt wait 0.00 + verify 57.93 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.14 actq 0.18 jobs 0.03 CPU 12.69] + stage 0.10) + commit/emit 0.73 + draft 5.75 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 1.50 (2.03 entries), VRAM hits 16.73, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 89.2% (28101 hits / 31510 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file
+== long-prompt serial-2
+strata pipeline switch: pw=0 theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=0 short_read=64
+strata decode timing: 66 windows, avg T 2.61, 2.18 tokens/window, 47.08 ms/window = adapt wait 0.00 + verify 41.81 (GPU-reach wait 0.00 + per-layer host 0.00 [plan 0.07 actq 0.06 jobs 0.01 CPU 1.60] + stage 0.07) + commit/emit 0.68 + draft 4.59 + adapt join 0.00 + other 0.00; per layer-window: CPU experts 0.12 (0.15 entries), VRAM hits 12.34, PCIe 0.00; 0.0 swaps/window
+strata serve: decode expert cache hit rate: 98.8% (39090 hits / 39560 lookups)
+strata serve: resident RAM: 6.31 GiB of experts in RAM, 0 exchanged with the VRAM tier, 0 blob reads from the file

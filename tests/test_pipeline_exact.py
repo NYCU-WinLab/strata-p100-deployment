@@ -27,14 +27,68 @@ def records():
 
 
 class VerdictTests(unittest.TestCase):
-    def verdict(self, change=lambda r: None, starts=1, runs=RUNS, requests=REQUESTS):
+    def verdict(self, change=lambda r: None, starts=1, runs=RUNS, requests=REQUESTS, need=(), forbid=()):
         r = records()
         change(r)
         with tempfile.TemporaryDirectory() as d:
             log = Path(d) / "engine.log"
             log.write_text("engine started: x\n" * starts)
             with contextlib.redirect_stdout(io.StringIO()):
-                return E.verdict(requests, runs, r, [], log)
+                return E.verdict(requests, runs, r, [], log, None, need, forbid)
+
+    def counted(self, field, runs, request=None):
+        def change(r):
+            for (name, run), rec in r.items():
+                rec.update(cpu_experts=0, swapped=0)
+                if run in runs and request in (None, name):
+                    rec[field] = 2
+
+        return change
+
+    def test_need(self):
+        for k, field in E.COUNTS.items():
+            with self.subTest(k):
+                self.assertEqual(self.verdict(self.counted(field, ("piped",)), need=[k]), 0)
+                self.assertEqual(self.verdict(self.counted(field, ("serial-1", "serial-2")), need=[k]), 1)
+                self.assertEqual(self.verdict(self.counted(field, ("piped",), "penalty-p"), need=[k]), 1)
+
+    def test_forbid(self):
+        for k, field in E.COUNTS.items():
+            other = next(x for x in E.COUNTS if x != k)
+            with self.subTest(k):
+                self.assertEqual(self.verdict(self.counted(field, ("serial-2",)), forbid=[k]), 1)
+                self.assertEqual(self.verdict(self.counted(field, ("serial-2",)), forbid=[other]), 0)
+
+    def test_a_run_without_a_count_fails(self):
+        for how in ("need", "forbid"):
+            for value in ("absent", None):
+                def change(r, value=value):
+                    self.counted("cpu_experts", ("piped",) if how == "need" else ())(r)
+                    if value is None:
+                        r["a", "forced"]["cpu_experts"] = None
+                    else:
+                        del r["a", "forced"]["cpu_experts"]
+
+                with self.subTest(how=how, value=value):
+                    self.assertEqual(self.verdict(change, **{how: ["cpu"]}), 1)
+
+    def test_an_unknown_count_fails(self):
+        self.assertEqual(self.verdict(self.counted("cpu_experts", ()), forbid=["cpus"]), 1)
+
+    def test_the_counts_of_a_request_are_read(self):
+        lines = ["strata serve: decode expert cache hit rate: 99.9% (6339 hits / 6346 lookups); 331 more read by the "
+                 "GPU over PCIe or from another GPU (5.0% of all 6677 routed)",
+                 "strata serve: resident RAM: 6.31 GiB of experts in RAM, 608 exchanged with the VRAM tier, 0 blob "
+                 "reads from the file"]
+        self.assertEqual(E.counts(lines, 481), (7, 127, 608))
+        self.assertEqual(E.counts(lines, None), (7, None, 608))
+        self.assertEqual(E.counts(["strata pipeline: 1 windows"], 481), (None, None, None))
+
+    def test_by_run_passes_over_all_requests_once_per_run(self):
+        reqs, runs = ["a", "b"], ["x", "y"]
+        self.assertEqual([(q, r) for _, q, r in E.order(reqs, runs, False)], [("a", "x"), ("a", "y"), ("b", "x"), ("b", "y")])
+        self.assertEqual([(q, r) for _, q, r in E.order(reqs, runs, True)], [("a", "x"), ("b", "x"), ("a", "y"), ("b", "y")])
+        self.assertEqual([n for n, _, _ in E.order(reqs, runs, True)], [0, 1, 0, 1])
 
     def test_same_answers_pass(self):
         self.assertEqual(self.verdict(), 0)

@@ -1,0 +1,124 @@
+{
+ "requests": 13,
+ "reached_in_pipelined_runs": {
+  "cpu": {
+   "pipelined_runs": "1 of 39",
+   "pipelined_sum": 0.1,
+   "serial_sum": 0.0
+  },
+  "swaps": {
+   "pipelined_runs": "39 of 39",
+   "pipelined_sum": 5401.6,
+   "serial_sum": 3892.2
+  }
+ },
+ "undecided_serial_runs_differ": [
+  "translate-1",
+  "translate-2",
+  "long-story",
+  "long-prompt"
+ ],
+ "piped_runs_compared": 27,
+ "piped_runs_that_differ": [
+  {
+   "request": "sampled-code",
+   "run": "piped",
+   "fields": [
+    "content",
+    "ids",
+    "completion_tokens"
+   ],
+   "first_token": 65,
+   "tokens": [
+    242,
+    229
+   ],
+   "ids_there": [
+    [
+     426,
+     7,
+     15
+    ],
+    [
+     73111,
+     7,
+     15
+    ]
+   ],
+   "text_there": [
+    "1, 1, 2, 3, 5, 8, 13, ...\n    F(0) = 0, F(1) = 1, F(n) = F(n",
+    "1, 1, 2, 3, 5, 8, 13, ...\n    fibonacci(0) = 0\n    fibonacci"
+   ]
+  },
+  {
+   "request": "sampled-code",
+   "run": "forced",
+   "fields": [
+    "content",
+    "ids",
+    "completion_tokens"
+   ],
+   "first_token": 27,
+   "tokens": [
+    242,
+    241
+   ],
+   "ids_there": [
+    [
+     8,
+     1973,
+     48575
+    ],
+    [
+     553,
+     198,
+     1031
+    ]
+   ],
+   "text_there": [
+    "h Fibonacci number (0-indexed) without recursion.\n    \n    F",
+    "h Fibonacci number (0-indexed).\n    \n    F(0) = 0, F(1) = 1,"
+   ]
+  },
+  {
+   "request": "thinking",
+   "run": "forced",
+   "fields": [
+    "content",
+    "reasoning",
+    "ids",
+    "completion_tokens"
+   ],
+   "first_token": 7,
+   "tokens": [
+    81,
+    77
+   ],
+   "ids_there": [
+    [
+     23850,
+     13,
+     14235
+    ],
+    [
+     13,
+     14235,
+     1534
+    ]
+   ],
+   "text_there": [
+    "ed answer classic bat and ball puzzle. Need final concise ma",
+    "ed answer classic bat and ball. Need final concise maybe exp"
+   ]
+  }
+ ],
+ "rolled_back_in_forced_runs": 1489,
+ "problems": [
+  "a run had cpu"
+ ],
+ "same_answer": {
+  "serial-1 vs serial-2": "9 of 13",
+  "serial-1 vs piped": "9 of 13"
+ },
+ "result": "FAIL"
+}

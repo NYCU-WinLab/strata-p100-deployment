@@ -1,0 +1,356 @@
+# 2026-12-27, the second comparison of the pipelined and the serial decode paths: the CPU experts and the adaptive
+# swaps, which the first exact comparison (exact-20261227*, arm fixed) left out. strata-q3 stopped at 06:09:34 and was
+# loaded again at 07:07:44. Test engine on port 18080: the deployed binary (sha256 58f8e9de..., compared with cmp) from
+# the tree it was built in, and the deployed config, one engine per arm. Both arms: STRATA_PIPELINE_DEBUG=1,
+# STRATA_PIPELINE_SWITCH (sets pw per request), STRATA_DECODE_TIMING=1, STRATA_DUMP_TOKENS_DIR (the token ids) and
+# STRATA_IQ_MT_MIN=1. Arm "cpu" adds --adapt-every 0, --pcie-frac 0 and STRATA_SPEC_FIXED=1: no swaps, every missed
+# expert on the CPU. Arm "swap" adds --deterministic: the adaptive tier swaps as in service and missed experts go to the
+# GPU, up to the 16 a layer that the PCIe staging holds; the CPU takes the rest (found after the run). The requests are
+# those of bench/pipeline_exact.py without a penalty, less translate-4 to 6, zh, list and sampled-zh, with prompts from
+# docs/ at e549e87; all of them are sent once per run (--by-run). The script that ran is an earlier form of
+# bench/pipeline_exact.py: it read CPU experts and swaps from the timing line, whose two decimals round small averages
+# to 0, so its --forbid cpu saw one run of the 36 in arm swap that had them. The summaries, the cpu and swaps columns of
+# the comparison logs and the cpu, swaps and timing_lines fields of the jsonl are from that form.
+# exact-paths-20261227-{cpu,swap}-engine.txt has the engine's own lines for every run: lookups minus hits in its cache
+# line is the number of experts the CPU took. Before this window, a test of the window script with a missing stub
+# directory ran against the machine and stopped the service at 05:58:51; it was loaded again at 06:08:08 and nothing was
+# measured. Below: the pass conditions, written before the window, the window's log, and the two comparison logs. Every
+# run is in exact-paths-20261227-{cpu,swap}.jsonl, the summaries in exact-paths-20261227-{cpu,swap}-summary.json.
+
+===== pass conditions =====
+Written before the second run of 2026-12-27.  The first run fixed placement with --deterministic and --adapt-every 0, so
+neither loop computed an expert on the CPU or swapped one.  Deployed binary and config, one engine process per arm,
+STRATA_IQ_MT_MIN=1 in both, every run with its own cache_salt.  13 requests without a penalty, each serial (pw=0), piped
+(pw=2), forced (force_miss=3), eager (theta=0), serial again, one pass over all requests per run.
+
+Arm "cpu": --adapt-every 0 --pcie-frac 0, STRATA_SPEC_FIXED=1: every missed expert on the CPU.
+Arm "swap": --deterministic with the adaptive tier on: every missed expert on the GPU, experts swapped as in service.
+
+An arm passes only if all hold:
+1. the two serial runs of every request are identical (else that request decides nothing)
+2. piped, forced and eager equal the first serial run: text, tool calls, finish reason, completion_tokens and the token
+   ids of the answer (ids generated after a stop string are recorded, not compared)
+3. every piped, forced and eager run has a pipelined window; no serial run has one
+4. the forced runs rolled back at least one window; no run reused a cached prompt; one engine start; no error line
+5. arm cpu: the pipelined runs computed experts on the CPU, and no run swapped one.  arm swap: the pipelined runs
+   swapped experts, and no run computed one on the CPU
+05:55:44
+
+===== window =====
+[06:09:22] conditions
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[06:09:28] metrics: state=idle busy=[0, 0, 0, 0]
+[06:09:34] metrics: state=idle busy=[0, 0, 0, 0]
+[06:09:34] stopping the service
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[06:09:47] starting the cpu engine
+Running as unit: strata-exact-engine.service
+[06:18:40] strata-exact-engine loaded
+[06:18:40] compare cpu --by-run --only translate-1,translate-2,translate-3,code,math,long-count,long-story,sampled-code,sampled-story,thinking,tool,stop,long-prompt --need cpu --forbid swaps
+[06:34:14] compare cpu: exit 0; differing lines 0, failed requests 0
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[06:34:27] starting the swap engine
+Running as unit: strata-exact-engine.service
+[06:43:28] strata-exact-engine loaded
+[06:43:28] compare swap --by-run --only translate-1,translate-2,translate-3,code,math,long-count,long-story,sampled-code,sampled-story,thinking,tool,stop,long-prompt --need swaps --forbid cpu
+[06:58:25] compare swap: exit 1; differing lines 16, failed requests 0
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[06:58:25] restoring the service
+[07:07:44] strata-q3.service loaded
+[07:07:44] strata-q3: active active active 
+十二 27 07:07:44 <host> strata-wait-ready.sh[3045342]: strata-wait-ready: loaded after 546 s
+十二 27 07:07:44 <host> systemd[1]: Started Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+
+no problems found
+ok     strata-q3.service runs what the files above say
+
+no drift
+service answers: 'OK' finish=stop
+[07:08:15] done: cpu exit 0, swap exit 1
+
+===== arm cpu =====
+translate-1            serial-1    18.0s tokens  512 ids  512 cpu   127.4 swaps     0.0 windows - same
+translate-2            serial-1    18.5s tokens  512 ids  512 cpu   127.4 swaps     0.0 windows - same
+translate-3            serial-1    18.1s tokens  512 ids  512 cpu   117.1 swaps     0.0 windows - same
+code                   serial-1     5.1s tokens  216 ids  216 cpu    48.6 swaps     0.0 windows - same
+math                   serial-1     5.7s tokens  256 ids  256 cpu    66.2 swaps     0.0 windows - same
+long-count             serial-1    30.6s tokens 1500 ids 1500 cpu   572.2 swaps     0.0 windows - same
+long-story             serial-1    40.6s tokens 1500 ids 1500 cpu   562.4 swaps     0.0 windows - same
+sampled-code           serial-1     5.8s tokens  247 ids  247 cpu    55.3 swaps     0.0 windows - same
+sampled-story          serial-1    23.4s tokens  800 ids  800 cpu   313.0 swaps     0.0 windows - same
+thinking               serial-1     3.3s tokens   81 ids   81 cpu    14.8 swaps     0.0 windows - same
+tool                   serial-1     3.1s tokens   28 ids   28 cpu     7.0 swaps     0.0 windows - same
+stop                   serial-1     3.3s tokens  137 ids  137 cpu    52.5 swaps     0.0 windows - same
+long-prompt            serial-1    24.3s tokens  144 ids  144 cpu     7.9 swaps     0.0 windows - same
+translate-1            piped       16.8s tokens  512 ids  512 cpu   143.1 swaps     0.0 windows [196, 154, 82, 72] same
+translate-2            piped       17.1s tokens  512 ids  512 cpu   145.2 swaps     0.0 windows [191, 139, 79, 60] same
+translate-3            piped       16.4s tokens  512 ids  512 cpu   132.1 swaps     0.0 windows [181, 146, 86, 60] same
+code                   piped        3.8s tokens  216 ids  216 cpu    54.1 swaps     0.0 windows [66, 49, 41, 8] same
+math                   piped        4.5s tokens  256 ids  256 cpu    78.3 swaps     0.0 windows [76, 65, 43, 22] same
+long-count             piped       23.4s tokens 1500 ids 1500 cpu   604.5 swaps     0.0 windows [476, 411, 209, 202] same
+long-story             piped       36.8s tokens 1500 ids 1500 cpu   777.0 swaps     0.0 windows [740, 549, 108, 441] same
+sampled-code           piped        4.3s tokens  247 ids  247 cpu    64.6 swaps     0.0 windows [76, 64, 45, 19] same
+sampled-story          piped       21.1s tokens  800 ids  800 cpu   427.2 swaps     0.0 windows [423, 303, 49, 254] same
+thinking               piped        3.0s tokens   81 ids   81 cpu    19.4 swaps     0.0 windows [29, 23, 10, 13] same
+tool                   piped        3.0s tokens   28 ids   28 cpu     8.2 swaps     0.0 windows [8, 7, 4, 3] same
+stop                   piped        2.5s tokens  137 ids  140 cpu    55.4 swaps     0.0 windows [36, 35, 34, 1] same
+long-prompt            piped       23.9s tokens  144 ids  144 cpu     9.8 swaps     0.0 windows [65, 49, 16, 33] same
+translate-1            forced      16.5s tokens  512 ids  512 cpu   142.1 swaps     0.0 windows [187, 152, 55, 97] same
+translate-2            forced      17.4s tokens  512 ids  512 cpu   145.9 swaps     0.0 windows [187, 137, 53, 84] same
+translate-3            forced      16.6s tokens  512 ids  512 cpu   132.0 swaps     0.0 windows [176, 147, 61, 86] same
+code                   forced       4.1s tokens  216 ids  216 cpu    55.0 swaps     0.0 windows [64, 52, 28, 24] same
+math                   forced       4.9s tokens  256 ids  256 cpu    83.6 swaps     0.0 windows [76, 66, 30, 36] same
+long-count             forced      25.0s tokens 1500 ids 1500 cpu   614.0 swaps     0.0 windows [476, 420, 158, 262] same
+long-story             forced      37.3s tokens 1500 ids 1500 cpu   756.0 swaps     0.0 windows [734, 554, 73, 481] same
+sampled-code           forced       4.5s tokens  247 ids  247 cpu    65.0 swaps     0.0 windows [73, 61, 31, 30] same
+sampled-story          forced      21.5s tokens  800 ids  800 cpu   412.2 swaps     0.0 windows [425, 303, 35, 268] same
+thinking               forced       3.1s tokens   81 ids   81 cpu    22.0 swaps     0.0 windows [29, 23, 5, 18] same
+tool                   forced       3.0s tokens   28 ids   28 cpu     8.6 swaps     0.0 windows [8, 7, 2, 5] same
+stop                   forced       2.7s tokens  137 ids  137 cpu    56.0 swaps     0.0 windows [35, 35, 23, 12] same
+long-prompt            forced      24.0s tokens  144 ids  144 cpu     9.9 swaps     0.0 windows [66, 51, 10, 41] same
+translate-1            eager       16.3s tokens  512 ids  512 cpu   147.0 swaps     0.0 windows [196, 195, 86, 109] same
+translate-2            eager       16.8s tokens  512 ids  512 cpu   147.8 swaps     0.0 windows [192, 191, 82, 109] same
+translate-3            eager       16.1s tokens  512 ids  512 cpu   133.9 swaps     0.0 windows [181, 180, 92, 88] same
+code                   eager        3.8s tokens  216 ids  216 cpu    54.8 swaps     0.0 windows [66, 65, 42, 23] same
+math                   eager        4.7s tokens  256 ids  256 cpu    79.8 swaps     0.0 windows [76, 75, 43, 32] same
+long-count             eager       23.3s tokens 1500 ids 1500 cpu   604.5 swaps     0.0 windows [476, 475, 209, 266] same
+long-story             eager       37.0s tokens 1500 ids 1500 cpu   852.1 swaps     0.0 windows [741, 740, 115, 625] same
+sampled-code           eager        4.3s tokens  247 ids  247 cpu    66.1 swaps     0.0 windows [76, 75, 46, 29] same
+sampled-story          eager       21.1s tokens  800 ids  800 cpu   467.5 swaps     0.0 windows [425, 424, 55, 369] same
+thinking               eager        3.0s tokens   81 ids   81 cpu    19.7 swaps     0.0 windows [29, 28, 10, 18] same
+tool                   eager        3.0s tokens   28 ids   28 cpu     8.2 swaps     0.0 windows [8, 7, 4, 3] same
+stop                   eager        2.5s tokens  137 ids  140 cpu    55.4 swaps     0.0 windows [36, 36, 34, 2] same
+long-prompt            eager       23.9s tokens  144 ids  144 cpu    10.4 swaps     0.0 windows [65, 64, 18, 46] same
+translate-1            serial-2    17.7s tokens  512 ids  512 cpu   127.4 swaps     0.0 windows - same
+translate-2            serial-2    18.3s tokens  512 ids  512 cpu   128.2 swaps     0.0 windows - same
+translate-3            serial-2    17.8s tokens  512 ids  512 cpu   118.1 swaps     0.0 windows - same
+code                   serial-2     4.7s tokens  216 ids  216 cpu    48.6 swaps     0.0 windows - same
+math                   serial-2     5.5s tokens  256 ids  256 cpu    66.2 swaps     0.0 windows - same
+long-count             serial-2    29.8s tokens 1500 ids 1500 cpu   572.2 swaps     0.0 windows - same
+long-story             serial-2    40.4s tokens 1500 ids 1500 cpu   562.4 swaps     0.0 windows - same
+sampled-code           serial-2     5.5s tokens  247 ids  247 cpu    55.3 swaps     0.0 windows - same
+sampled-story          serial-2    23.6s tokens  800 ids  800 cpu   313.0 swaps     0.0 windows - same
+thinking               serial-2     3.2s tokens   81 ids   81 cpu    14.8 swaps     0.0 windows - same
+tool                   serial-2     3.1s tokens   28 ids   28 cpu     7.0 swaps     0.0 windows - same
+stop                   serial-2     3.3s tokens  137 ids  137 cpu    52.5 swaps     0.0 windows - same
+long-prompt            serial-2    24.3s tokens  144 ids  144 cpu     7.9 swaps     0.0 windows - same
+{
+ "requests": 13,
+ "reached_in_pipelined_runs": {
+  "cpu": {
+   "pipelined_runs": "39 of 39",
+   "pipelined_sum": 7668.4,
+   "serial_sum": 4145.4
+  },
+  "swaps": {
+   "pipelined_runs": "0 of 39",
+   "pipelined_sum": 0.0,
+   "serial_sum": 0.0
+  }
+ },
+ "undecided_serial_runs_differ": [],
+ "piped_runs_compared": 39,
+ "piped_runs_that_differ": [],
+ "rolled_back_in_forced_runs": 1444,
+ "problems": [],
+ "same_answer": {
+  "serial-1 vs serial-2": "13 of 13",
+  "serial-1 vs piped": "13 of 13"
+ },
+ "result": "PASS"
+}
+
+===== arm swap =====
+translate-1            serial-1    17.9s tokens  512 ids  512 cpu     0.0 swaps   297.5 windows - same
+translate-2            serial-1    18.3s tokens  512 ids  512 cpu     0.0 swaps   126.0 windows - same
+translate-3            serial-1    17.8s tokens  512 ids  512 cpu     0.0 swaps    84.0 windows - same
+code                   serial-1     5.2s tokens  216 ids  216 cpu     0.0 swaps   240.0 windows - same
+math                   serial-1     5.5s tokens  256 ids  256 cpu     0.0 swaps   108.0 windows - same
+long-count             serial-1    28.4s tokens 1500 ids 1500 cpu     0.0 swaps   328.3 windows - same
+long-story             serial-1    38.6s tokens 1500 ids 1500 cpu     0.0 swaps   582.4 windows - same
+sampled-code           serial-1     5.7s tokens  242 ids  242 cpu     0.0 swaps    92.3 windows - same
+sampled-story          serial-1    22.0s tokens  800 ids  800 cpu     0.0 swaps    42.9 windows - same
+thinking               serial-1     3.3s tokens   81 ids   81 cpu     0.0 swaps    58.8 windows - same
+tool                   serial-1     3.2s tokens   28 ids   28 cpu     0.0 swaps    32.8 windows - same
+stop                   serial-1     3.1s tokens  137 ids  137 cpu     0.0 swaps    66.5 windows - same
+long-prompt            serial-1    24.5s tokens  142 ids  142 cpu     0.0 swaps   136.5 windows - same
+translate-1            piped       16.7s tokens  512 ids  512 cpu     0.0 swaps   273.0 windows [195, 146, 84, 62] DIFFERS {"fields": ["content", "ids"], "first_token": 237, "tokens": [512, 512], "ids_there": [[118677, 110958, 126068], [125552, 110958, 126068]], "text_there": ["入的提示詞首個 token 延遲 11.0%，而同時發送的四位使用者每秒獲得的 token 數減少 5.2%。在比較的 ", "入的提示詞首個 token 延遲 11.0%，而同時發送的四個使用者每秒獲得的 token 數減少 5.2%。在比較的 "]}
+translate-2            piped       16.8s tokens  512 ids  512 cpu     0.0 swaps    96.5 windows [193, 148, 80, 68] same
+translate-3            piped       16.4s tokens  512 ids  512 cpu     0.0 swaps    56.1 windows [187, 148, 86, 62] same
+code                   piped        3.9s tokens  216 ids  216 cpu     0.0 swaps   118.8 windows [66, 49, 40, 9] same
+math                   piped        4.3s tokens  256 ids  256 cpu     0.0 swaps    45.6 windows [76, 65, 44, 21] same
+long-count             piped       21.2s tokens 1500 ids 1500 cpu     0.0 swaps   190.0 windows [475, 416, 209, 207] same
+long-story             piped       33.6s tokens 1500 ids 1500 cpu     0.0 swaps   505.4 windows [722, 530, 112, 418] DIFFERS {"fields": ["content", "ids"], "first_token": 151, "tokens": [1500, 1500], "ids_there": [[1597, 220, 16], [2064, 557, 3043]], "text_there": ["uch and listened too little.\n\nAt 11:42 PM, the heavy iron do", "uch and listened too little.\n\nIt was near midnight when the "]}
+sampled-code           piped        4.1s tokens  229 ids  229 cpu     0.0 swaps   113.6 windows [71, 60, 40, 20] DIFFERS {"fields": ["content", "ids", "completion_tokens"], "first_token": 65, "tokens": [242, 229], "ids_there": [[426, 7, 15], [73111, 7, 15]], "text_there": ["1, 1, 2, 3, 5, 8, 13, ...\n    F(0) = 0, F(1) = 1, F(n) = F(n", "1, 1, 2, 3, 5, 8, 13, ...\n    fibonacci(0) = 0\n    fibonacci"]}
+sampled-story          piped       19.3s tokens  800 ids  800 cpu     0.0 swaps    43.1 windows [431, 298, 55, 243] same
+thinking               piped        3.0s tokens   81 ids   81 cpu     0.0 swaps    58.0 windows [29, 23, 9, 14] same
+tool                   piped        3.0s tokens   28 ids   28 cpu     0.1 swaps    35.2 windows [8, 7, 4, 3] same
+stop                   piped        2.4s tokens  137 ids  140 cpu     0.0 swaps    68.4 windows [36, 35, 34, 1] same
+long-prompt            piped       24.5s tokens  150 ids  150 cpu     0.0 swaps   135.0 windows [75, 63, 18, 45] DIFFERS {"fields": ["content", "ids", "completion_tokens"], "first_token": 1, "tokens": [142, 150], "ids_there": [[7289, 12182, 8198], [2313, 30941, 264]], "text_there": ["The operations repository remains ", "The project maintains a separate o"]}
+translate-1            forced      16.6s tokens  512 ids  512 cpu     0.0 swaps   249.6 windows [192, 151, 57, 94] DIFFERS {"fields": ["content", "ids"], "first_token": 197, "tokens": [512, 512], "ids_there": [[103047, 99498, 98492], [96054, 107, 99498]], "text_there": ["位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停頓時間從 22.69 秒降至 0.49 秒。加入的提示詞首個", "位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停滯時間從 22.69 秒降至 0.49 秒。加入的提示詞首個"]}
+translate-2            forced      16.8s tokens  512 ids  512 cpu     0.0 swaps   112.8 windows [188, 145, 56, 89] same
+translate-3            forced      16.3s tokens  512 ids  512 cpu     0.0 swaps    53.7 windows [179, 151, 61, 90] same
+code                   forced       4.0s tokens  216 ids  216 cpu     0.0 swaps   140.8 windows [64, 51, 31, 20] same
+math                   forced       4.6s tokens  256 ids  256 cpu     0.0 swaps    45.6 windows [76, 67, 30, 37] same
+long-count             forced      23.6s tokens 1500 ids 1500 cpu     0.0 swaps   190.0 windows [475, 436, 131, 305] same
+long-story             forced      34.5s tokens 1500 ids 1500 cpu     0.0 swaps   579.2 windows [724, 554, 74, 480] DIFFERS {"fields": ["content", "ids"], "first_token": 188, "tokens": [1500, 1500], "ids_there": [[11, 694, 279], [1724, 413, 279]], "text_there": ["the wind could force the latch, but the wind didn’t knock. T", "the wind could force the latch open if the storm was bad eno"]}
+sampled-code           forced       4.4s tokens  241 ids  241 cpu     0.0 swaps   127.8 windows [71, 60, 31, 29] DIFFERS {"fields": ["content", "ids", "completion_tokens"], "first_token": 27, "tokens": [242, 241], "ids_there": [[8, 1973, 48575], [553, 198, 1031]], "text_there": ["h Fibonacci number (0-indexed) without recursion.\n    \n    F", "h Fibonacci number (0-indexed).\n    \n    F(0) = 0, F(1) = 1,"]}
+sampled-story          forced      19.7s tokens  800 ids  800 cpu     0.0 swaps    43.0 windows [430, 299, 35, 264] same
+thinking               forced       3.0s tokens   77 ids   77 cpu     0.0 swaps    45.0 windows [30, 22, 9, 13] DIFFERS {"fields": ["content", "reasoning", "ids", "completion_tokens"], "first_token": 7, "tokens": [81, 77], "ids_there": [[23850, 13, 14235], [13, 14235, 1534]], "text_there": ["ed answer classic bat and ball puzzle. Need final concise ma", "ed answer classic bat and ball. Need final concise maybe exp"]}
+tool                   forced       3.1s tokens   28 ids   28 cpu     0.0 swaps    40.0 windows [8, 7, 2, 5] same
+stop                   forced       2.6s tokens  137 ids  137 cpu     0.0 swaps    84.0 windows [35, 35, 23, 12] same
+long-prompt            forced      24.7s tokens  150 ids  150 cpu     0.0 swaps   152.0 windows [76, 64, 13, 51] DIFFERS {"fields": ["content", "ids", "completion_tokens"], "first_token": 1, "tokens": [142, 150], "ids_there": [[7289, 12182, 8198], [2313, 30941, 264]], "text_there": ["The operations repository remains ", "The project maintains a separate o"]}
+translate-1            eager       16.3s tokens  512 ids  512 cpu     0.0 swaps   237.6 windows [198, 197, 88, 109] DIFFERS {"fields": ["content", "ids"], "first_token": 197, "tokens": [512, 512], "ids_there": [[103047, 99498, 98492], [96054, 107, 99498]], "text_there": ["位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停頓時間從 22.69 秒降至 0.49 秒。加入的提示詞首個", "位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停滯時間從 22.69 秒降至 0.49 秒。加入的提示詞首個"]}
+translate-2            eager       16.5s tokens  512 ids  512 cpu     0.0 swaps   115.2 windows [192, 191, 81, 110] same
+translate-3            eager       16.1s tokens  512 ids  512 cpu     0.0 swaps    56.1 windows [187, 186, 90, 96] same
+code                   eager        3.8s tokens  216 ids  216 cpu     0.0 swaps   125.4 windows [66, 65, 42, 23] same
+math                   eager        4.3s tokens  256 ids  256 cpu     0.0 swaps    45.6 windows [76, 75, 44, 31] same
+long-count             eager       21.2s tokens 1500 ids 1500 cpu     0.0 swaps   190.4 windows [476, 475, 214, 261] same
+long-story             eager       33.3s tokens 1500 ids 1500 cpu     0.0 swaps   576.8 windows [721, 720, 111, 609] DIFFERS {"fields": ["content", "ids"], "first_token": 151, "tokens": [1500, 1500], "ids_there": [[1597, 220, 16], [2064, 557, 3043]], "text_there": ["uch and listened too little.\n\nAt 11:42 PM, the heavy iron do", "uch and listened too little.\n\nIt was near midnight when the "]}
+sampled-code           eager        4.2s tokens  242 ids  242 cpu     0.0 swaps   118.4 windows [74, 73, 46, 27] same
+sampled-story          eager       19.2s tokens  800 ids  800 cpu     0.0 swaps    43.2 windows [432, 431, 63, 368] same
+thinking               eager        3.0s tokens   81 ids   81 cpu     0.0 swaps    55.1 windows [29, 28, 10, 18] same
+tool                   eager        3.0s tokens   28 ids   28 cpu     0.0 swaps    30.4 windows [8, 7, 4, 3] same
+stop                   eager        2.4s tokens  137 ids  140 cpu     0.0 swaps    68.4 windows [36, 36, 34, 2] same
+long-prompt            eager       24.4s tokens  147 ids  147 cpu     0.0 swaps   136.8 windows [76, 75, 19, 56] DIFFERS {"fields": ["content", "ids", "completion_tokens"], "first_token": 1, "tokens": [142, 147], "ids_there": [[7289, 12182, 8198], [2313, 30941, 264]], "text_there": ["The operations repository remains ", "The project maintains a separate o"]}
+translate-1            serial-2    17.4s tokens  512 ids  512 cpu     0.0 swaps   245.0 windows - DIFFERS {"fields": ["content", "ids"], "first_token": 325, "tokens": [512, 512], "ids_there": [[105479, 113780, 1710], [97708, 113780, 1710]], "text_there": [" 2026-10-19 08:00 採用這兩個開關，並先進行聯合確認。按照執行前確定的標準，以 K0、K1、K1、K0 ", " 2026-10-19 08:00 採用這兩個開關，並先進行共同確認。按照執行前固定的標準，以 K0、K1、K1、K0 "]}
+translate-2            serial-2    18.0s tokens  512 ids  512 cpu     0.0 swaps    90.0 windows - DIFFERS {"fields": ["content", "ids"], "first_token": 350, "tokens": [512, 512], "ids_there": [[96440, 99764, 1710], [95789, 99764, 1710]], "text_there": ["生速度，且 socket 緩衝區已滿，則可能在 60 秒後被切斷。\n\n### 確認\n\n`scripts/check-dr", "生速度，且 socket 緩衝區已滿，則可能在 60 秒後被中斷。\n\n### 確認\n\n`scripts/check-dr"]}
+translate-3            serial-2    17.5s tokens  512 ids  512 cpu     0.0 swaps    50.4 windows - same
+code                   serial-2     4.7s tokens  216 ids  216 cpu     0.0 swaps   132.0 windows - same
+math                   serial-2     5.2s tokens  256 ids  256 cpu     0.0 swaps    43.2 windows - same
+long-count             serial-2    27.6s tokens 1500 ids 1500 cpu     0.0 swaps   234.0 windows - same
+long-story             serial-2    36.6s tokens 1500 ids 1500 cpu     0.0 swaps   495.6 windows - DIFFERS {"fields": ["content", "ids"], "first_token": 151, "tokens": [1500, 1500], "ids_there": [[1597, 220, 16], [2064, 557, 3043]], "text_there": ["uch and listened too little.\n\nAt 11:42 PM, the heavy iron do", "uch and listened too little.\n\nIt was near midnight when the "]}
+sampled-code           serial-2     5.4s tokens  242 ids  242 cpu     0.0 swaps    92.3 windows - same
+sampled-story          serial-2    21.6s tokens  800 ids  800 cpu     0.0 swaps    42.9 windows - same
+thinking               serial-2     3.2s tokens   81 ids   81 cpu     0.0 swaps    50.4 windows - same
+tool                   serial-2     3.2s tokens   28 ids   28 cpu     0.0 swaps    31.2 windows - same
+stop                   serial-2     3.1s tokens  137 ids  137 cpu     0.0 swaps    56.0 windows - same
+long-prompt            serial-2    24.8s tokens  150 ids  150 cpu     0.0 swaps   133.2 windows - DIFFERS {"fields": ["content", "ids", "completion_tokens"], "first_token": 1, "tokens": [142, 150], "ids_there": [[7289, 12182, 8198], [2313, 30941, 264]], "text_there": ["The operations repository remains ", "The project maintains a separate o"]}
+{
+ "requests": 13,
+ "reached_in_pipelined_runs": {
+  "cpu": {
+   "pipelined_runs": "1 of 39",
+   "pipelined_sum": 0.1,
+   "serial_sum": 0.0
+  },
+  "swaps": {
+   "pipelined_runs": "39 of 39",
+   "pipelined_sum": 5401.6,
+   "serial_sum": 3892.2
+  }
+ },
+ "undecided_serial_runs_differ": [
+  "translate-1",
+  "translate-2",
+  "long-story",
+  "long-prompt"
+ ],
+ "piped_runs_compared": 27,
+ "piped_runs_that_differ": [
+  {
+   "request": "sampled-code",
+   "run": "piped",
+   "fields": [
+    "content",
+    "ids",
+    "completion_tokens"
+   ],
+   "first_token": 65,
+   "tokens": [
+    242,
+    229
+   ],
+   "ids_there": [
+    [
+     426,
+     7,
+     15
+    ],
+    [
+     73111,
+     7,
+     15
+    ]
+   ],
+   "text_there": [
+    "1, 1, 2, 3, 5, 8, 13, ...\n    F(0) = 0, F(1) = 1, F(n) = F(n",
+    "1, 1, 2, 3, 5, 8, 13, ...\n    fibonacci(0) = 0\n    fibonacci"
+   ]
+  },
+  {
+   "request": "sampled-code",
+   "run": "forced",
+   "fields": [
+    "content",
+    "ids",
+    "completion_tokens"
+   ],
+   "first_token": 27,
+   "tokens": [
+    242,
+    241
+   ],
+   "ids_there": [
+    [
+     8,
+     1973,
+     48575
+    ],
+    [
+     553,
+     198,
+     1031
+    ]
+   ],
+   "text_there": [
+    "h Fibonacci number (0-indexed) without recursion.\n    \n    F",
+    "h Fibonacci number (0-indexed).\n    \n    F(0) = 0, F(1) = 1,"
+   ]
+  },
+  {
+   "request": "thinking",
+   "run": "forced",
+   "fields": [
+    "content",
+    "reasoning",
+    "ids",
+    "completion_tokens"
+   ],
+   "first_token": 7,
+   "tokens": [
+    81,
+    77
+   ],
+   "ids_there": [
+    [
+     23850,
+     13,
+     14235
+    ],
+    [
+     13,
+     14235,
+     1534
+    ]
+   ],
+   "text_there": [
+    "ed answer classic bat and ball puzzle. Need final concise ma",
+    "ed answer classic bat and ball. Need final concise maybe exp"
+   ]
+  }
+ ],
+ "rolled_back_in_forced_runs": 1489,
+ "problems": [
+  "a run had cpu"
+ ],
+ "same_answer": {
+  "serial-1 vs serial-2": "9 of 13",
+  "serial-1 vs piped": "9 of 13"
+ },
+ "result": "FAIL"
+}
