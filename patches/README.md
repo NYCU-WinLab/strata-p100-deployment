@@ -23,8 +23,8 @@ Why each one and how they were tested: [docs/engine-experiments.md](../docs/engi
 ## `strata-0.2.28/`
 
 Three commits for Strata 0.2.28 (`e654c3151`), written for this service and not upstream commits. 0001 is deployed since
-2026-12-24 ([decision 0012](../docs/decisions/0012-cache-salt-patch-on-0.2.28.md)), 0002 and 0003 come
-with [decision 0013](../docs/decisions/0013-pipelined-windows-with-two-engine-patches.md).
+2026-12-24 ([decision 0012](../docs/decisions/0012-cache-salt-patch-on-0.2.28.md)), 0002 and 0003 since
+2026-12-27 ([decision 0013](../docs/decisions/0013-pipelined-windows-with-two-engine-patches.md)).
 `config/deployed-artifacts.sha256` pins the commit the three give.
 
 | Patch | What it does |

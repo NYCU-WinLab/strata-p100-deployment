@@ -82,9 +82,11 @@ directory.
    up to four graphs. `Verifier::evict_batch_graph` destroys the window and commit graphs and leaves `save_bm_` and
    `dcommit_bm_` (`engine/src/core/verify.cpp`, 0.2.28 and main `464a7bde8`). Eviction did not happen here until the
    limit of item 9 was lowered. Our fix is `patches/strata-0.2.28/0003`; it keeps the two graphs of a layout whose
-   window still waits for its commit.
-9. **The batch layout limit of `--batch-mtp` is fixed at 64.** Four slots make at most 16 layouts on a card, so the
-   graphs of every layout stay in VRAM. On 4x P100 with `--pipeline-windows 2` and pull request #9342's doorbell graphs,
+   window still waits for its commit. Already reported upstream as issue #4391 (0.2.7), closed on 2026-11-05 as not
+   planned in a sweep of older reports; its note says closed does not mean rejected. No new issue.
+9. **The batch layout limit of `--batch-mtp` is fixed at 64.** Here the engine's log shows 8 batch window layouts a
+   card (each of the four slots with one or two rows), and more graphs for them while experts are lent: far under 64,
+   so every graph stays in VRAM. On 4x P100 with `--pipeline-windows 2` and pull request #9342's doorbell graphs,
    the first card fell to 48 MiB free (`results/pw-20261225-upstream-fix.jsonl`); on the service the first card went
    from 1414 to 878 MiB as layouts were captured (`results/vram-probe-20261225.jsonl`). Main `464a7bde8` has the same
    64. An option to set it, as `patches/strata-0.2.28/0003`'s `STRATA_BATCH_GRAPH_LIMIT`, would do. Not posted.

@@ -151,8 +151,8 @@ programs) and `scripts/check-drift.sh` pass only after the move, and `scripts/de
 tests than now),
 so it runs before the window on the prepared tree and after the start, not while the service is down.
 
-A switch between two trees of 0.2.28, as to `patches/strata-0.2.28` 0002 and 0003
-([decision 0013](../decisions/0013-pipelined-windows-with-two-engine-patches.md)), changes no path and no unit, so it
+A switch between two trees of 0.2.28, as to `patches/strata-0.2.28` 0002 and 0003 on
+2026-12-27 ([decision 0013](../decisions/0013-pipelined-windows-with-two-engine-patches.md)), changes no path and no unit, so it
 needs no `install-system-files.sh`. The window, one line at a time (`git worktree move` onto a directory that exists
 moves the tree into it, so each move first checks that its target is free):
 
@@ -195,6 +195,9 @@ the capped scope of [AGENTS.md](../../AGENTS.md):
 scripts/test.sh --repo-only
 STRATA_DIR=~/dev/strata-<version>-prod python3 -B -m unittest tests.test_configure_strata_q3 tests.test_check_drift.ModelOfServerPy02
 ```
+
+Without shellcheck, as on this machine, the first command ends with `FAILED` even when everything it runs passes
+(`shellcheck is not installed (CI installs it)`); the `test` run on GitHub has shellcheck.
 
 The window, one line at a time (`~/dev/strata-0.1.45-fixes` was the old tree's name on 2026-12-09; give it a name no
 directory has):
