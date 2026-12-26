@@ -1,0 +1,48 @@
+{
+ "requests": 6,
+ "undecided_serial_runs_differ": [
+  "translate-1",
+  "translate-2",
+  "sampled-story"
+ ],
+ "piped_runs_compared": 6,
+ "piped_runs_that_differ": [
+  {
+   "request": "math",
+   "run": "piped",
+   "fields": [
+    "content",
+    "ids"
+   ],
+   "first_token": 218,
+   "tokens": [
+    256,
+    256
+   ],
+   "ids_there": [
+    [
+     1088,
+     35790,
+     90
+    ],
+    [
+     220,
+     16,
+     1088
+    ]
+   ],
+   "text_there": [
+    " the conversion factor is:\n$$ \\frac{1000 \\text{ m}}{3600 \\te",
+    " the conversion factor is:\n$$ 1 \\text{ km/h} = \\frac{1000 \\t"
+   ]
+  }
+ ],
+ "rolled_back_in_forced_runs": 0,
+ "problems": [],
+ "same_answer": {
+  "serial-1 vs serial-2": "3 of 6",
+  "piped vs piped-2": "2 of 6",
+  "serial-1 vs piped": "2 of 6"
+ },
+ "result": "FAIL"
+}

@@ -10,6 +10,10 @@ Notable changes to this machine and this repository, newest first. There are no 
   windows do not stop the engine; and `STRATA_BATCH_GRAPH_LIMIT`, how many batch window layouts a card keeps
   ([patches](patches/README.md)).
 - `bench/pipeline_check.py`: requests for `--pipeline-windows` against a test engine.
+- `bench/pipeline_exact.py`: compares the token ids of the pipelined and the serial decode paths on a test engine. In
+  its first run (`results/exact-20261227*`), with expert placement fixed, every missed expert computed on the GPU and
+  `STRATA_IQ_MT_MIN=1`, the two paths returned the same answers to the 19 requests without a penalty. With the deployed
+  settings, two runs without the windows, with a pipelined run between them, matched for 3 of 6 requests.
 
 ### Changed
 

@@ -1,0 +1,62 @@
+{
+ "requests": 22,
+ "undecided_serial_runs_differ": [],
+ "piped_runs_compared": 66,
+ "piped_runs_that_differ": [
+  {
+   "request": "stop",
+   "run": "piped",
+   "fields": [
+    "ids"
+   ],
+   "first_token": 137,
+   "tokens": [
+    137,
+    140
+   ],
+   "ids_there": [
+    [],
+    [
+     11,
+     220,
+     18
+    ]
+   ],
+   "text_there": [
+    ", 30, 31, 32, 33, 34, 35, 36, ",
+    ", 30, 31, 32, 33, 34, 35, 36, "
+   ]
+  },
+  {
+   "request": "stop",
+   "run": "eager",
+   "fields": [
+    "ids"
+   ],
+   "first_token": 137,
+   "tokens": [
+    137,
+    140
+   ],
+   "ids_there": [
+    [],
+    [
+     11,
+     220,
+     18
+    ]
+   ],
+   "text_there": [
+    ", 30, 31, 32, 33, 34, 35, 36, ",
+    ", 30, 31, 32, 33, 34, 35, 36, "
+   ]
+  }
+ ],
+ "rolled_back_in_forced_runs": 1893,
+ "problems": [],
+ "same_answer": {
+  "serial-1 vs serial-2": "22 of 22",
+  "serial-1 vs piped": "21 of 22"
+ },
+ "result": "FAIL"
+}
