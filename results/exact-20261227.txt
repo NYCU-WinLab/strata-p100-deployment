@@ -1,12 +1,13 @@
-# 2026-12-27: does --pipeline-windows 2 emit the token ids the serial decode loop emits?  strata-q3 stopped at 04:25:11 and
-# was loaded again at 05:23:20.  Test engine on port 18080: the deployed binary (sha256 58f8e9de..., compared with cmp)
-# from the tree it was built in, and the deployed config, one engine per arm.  Both arms: STRATA_PIPELINE_DEBUG=1,
+# 2026-12-27: does --pipeline-windows 2 emit the token ids the serial decode loop emits?  strata-q3 stopped at 04:25:11
+# and was loaded again at 05:23:20.  Test engine on port 18080: the deployed binary (sha256 58f8e9de..., compared with
+# cmp) from the tree it was built in, and the deployed config, one engine per arm.  Both arms: STRATA_PIPELINE_DEBUG=1,
 # STRATA_PIPELINE_SWITCH (sets pw per request), STRATA_DECODE_TIMING=1, STRATA_DUMP_TOKENS_DIR (the token ids).  Arm
 # "fixed" adds STRATA_IQ_MT_MIN=1, --adapt-every 0 and --deterministic; arm "prod" keeps the deployed arithmetic and
-# placement.  The requests are bench/pipeline_exact.py's (the copy run differs in its docstring only), with prompts
-# from docs/ at e549e87.  Below: the pass conditions, written at 04:24:57 before the start at 04:24:59 (they replaced
-# a version written for logprobs, which batch slots refuse), the window's log, and the two comparison logs.  Every run
-# is in exact-20261227-{fixed,prod}.jsonl, the summaries in exact-20261227-{fixed,prod}-summary.json.
+# placement.  The requests are bench/pipeline_exact.py's, with prompts from docs/ at e549e87; the copy that ran compared
+# every dumped id and did not insist on a serial run or on the token dumps.  Below: the pass conditions, written at
+# 04:24:57 before the start at 04:24:59 (they replaced a version written for logprobs, which batch slots refuse), the
+# window's log, and the two comparison logs.  Every run is in exact-20261227-{fixed,prod}.jsonl, the summaries in
+# exact-20261227-{fixed,prod}-summary.json.
 
 ===== pass conditions =====
 Written before the run of 2026-12-27, replacing the 04:11 version: batch slots refuse logprobs, so token ids come from

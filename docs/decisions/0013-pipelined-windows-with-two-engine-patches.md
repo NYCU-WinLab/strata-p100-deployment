@@ -54,13 +54,17 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 
 - Good, because a request that is alone, the usual case here, decoded faster in the test. The requests timed there had
   temperature 0.
-- Good, because with the other sources of variation held still (`STRATA_IQ_MT_MIN=1`, `--adapt-every 0`,
-  `--deterministic`) the pipelined path gave the serial path's answers. Two serial runs of each of 22 requests were
-  identical. 57 runs on the pipelined path, of the 19 requests without a penalty (10,007 windows, 5,537 of them rolled
-  back), returned the same text, finish reason and token count; sampled requests with `min_p` and a seed were among them
-  (`results/exact-20261227*`, arm fixed). Their token ids were the same too, except that two runs of the request with a
-  stop string generated 3 more after the first 137 before the stop ended them. The condition written before the run
-  asked for identical ids, so by it the arm failed.
+- Good, because with expert placement fixed, every missed expert computed on the GPU and `STRATA_IQ_MT_MIN=1`
+  (`--adapt-every 0`, `--deterministic`) the pipelined path gave the serial path's answers. Two serial runs of each of
+  22 requests were identical. 57 runs on the pipelined path, of the 19 requests without a penalty, returned the same
+  text, finish reason and token count: 10,007 verified windows, and 5,537 speculative windows rolled back. Sampled
+  requests were among them, one with `min_p` and a seed (`results/exact-20261227*`, arm fixed). Their token ids were the
+  same too, except that two runs of the request with a stop string generated 3 more after the first 137 before the stop
+  ended them. The condition written before the run asked for identical ids, so by it the arm failed.
+- Bad, because that comparison left out two things the service does. It computes some missed experts on the CPU and
+  swaps experts between RAM and the cards, and the pipelined loop has its own code for both (`pump0`,
+  `pl_adapt` in `engine/src/program/generate.cpp`). With `--deterministic` no expert ran on the CPU, and with
+  `--adapt-every 0` none was swapped, so neither has been compared with the serial loop.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge
@@ -70,8 +74,10 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 - Neutral, because an answer can differ from the one without pipelined windows (5 of the 6 decode requests did at
   temperature 0, while two runs without them on two days gave the same six answers:
   `results/pw-20261225-upstream-fix-screen.jsonl`, `results/pw-20261226-screen.jsonl`), and it can differ without them
-  too. On one engine with the deployed arithmetic and placement, two runs with the windows switched off, with a
-  pipelined run between them, matched for 3 of 6 requests (`results/exact-20261227*`, arm prod).
+  too. Two runs of the nine-answer check before the service had the windows agreed on 4
+  (`results/switch-salt-20261224-old-*.json`). On one engine with the deployed arithmetic and placement, over 6
+  requests, two runs with the windows switched off, with a pipelined run between them, matched for 3, two pipelined runs
+  for 2, and a serial and a pipelined run for 2 (`results/exact-20261227*`, arm prod).
 - Bad, because a request with repetition, frequency or presence penalties decodes serially, and the server adds
   `presence_penalty` 1.5 to a request with thinking off that neither asks for temperature 0 nor sets the field
   (`terminal/serve/server_parts/http_api.py`, `MODEL_CARD_SAMPLING`). How many requests here are of that kind has not
