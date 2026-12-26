@@ -5,12 +5,12 @@
 # STRATA_PIPELINE_SWITCH (sets pw per request), STRATA_DECODE_TIMING=1, STRATA_DUMP_TOKENS_DIR (the token ids) and
 # STRATA_IQ_MT_MIN=1. Arm "cpu" adds --adapt-every 0, --pcie-frac 0 and STRATA_SPEC_FIXED=1: no swaps, every missed
 # expert on the CPU. Arm "swap" adds --deterministic: the adaptive tier swaps as in service and missed experts go to the
-# GPU, up to the 16 a layer that the PCIe staging holds; the CPU takes the rest (found after the run). The requests are
-# those of bench/pipeline_exact.py without a penalty, less translate-4 to 6, zh, list and sampled-zh, with prompts from
-# docs/ at e549e87; all of them are sent once per run (--by-run). The script that ran is an earlier form of
-# bench/pipeline_exact.py: it read CPU experts and swaps from the timing line, whose two decimals round small averages
-# to 0, so its --forbid cpu saw one run of the 36 in arm swap that had them. The summaries, the cpu and swaps columns of
-# the comparison logs and the cpu, swaps and timing_lines fields of the jsonl are from that form.
+# GPU, up to the 16 a layer and verify window that the PCIe staging holds; the CPU takes the rest (read from the source
+# after the run). The requests are those of bench/pipeline_exact.py without a penalty, less translate-4 to 6, zh, list
+# and sampled-zh, with prompts from docs/ at e549e87; all of them are sent once per run (--by-run). The script that ran
+# is an earlier form of bench/pipeline_exact.py: it read CPU experts and swaps from the timing line, whose two decimals
+# round small averages to 0, so its --forbid cpu saw one run of the 36 in arm swap that had them. The summaries, the cpu
+# and swaps columns of the comparison logs and the cpu, swaps and timing_lines fields of the jsonl are from that form.
 # exact-paths-20261227-{cpu,swap}-engine.txt has the engine's own lines for every run: lookups minus hits in its cache
 # line is the number of experts the CPU took. Before this window, a test of the window script with a missing stub
 # directory ran against the machine and stopped the service at 05:58:51; it was loaded again at 06:08:08 and nothing was

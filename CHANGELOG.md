@@ -18,7 +18,7 @@ Notable changes to this machine and this repository, newest first. There are no 
   and every missed expert computed on the CPU, the two decode paths returned the same answer ids for 13 requests. With
   experts swapped the run failed its conditions: two serial runs differed for 4 of the 13, two other requests had a
   pipelined run that differed, and the CPU had taken experts in 36 of the 65 runs, although `--deterministic` was set.
-  Pairs of runs without any gave the same answer.
+  Compared in pairs after the run, those without any gave the same answers: a correlation, not a trace.
 
 ### Changed
 

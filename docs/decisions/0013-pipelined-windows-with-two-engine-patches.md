@@ -69,14 +69,15 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
   and 4,351 speculative windows rolled back (`results/exact-paths-20261227*`, arm cpu).
 - Bad, because the path through the adaptive swaps, where the pipelined loop also has its own code (`pl_adapt`), has no
   exact comparison. With the tier on, `STRATA_IQ_MT_MIN=1` and `--deterministic`, a missed expert goes to the GPU only
-  up to the 16 a layer that the PCIe staging holds (8 a group with two). The CPU takes the rest, and did in 36 of the 65
-  runs, 1 to 28 experts a run. Two serial runs of 4 of the 13 requests differed, and two requests whose serial runs
-  agreed had a pipelined run that differed, so by the conditions written before the run the arm failed. Compared in
-  pairs within each request afterwards, the 32 pairs in which neither run used the CPU gave the same answer, 18 of them
-  a serial and a pipelined run (12 pipelined runs, all with swaps, 2,461 verified windows), and each of the 41 pairs
-  that differed had a run that used it. That is a correlation found after the run, not a trace
-  (`results/exact-paths-20261227*`, arm swap). The two serial runs of a request had all the other requests between them.
-  Upstream issue [#9547](https://github.com/Niko1221/Strata/issues/9547) reports the same limit and the same sign.
+  up to the 16 a layer and verify window that the PCIe staging holds (8 a group with two; read from `engine/src/core`
+  after the run, not traced). The CPU takes the rest. It did in 36 of the 65 runs, 1 to 28 experts a run. Two serial
+  runs of 4 of the 13 requests differed, and two requests whose serial runs agreed had a pipelined run that differed, so
+  by the conditions written before the run the arm failed. Compared in pairs within each request afterwards, the 32
+  pairs in which neither run used the CPU gave the same answer, 18 of them a serial and a pipelined run (12 pipelined
+  runs, all with swaps, 2,461 verified windows), and each of the 41 pairs that differed had a run that used it. That is
+  a correlation found after the run, not a trace (`results/exact-paths-20261227*`, arm swap). The two serial runs of a
+  request had all the other requests between them. Upstream issue
+  [#9547](https://github.com/Niko1221/Strata/issues/9547) reports the same limit and the same sign.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge

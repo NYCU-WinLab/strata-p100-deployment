@@ -1,10 +1,14 @@
 """bench/pipeline_exact.py: what its verdict passes and fails, on made-up records."""
 import contextlib
 import io
+import json
 import sys
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bench"))
 import pipeline_exact as E  # noqa: E402
@@ -71,6 +75,15 @@ class VerdictTests(unittest.TestCase):
 
                 with self.subTest(how=how, value=value):
                     self.assertEqual(self.verdict(change, **{how: ["cpu"]}), 1)
+
+    def test_a_count_that_was_not_read_is_not_shown_as_zero(self):
+        r = records()
+        with tempfile.TemporaryDirectory() as d:
+            log, summary = Path(d) / "engine.log", Path(d) / "summary.json"
+            log.write_text("engine started: x\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                E.verdict(REQUESTS, RUNS, r, [], log, summary)
+            self.assertEqual(json.loads(summary.read_text())["reached_in_pipelined_runs"], {"cpu": None, "swaps": None})
 
     def test_an_unknown_count_fails(self):
         self.assertEqual(self.verdict(self.counted("cpu_experts", ()), forbid=["cpus"]), 1)
@@ -170,6 +183,72 @@ class VerdictTests(unittest.TestCase):
 
     def test_a_restarted_engine_fails(self):
         self.assertEqual(self.verdict(starts=2), 1)
+
+
+class MainTests(unittest.TestCase):
+    """main() against a stand-in engine that takes 7 experts on the CPU and swaps 5 in every request."""
+
+    def run_main(self, *options):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "tokens").mkdir()
+            log, switch = d / "engine.log", d / "switch"
+            log.write_text("engine started: x\n")
+            total = [100]
+
+            class Engine(BaseHTTPRequestHandler):
+                def log_message(self, *args):
+                    pass
+
+                def do_POST(self):
+                    self.rfile.read(int(self.headers["Content-Length"]))
+                    sw = dict(x.split("=") for x in switch.read_text().split())
+                    total[0] += 5
+                    lines = ["strata pipeline switch: pw=%s theta=0.200 hit=-1.000 lazy=0 run=0 force_miss=%s"
+                             % (sw["pw"], sw.get("force_miss", "0"))]
+                    if sw["pw"] == "2":
+                        lines.append("strata pipeline: 3 windows in 9 ms (3.00 ms/window): 2 speculative, 1 on the "
+                                     "path, 1 rolled back")
+                    lines.append("strata serve: decode expert cache hit rate: 93.0% (100 hits / 107 lookups)")
+                    lines.append("strata serve: resident RAM: 6.31 GiB of experts in RAM, %d exchanged with the VRAM "
+                                 "tier, 0 blob reads from the file" % total[0])
+                    with log.open("a") as f:
+                        f.write("\n".join(lines) + "\n")
+                    (d / "tokens" / "1.txt").write_text("5,6")
+                    body = json.dumps({"choices": [{"message": {"content": "hi"}, "finish_reason": "stop"}],
+                                       "usage": {"prompt_tokens": 3, "completion_tokens": 2}}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Engine)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                (d / "cfg.json").write_text(json.dumps({"api_key": "k", "log": str(log)}))
+                argv = ["pipeline_exact.py", "--config", str(d / "cfg.json"), "--port", str(server.server_address[1]),
+                        "--switch", str(switch), "--out", str(d / "out.jsonl"), "--tokens", str(d / "tokens"),
+                        "--docs", str(Path(__file__).resolve().parents[1] / "docs"), "--only", "code", "--runs",
+                        "serial-1,piped", *options]
+                with mock.patch.object(sys, "argv", argv), mock.patch.object(E.time, "sleep"), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    status = E.main()
+                return status, [json.loads(x) for x in (d / "out.jsonl").read_text().splitlines()]
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_each_run_gets_its_own_counts(self):
+        status, records_ = self.run_main("--need", "cpu,swaps")
+        self.assertEqual(status, 0)
+        self.assertEqual([(r["run"], r["cpu_experts"], r["swapped"]) for r in records_],
+                         [("serial-1", 7, 5), ("piped", 7, 5)])
+
+    def test_forbid_reaches_the_verdict(self):
+        for k in E.COUNTS:
+            with self.subTest(k):
+                self.assertEqual(self.run_main("--forbid", k)[0], 1)
 
 
 if __name__ == "__main__":

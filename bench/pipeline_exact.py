@@ -5,8 +5,9 @@ pipeline_exact.py --config CFG --port P --switch FILE --tokens DIR --out FILE --
                   [--only NAMES] [--runs NAMES] [--by-run] [--need cpu,swaps] [--forbid cpu,swaps]
 The engine behind CFG must run with STRATA_PIPELINE_DEBUG=1, STRATA_PIPELINE_SWITCH=FILE (read at every request: it
 sets pw), STRATA_DECODE_TIMING=1 and STRATA_DUMP_TOKENS_DIR=DIR: a test engine only.  Two serial runs agreed for every
-request with STRATA_IQ_MT_MIN=1 and --adapt-every 0.  With the adaptive tier on they did not, --deterministic too: a
-layer with more misses than the PCIe staging holds (16) still gives the rest to the CPU.  Every request is sent
+request with STRATA_IQ_MT_MIN=1, --adapt-every 0 and either --deterministic or --pcie-frac 0 with STRATA_SPEC_FIXED=1.
+With the adaptive tier on they did not, --deterministic too: a layer of a verify window with more misses than the PCIe
+staging holds (16) still gives the rest to the CPU.  Every request is sent
 serially, pipelined, with every third speculative window given a wrong first token, with a speculative window behind
 every window, and serially again.  --runs replaces that list (serial-1 has to be in it; piped-2 is a second pipelined
 run).  --by-run sends all requests once per run instead of all runs per request, so the other requests come between two
@@ -280,10 +281,13 @@ def verdict(reqs, runs, records, problems, log, summary_path=None, need=(), forb
         problems.append("the forced runs rolled back nothing")
     on_path = [records[n, r] for n, _ in reqs for r, s in runs
                if "pw=2" in s and not n.startswith("penalty") and (n, r) in records]
-    reached = {k: {"pipelined_runs": "%d of %d" % (sum((g.get(f) or 0) > 0 for g in on_path), len(on_path)),
-                   "pipelined_total": sum(g.get(f) or 0 for g in on_path),
-                   "serial_total": sum(records[x].get(f) or 0 for x in records if "pw=0" in dict(RUNS)[x[1]])}
-               for k, f in COUNTS.items()}
+    reached = {}
+    for k, f in COUNTS.items():
+        piped_counts = [g.get(f) for g in on_path]
+        serial_counts = [records[x].get(f) for x in records if "pw=0" in dict(RUNS)[x[1]]]
+        reached[k] = None if None in piped_counts + serial_counts else {
+            "pipelined_runs": "%d of %d" % (sum(x > 0 for x in piped_counts), len(on_path)),
+            "pipelined_total": sum(piped_counts), "serial_total": sum(serial_counts)}
     for k in sorted(set(need) | set(forbid)):
         if k not in COUNTS:
             problems.append("no such count: %s" % k)
