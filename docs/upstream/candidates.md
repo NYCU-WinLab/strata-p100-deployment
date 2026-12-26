@@ -90,3 +90,12 @@ directory.
    the first card fell to 48 MiB free (`results/pw-20261225-upstream-fix.jsonl`); on the service the first card went
    from 1414 to 878 MiB as layouts were captured (`results/vram-probe-20261225.jsonl`). Main `464a7bde8` has the same
    64. An option to set it, as `patches/strata-0.2.28/0003`'s `STRATA_BATCH_GRAPH_LIMIT`, would do. Not posted.
+
+## 2026-12-27
+
+10. **A request with thinking off can lose the pipelined windows without naming a penalty.** For `qwen4exp` the
+    server's `MODEL_CARD_SAMPLING` adds `presence_penalty` 1.5 to a request with thinking off that does not ask for
+    temperature 0 or set the field, and `--pipeline-windows 2` decodes a request with a penalty serially. The engine
+    names the reason once per process (`a request with repetition penalties (penalty_last_n) decodes serially`). Upstream
+    could support penalties on the pipelined path, or say in `--help` that a model card's penalty turns it off. Not
+    posted.

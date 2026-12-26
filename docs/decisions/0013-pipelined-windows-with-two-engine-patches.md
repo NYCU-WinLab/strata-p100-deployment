@@ -52,26 +52,32 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 ### Consequences
 
 - Good, because a request that is alone, the usual case here, decoded faster in the test. The requests timed there had
-  temperature 0; a sampled one has not been timed against a run without the windows.
+  temperature 0.
+- Good, because with the other sources of variation held still (`STRATA_IQ_MT_MIN=1`, `--adapt-every 0`,
+  `--deterministic`) the pipelined path gave the serial path's answers. Two serial runs of each of 22 requests were
+  identical. 57 runs on the pipelined path, of the 19 requests without a penalty (10,007 windows, 5,537 of them rolled
+  back), returned the same text, finish reason and token count; sampled requests with `min_p` and a seed were among them
+  (`results/exact-20261227*`, arm fixed). Their token ids were the same too, except that two runs of the request with a
+  stop string generated 3 more after the first 137 before the stop ended them. The condition written before the run
+  asked for identical ids, so by it the arm failed.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge
   0002 or drop it, and then measure the VRAM again.
 - Bad, because a card with every expert in VRAM can have 16 layouts while experts are lent, so it captures some again
   afterwards. The cost of that is not measured.
-- Bad, because an answer can differ from the one without pipelined windows: 5 of the 6 decode requests did at
-  temperature 0, while two runs without them gave the same six answers (`results/pw-20261225-upstream-fix-screen.jsonl`,
-  `results/pw-20261226-screen.jsonl`). The engine's source says the two paths give the same tokens bit for bit with
-  `STRATA_IQ_MT_MIN=1` (`engine/src/program/generate.cpp`). That has not been checked here, so nothing yet tells a
-  difference in rounding from a wrong state.
+- Neutral, because an answer can differ from the one without pipelined windows (5 of the 6 decode requests did at
+  temperature 0, while two runs without them on two days gave the same six answers:
+  `results/pw-20261225-upstream-fix-screen.jsonl`, `results/pw-20261226-screen.jsonl`), and it can differ without them
+  too. On one engine with the deployed arithmetic and placement, two runs with the windows switched off, with a
+  pipelined run between them, matched for 3 of 6 requests (`results/exact-20261227*`, arm prod).
 - Bad, because a request with repetition, frequency or presence penalties decodes serially, and the server adds
   `presence_penalty` 1.5 to a request with thinking off that neither asks for temperature 0 nor sets the field
   (`terminal/serve/server_parts/http_api.py`, `MODEL_CARD_SAMPLING`). How many requests here are of that kind has not
   been counted.
-- Bad, because no request with a penalty, `min_p` or a seed was sent during the test or the switch.
 - Bad, because if the new path ends the engine again and again, nothing stops it: the server starts it again, ready
   about 9 minutes later, and gives up only after 3 exits within 600 s (`terminal/serve/server.py`, `CRASH_LOOP_MAX`).
-- Bad, because the engine with these patches has run in one test window, with a 6-minute soak.
+- Bad, because the engine with these patches had run in one test window, with a 6-minute soak, when it was switched to.
 - Bad, because the serial path of 0002 has not run: no request decoding alone, the path 0002 changes, found experts
   still lent (the engine names the reason when one does, and no such line appeared; `results/pw-20261226-engine.txt`).
   What the run exercised is the other half: the residency is read anew before the window, so a loan that has ended no
@@ -84,7 +90,8 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 `scripts/check-drift.sh` (the tree at `25f6d3d2f`, the engine's sha256, the config), `scripts/check-deployment.sh`,
 `bench/switch_check.py outputs` and `salt`, and the engine log's line
 `--pipeline-windows 2 stays on for the solo path beside 4 batch slots`. `bench/pipeline_check.py` repeats the requests of
-the run against a test engine. The engine prints a line per pipelined request only with `STRATA_DECODE_TIMING=1`, which
+the run against a test engine, and `bench/pipeline_exact.py` compares the token ids of the two decode paths there; an
+upgrade that keeps the windows runs it again. The engine prints a line per pipelined request only with `STRATA_DECODE_TIMING=1`, which
 the test engine had and the service has not (the variable guards only printing), so on the service the decode speed is
 what shows that the windows run. An engine that exited and was started again adds an
 `engine started:` line to that log, and `the engine had stopped` to the service's journal (`journalctl -u strata-q3`).

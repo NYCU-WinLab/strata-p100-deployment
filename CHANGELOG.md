@@ -10,6 +10,9 @@ Notable changes to this machine and this repository, newest first. There are no 
   windows do not stop the engine; and `STRATA_BATCH_GRAPH_LIMIT`, how many batch window layouts a card keeps
   ([patches](patches/README.md)).
 - `bench/pipeline_check.py`: requests for `--pipeline-windows` against a test engine.
+- `bench/pipeline_exact.py`: compares the token ids of the pipelined and the serial decode paths on a test engine. In
+  its first run (`results/exact-20261227*`), with the other sources of variation held still, the two paths returned the
+  same answers to all 22 requests; with the deployed settings, two runs without the windows matched for 3 of 6.
 
 ### Changed
 

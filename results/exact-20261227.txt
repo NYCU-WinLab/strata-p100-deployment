@@ -1,0 +1,313 @@
+# 2026-12-27: does --pipeline-windows 2 emit the token ids the serial decode loop emits?  strata-q3 stopped at 04:25:11 and
+# was loaded again at 05:23:20.  Test engine on port 18080: the deployed binary (sha256 58f8e9de..., compared with cmp)
+# from the tree it was built in, and the deployed config, one engine per arm.  Both arms: STRATA_PIPELINE_DEBUG=1,
+# STRATA_PIPELINE_SWITCH (sets pw per request), STRATA_DECODE_TIMING=1, STRATA_DUMP_TOKENS_DIR (the token ids).  Arm
+# "fixed" adds STRATA_IQ_MT_MIN=1, --adapt-every 0 and --deterministic; arm "prod" keeps the deployed arithmetic and
+# placement.  The requests are bench/pipeline_exact.py's (the copy run differs in its docstring only), with prompts
+# from docs/ at e549e87.  Below: the pass conditions, written at 04:24:57 before the start at 04:24:59 (they replaced
+# a version written for logprobs, which batch slots refuse), the window's log, and the two comparison logs.  Every run
+# is in exact-20261227-{fixed,prod}.jsonl, the summaries in exact-20261227-{fixed,prod}-summary.json.
+
+===== pass conditions =====
+Written before the run of 2026-12-27, replacing the 04:11 version: batch slots refuse logprobs, so token ids come from
+STRATA_DUMP_TOKENS_DIR; and the same request is answered differently by the live service, so the deciding arm holds the
+other sources of variation still.  Deployed binary (58f8e9de...), one engine process per arm, every run with its own
+cache_salt.
+
+Arm "fixed" decides.  Deployed config plus STRATA_IQ_MT_MIN=1, --adapt-every 0, --deterministic.  22 requests, each
+serial (pw=0), piped (pw=2), forced (force_miss=3), eager (theta=0), serial again.  Passes only if all hold:
+1. the two serial runs of every request are identical (else that request decides nothing)
+2. piped, forced and eager equal the first serial run for every such request: text, tool calls, finish reason,
+   completion_tokens and every token id
+3. every piped, forced and eager run of a request without a penalty has a "strata pipeline:" line with at least one
+   window; no serial run has one; runs with a penalty have none
+4. the forced runs rolled back at least one window in all; no run reused a cached prompt
+5. one engine start, no error line in the engine log, token ids for every run but the stop-string request
+
+Arm "prod" describes, and passes or fails nothing.  Deployed arithmetic and placement.  6 requests, each serial, piped,
+serial, piped.  Reported: how often serial repeats serial, piped repeats piped, and piped equals serial.
+04:24:57
+
+===== window =====
+[04:24:59] conditions
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[04:25:06] metrics: state=idle busy=[0, 0, 0, 0]
+[04:25:11] metrics: state=idle busy=[0, 0, 0, 0]
+[04:25:11] stopping the service
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[04:25:26] starting the fixed engine
+Running as unit: strata-exact-engine.service
+[04:34:25] strata-exact-engine loaded
+[04:34:25] compare fixed 
+[04:58:54] compare fixed: exit 1; differing lines 2, failed requests 0
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[04:59:08] starting the prod engine
+Running as unit: strata-exact-engine.service
+[05:08:15] strata-exact-engine loaded
+[05:08:15] compare prod --runs serial-1,piped,serial-2,piped-2 --only translate-1,translate-2,long-count,sampled-story,code,math
+[05:14:06] compare prod: exit 1; differing lines 10, failed requests 0
+Running timer as unit: strata-exact-rescue.timer
+Will run service as unit: strata-exact-rescue.service
+[05:14:06] restoring the service
+[05:23:20] strata-q3.service loaded
+[05:23:20] strata-q3: active active active 
+十二 27 05:23:20 <host> strata-wait-ready.sh[2864794]: strata-wait-ready: loaded after 540 s
+十二 27 05:23:20 <host> systemd[1]: Started Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+
+no problems found
+ok     strata-q3.service runs what the files above say
+
+no drift
+service answers: 'OK' finish=stop
+[05:23:51] done: fixed exit 1, prod exit 1
+
+===== arm fixed =====
+translate-1            serial-1    18.9s tokens  512 ids  512 windows - same
+translate-1            piped       17.7s tokens  512 ids  512 windows [198, 149, 85, 64] same
+translate-1            forced      17.8s tokens  512 ids  512 windows [192, 151, 57, 94] same
+translate-1            eager       17.4s tokens  512 ids  512 windows [198, 197, 88, 109] same
+translate-1            serial-2    18.8s tokens  512 ids  512 windows - same
+translate-2            serial-1    19.7s tokens  512 ids  512 windows - same
+translate-2            piped       17.8s tokens  512 ids  512 windows [193, 146, 79, 67] same
+translate-2            forced      18.4s tokens  512 ids  512 windows [190, 149, 52, 97] same
+translate-2            eager       17.8s tokens  512 ids  512 windows [192, 191, 81, 110] same
+translate-2            serial-2    19.2s tokens  512 ids  512 windows - same
+translate-3            serial-1    18.9s tokens  512 ids  512 windows - same
+translate-3            piped       17.2s tokens  512 ids  512 windows [187, 148, 86, 62] same
+translate-3            forced      17.3s tokens  512 ids  512 windows [179, 151, 61, 90] same
+translate-3            eager       17.1s tokens  512 ids  512 windows [187, 186, 90, 96] same
+translate-3            serial-2    18.6s tokens  512 ids  512 windows - same
+translate-4            serial-1    18.4s tokens  512 ids  512 windows - same
+translate-4            piped       17.2s tokens  512 ids  512 windows [203, 145, 65, 80] same
+translate-4            forced      17.5s tokens  512 ids  512 windows [200, 154, 43, 111] same
+translate-4            eager       17.0s tokens  512 ids  512 windows [205, 204, 73, 131] same
+translate-4            serial-2    18.5s tokens  512 ids  512 windows - same
+translate-5            serial-1    18.7s tokens  512 ids  512 windows - same
+translate-5            piped       16.7s tokens  512 ids  512 windows [179, 141, 72, 69] same
+translate-5            forced      17.2s tokens  512 ids  512 windows [179, 143, 51, 92] same
+translate-5            eager       16.6s tokens  512 ids  512 windows [182, 181, 81, 100] same
+translate-5            serial-2    18.8s tokens  512 ids  512 windows - same
+translate-6            serial-1    19.4s tokens  512 ids  512 windows - same
+translate-6            piped       18.3s tokens  512 ids  512 windows [216, 159, 59, 100] same
+translate-6            forced      18.7s tokens  512 ids  512 windows [215, 166, 40, 126] same
+translate-6            eager       18.3s tokens  512 ids  512 windows [216, 215, 64, 151] same
+translate-6            serial-2    19.4s tokens  512 ids  512 windows - same
+code                   serial-1     5.1s tokens  216 ids  216 windows - same
+code                   piped        4.0s tokens  216 ids  216 windows [66, 49, 39, 10] same
+code                   forced       4.2s tokens  216 ids  216 windows [64, 50, 29, 21] same
+code                   eager        4.0s tokens  216 ids  216 windows [66, 65, 40, 25] same
+code                   serial-2     5.0s tokens  216 ids  216 windows - same
+math                   serial-1     6.2s tokens  256 ids  256 windows - same
+math                   piped        4.9s tokens  256 ids  256 windows [76, 65, 44, 21] same
+math                   forced       5.3s tokens  256 ids  256 windows [76, 67, 30, 37] same
+math                   eager        4.8s tokens  256 ids  256 windows [76, 75, 44, 31] same
+math                   serial-2     6.0s tokens  256 ids  256 windows - same
+zh                     serial-1     3.1s tokens   81 ids   81 windows - same
+zh                     piped        3.0s tokens   81 ids   81 windows [43, 28, 7, 21] same
+zh                     forced       3.0s tokens   81 ids   81 windows [42, 28, 4, 24] same
+zh                     eager        3.0s tokens   81 ids   81 windows [44, 43, 10, 33] same
+zh                     serial-2     3.1s tokens   81 ids   81 windows - same
+list                   serial-1     6.0s tokens  256 ids  256 windows - same
+list                   piped        5.0s tokens  256 ids  256 windows [87, 68, 43, 25] same
+list                   forced       5.3s tokens  256 ids  256 windows [87, 70, 31, 39] same
+list                   eager        4.9s tokens  256 ids  256 windows [88, 87, 45, 42] same
+list                   serial-2     5.8s tokens  256 ids  256 windows - same
+long-count             serial-1    33.6s tokens 1500 ids 1500 windows - same
+long-count             piped       25.5s tokens 1500 ids 1500 windows [476, 411, 211, 200] same
+long-count             forced      28.5s tokens 1500 ids 1500 windows [475, 436, 131, 305] same
+long-count             eager       25.6s tokens 1500 ids 1500 windows [476, 475, 214, 261] same
+long-count             serial-2    33.8s tokens 1500 ids 1500 windows - same
+long-story             serial-1    41.7s tokens 1500 ids 1500 windows - same
+long-story             piped       37.1s tokens 1500 ids 1500 windows [716, 521, 128, 393] same
+long-story             forced      37.6s tokens 1500 ids 1500 windows [712, 530, 84, 446] same
+long-story             eager       36.9s tokens 1500 ids 1500 windows [718, 717, 136, 581] same
+long-story             serial-2    41.1s tokens 1500 ids 1500 windows - same
+sampled-code           serial-1     5.9s tokens  242 ids  242 windows - same
+sampled-code           piped        4.5s tokens  242 ids  242 windows [75, 59, 46, 13] same
+sampled-code           forced       4.7s tokens  242 ids  242 windows [71, 58, 28, 30] same
+sampled-code           eager        4.4s tokens  242 ids  242 windows [75, 74, 47, 27] same
+sampled-code           serial-2     5.7s tokens  242 ids  242 windows - same
+sampled-zh             serial-1     3.5s tokens   81 ids   81 windows - same
+sampled-zh             piped        3.4s tokens   81 ids   81 windows [50, 32, 4, 28] same
+sampled-zh             forced       3.5s tokens   81 ids   81 windows [50, 32, 1, 31] same
+sampled-zh             eager        3.4s tokens   81 ids   81 windows [50, 49, 5, 44] same
+sampled-zh             serial-2     3.5s tokens   81 ids   81 windows - same
+sampled-story          serial-1    24.8s tokens  800 ids  800 windows - same
+sampled-story          piped       23.1s tokens  800 ids  800 windows [431, 298, 55, 243] same
+sampled-story          forced      23.4s tokens  800 ids  800 windows [430, 299, 35, 264] same
+sampled-story          eager       22.7s tokens  800 ids  800 windows [432, 431, 63, 368] same
+sampled-story          serial-2    25.2s tokens  800 ids  800 windows - same
+penalty-server-default serial-1    10.9s tokens  300 ids  300 windows - same
+penalty-server-default piped       10.9s tokens  300 ids  300 windows - same
+penalty-server-default forced      10.9s tokens  300 ids  300 windows - same
+penalty-server-default eager       10.9s tokens  300 ids  300 windows - same
+penalty-server-default serial-2    10.9s tokens  300 ids  300 windows - same
+penalty-repetition     serial-1     6.7s tokens  256 ids  256 windows - same
+penalty-repetition     piped        6.7s tokens  256 ids  256 windows - same
+penalty-repetition     forced       6.7s tokens  256 ids  256 windows - same
+penalty-repetition     eager        6.7s tokens  256 ids  256 windows - same
+penalty-repetition     serial-2     6.7s tokens  256 ids  256 windows - same
+penalty-frequency      serial-1    13.7s tokens  400 ids  400 windows - same
+penalty-frequency      piped       13.8s tokens  400 ids  400 windows - same
+penalty-frequency      forced      13.7s tokens  400 ids  400 windows - same
+penalty-frequency      eager       13.8s tokens  400 ids  400 windows - same
+penalty-frequency      serial-2    13.8s tokens  400 ids  400 windows - same
+thinking               serial-1     3.4s tokens   81 ids   81 windows - same
+thinking               piped        3.1s tokens   81 ids   81 windows [29, 23, 10, 13] same
+thinking               forced       3.2s tokens   81 ids   81 windows [29, 23, 5, 18] same
+thinking               eager        3.1s tokens   81 ids   81 windows [29, 28, 10, 18] same
+thinking               serial-2     3.3s tokens   81 ids   81 windows - same
+tool                   serial-1     3.2s tokens   28 ids   28 windows - same
+tool                   piped        3.1s tokens   28 ids   28 windows [8, 7, 4, 3] same
+tool                   forced       3.1s tokens   28 ids   28 windows [8, 7, 2, 5] same
+tool                   eager        3.0s tokens   28 ids   28 windows [8, 7, 4, 3] same
+tool                   serial-2     3.2s tokens   28 ids   28 windows - same
+stop                   serial-1     3.6s tokens  137 ids  137 windows - same
+stop                   piped        2.7s tokens  137 ids  140 windows [36, 35, 34, 1] DIFFERS {"fields": ["ids"], "first_token": 137, "tokens": [137, 140], "ids_there": [[], [11, 220, 18]], "text_there": [", 30, 31, 32, 33, 34, 35, 36, ", ", 30, 31, 32, 33, 34, 35, 36, "]}
+stop                   forced       2.9s tokens  137 ids  137 windows [35, 35, 23, 12] same
+stop                   eager        2.6s tokens  137 ids  140 windows [36, 36, 34, 2] DIFFERS {"fields": ["ids"], "first_token": 137, "tokens": [137, 140], "ids_there": [[], [11, 220, 18]], "text_there": [", 30, 31, 32, 33, 34, 35, 36, ", ", 30, 31, 32, 33, 34, 35, 36, "]}
+stop                   serial-2     3.6s tokens  137 ids  137 windows - same
+long-prompt            serial-1    24.7s tokens  150 ids  150 windows - same
+long-prompt            piped       24.6s tokens  150 ids  150 windows [75, 63, 18, 45] same
+long-prompt            forced      24.8s tokens  150 ids  150 windows [76, 64, 13, 51] same
+long-prompt            eager       24.6s tokens  150 ids  150 windows [75, 74, 20, 54] same
+long-prompt            serial-2    24.8s tokens  150 ids  150 windows - same
+{
+ "requests": 22,
+ "undecided_serial_runs_differ": [],
+ "piped_runs_compared": 66,
+ "piped_runs_that_differ": [
+  {
+   "request": "stop",
+   "run": "piped",
+   "fields": [
+    "ids"
+   ],
+   "first_token": 137,
+   "tokens": [
+    137,
+    140
+   ],
+   "ids_there": [
+    [],
+    [
+     11,
+     220,
+     18
+    ]
+   ],
+   "text_there": [
+    ", 30, 31, 32, 33, 34, 35, 36, ",
+    ", 30, 31, 32, 33, 34, 35, 36, "
+   ]
+  },
+  {
+   "request": "stop",
+   "run": "eager",
+   "fields": [
+    "ids"
+   ],
+   "first_token": 137,
+   "tokens": [
+    137,
+    140
+   ],
+   "ids_there": [
+    [],
+    [
+     11,
+     220,
+     18
+    ]
+   ],
+   "text_there": [
+    ", 30, 31, 32, 33, 34, 35, 36, ",
+    ", 30, 31, 32, 33, 34, 35, 36, "
+   ]
+  }
+ ],
+ "rolled_back_in_forced_runs": 1893,
+ "problems": [],
+ "same_answer": {
+  "serial-1 vs serial-2": "22 of 22",
+  "serial-1 vs piped": "21 of 22"
+ },
+ "result": "FAIL"
+}
+
+===== arm prod =====
+translate-1            serial-1    18.0s tokens  512 ids  512 windows - same
+translate-1            piped       16.3s tokens  512 ids  512 windows [190, 145, 79, 66] DIFFERS {"fields": ["content", "ids"], "first_token": 331, "tokens": [512, 512], "ids_there": [[98235, 97388, 110472], [113041, 110472, 3709]], "text_there": ["9 08:00 採用這兩個開關，並先進行共同確認。按照執行前確定的標準，以 K0、K1、K1、K0 的順序進行測試，該組", "9 08:00 採用這兩個開關，並先進行共同確認。按照執行前固定的標準，以 K0、K1、K1、K0 的順序進行測試，該組"]}
+translate-1            serial-2    17.3s tokens  512 ids  512 windows - DIFFERS {"fields": ["content", "ids"], "first_token": 197, "tokens": [512, 512], "ids_there": [[103047, 99498, 98492], [96054, 107, 99498]], "text_there": ["位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停頓時間從 22.69 秒降至 0.49 秒。加入的提示詞首個", "位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停滯時間從 22.69 秒降至 0.49 秒。加入的提示詞首個"]}
+translate-1            piped-2     16.2s tokens  512 ids  512 windows [194, 145, 82, 63] DIFFERS {"fields": ["content", "ids"], "first_token": 197, "tokens": [512, 512], "ids_there": [[103047, 99498, 98492], [96054, 107, 99498]], "text_there": ["位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停頓時間從 22.69 秒降至 0.49 秒。加入的提示詞首個", "位群組進行解碼。當讀取 16K 提示詞時，三個解碼器的最長停滯時間從 22.69 秒降至 0.49 秒。加入的提示詞首個"]}
+translate-2            serial-1    18.2s tokens  512 ids  512 windows - same
+translate-2            piped       16.6s tokens  512 ids  512 windows [193, 147, 79, 68] DIFFERS {"fields": ["content", "ids"], "first_token": 30, "tokens": [512, 512], "ids_there": [[97329, 1510, 20], [95841, 1510, 20]], "text_there": ["patches/README.md` 中指定的名稱，他們給出了 `58912b24b64837a9c67d48b565b", "patches/README.md` 中指定的名稱，他們給出 `58912b24b64837a9c67d48b565b0"]}
+translate-2            serial-2    18.2s tokens  512 ids  512 windows - DIFFERS {"fields": ["content", "ids"], "first_token": 30, "tokens": [512, 512], "ids_there": [[97329, 1510, 20], [95841, 1510, 20]], "text_there": ["patches/README.md` 中指定的名稱，他們給出了 `58912b24b64837a9c67d48b565b", "patches/README.md` 中指定的名稱，他們給出 `58912b24b64837a9c67d48b565b0"]}
+translate-2            piped-2     16.9s tokens  512 ids  512 windows [196, 140, 74, 66] DIFFERS {"fields": ["content", "ids"], "first_token": 30, "tokens": [512, 512], "ids_there": [[97329, 1510, 20], [95841, 1510, 20]], "text_there": ["patches/README.md` 中指定的名稱，他們給出了 `58912b24b64837a9c67d48b565b", "patches/README.md` 中指定的名稱，他們給出 `58912b24b64837a9c67d48b565b0"]}
+code                   serial-1     4.9s tokens  216 ids  216 windows - same
+code                   piped        3.6s tokens  216 ids  216 windows [66, 52, 43, 9] same
+code                   serial-2     4.4s tokens  216 ids  216 windows - same
+code                   piped-2      3.7s tokens  216 ids  216 windows [67, 51, 42, 9] same
+math                   serial-1     5.3s tokens  256 ids  256 windows - same
+math                   piped        4.3s tokens  256 ids  256 windows [78, 65, 47, 18] DIFFERS {"fields": ["content", "ids"], "first_token": 218, "tokens": [256, 256], "ids_there": [[1088, 35790, 90], [220, 16, 1088]], "text_there": [" the conversion factor is:\n$$ \\frac{1000 \\text{ m}}{3600 \\te", " the conversion factor is:\n$$ 1 \\text{ km/h} = \\frac{1000 \\t"]}
+math                   serial-2     5.2s tokens  256 ids  256 windows - same
+math                   piped-2      4.3s tokens  256 ids  256 windows [77, 66, 45, 21] same
+long-count             serial-1    26.9s tokens 1500 ids 1500 windows - same
+long-count             piped       21.0s tokens 1500 ids 1500 windows [477, 418, 214, 204] same
+long-count             serial-2    27.4s tokens 1500 ids 1500 windows - same
+long-count             piped-2     20.9s tokens 1500 ids 1500 windows [475, 413, 215, 198] same
+sampled-story          serial-1    20.6s tokens  800 ids  800 windows - same
+sampled-story          piped       19.0s tokens  800 ids  800 windows [404, 287, 51, 236] DIFFERS {"fields": ["content", "ids"], "first_token": 22, "tokens": [800, 800], "ids_there": [[77809, 421, 6316], [1538, 4580, 421]], "text_there": ["It was a horizontal, stinging barrage that turned the world ", "It was a horizontal, stinging deluge that turned the air int"]}
+sampled-story          serial-2    20.3s tokens  800 ids  800 windows - DIFFERS {"fields": ["content", "ids"], "first_token": 13, "tokens": [800, 800], "ids_there": [[82884, 13, 1049], [12552, 13, 1049]], "text_there": ["eridian Bay; it assaulted the cliffs. It was a horizontal, s", "eridian Bay; it assaulted the island. It hammered against th"]}
+sampled-story          piped-2     18.4s tokens  800 ids  800 windows [395, 291, 61, 230] DIFFERS {"fields": ["content", "ids"], "first_token": 13, "tokens": [800, 800], "ids_there": [[82884, 13, 1049], [9114, 13, 1049]], "text_there": ["eridian Bay; it assaulted the cliffs. It was a horizontal, s", "eridian Bay; it assaulted the earth. It hammered against the"]}
+{
+ "requests": 6,
+ "undecided_serial_runs_differ": [
+  "translate-1",
+  "translate-2",
+  "sampled-story"
+ ],
+ "piped_runs_compared": 6,
+ "piped_runs_that_differ": [
+  {
+   "request": "math",
+   "run": "piped",
+   "fields": [
+    "content",
+    "ids"
+   ],
+   "first_token": 218,
+   "tokens": [
+    256,
+    256
+   ],
+   "ids_there": [
+    [
+     1088,
+     35790,
+     90
+    ],
+    [
+     220,
+     16,
+     1088
+    ]
+   ],
+   "text_there": [
+    " the conversion factor is:\n$$ \\frac{1000 \\text{ m}}{3600 \\te",
+    " the conversion factor is:\n$$ 1 \\text{ km/h} = \\frac{1000 \\t"
+   ]
+  }
+ ],
+ "rolled_back_in_forced_runs": 0,
+ "problems": [],
+ "same_answer": {
+  "serial-1 vs serial-2": "3 of 6",
+  "piped vs piped-2": "2 of 6",
+  "serial-1 vs piped": "2 of 6"
+ },
+ "result": "FAIL"
+}
