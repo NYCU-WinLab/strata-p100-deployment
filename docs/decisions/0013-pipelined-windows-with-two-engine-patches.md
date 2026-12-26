@@ -88,13 +88,13 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 ### Confirmation
 
 `scripts/check-drift.sh` (the tree at `25f6d3d2f`, the engine's sha256, the config), `scripts/check-deployment.sh`,
-`bench/switch_check.py outputs` and `salt`, and the engine log's line
-`--pipeline-windows 2 stays on for the solo path beside 4 batch slots`. `bench/pipeline_check.py` repeats the requests of
-the run against a test engine, and `bench/pipeline_exact.py` compares the token ids of the two decode paths there; an
-upgrade that keeps the windows runs it again. The engine prints a line per pipelined request only with `STRATA_DECODE_TIMING=1`, which
-the test engine had and the service has not (the variable guards only printing), so on the service the decode speed is
-what shows that the windows run. An engine that exited and was started again adds an
-`engine started:` line to that log, and `the engine had stopped` to the service's journal (`journalctl -u strata-q3`).
+`bench/switch_check.py outputs` and `salt`, and the engine log's line `--pipeline-windows 2 stays on for the solo path
+beside 4 batch slots`. `bench/pipeline_check.py` repeats the requests of the run against a test engine, and
+`bench/pipeline_exact.py` compares the token ids of the two decode paths there; an upgrade that keeps the windows runs
+it again. The engine prints a line per pipelined request only with `STRATA_DECODE_TIMING=1`, which the test engine had
+and the service has not (the variable guards only printing), so on the service the decode speed is what shows that the
+windows run. An engine that exited and was started again adds an `engine started:` line to that log, and `the engine had
+stopped` to the service's journal (`journalctl -u strata-q3`).
 
 At the switch on 2026-12-27 the start took 538 s and the checks passed (`results/deploy-0228-pw-20261227.txt`). Of the
 nine answers, four were the same as before the switch, as many as two runs without pipelined windows had in common
