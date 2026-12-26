@@ -51,7 +51,8 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 
 ### Consequences
 
-- Good, because a request that is alone, the usual case here, decodes faster if it has no penalty.
+- Good, because a request that is alone, the usual case here, decoded faster in the test. The requests timed there had
+  temperature 0; a sampled one has not been timed against a run without the windows.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge
