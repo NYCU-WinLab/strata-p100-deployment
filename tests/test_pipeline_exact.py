@@ -104,7 +104,15 @@ class VerdictTests(unittest.TestCase):
             for key in [k for k in r if k[0] != "penalty-p"]:
                 del r[key]
 
-        self.assertEqual(self.verdict(keep, requests=kept), 1)
+        two = [r for r in E.RUNS if r[0] in ("serial-1", "piped")]   # no forced run: only the missing window fails
+        self.assertEqual(self.verdict(keep, runs=two, requests=kept), 1)
+
+    def test_an_answer_of_no_tokens_fails(self):
+        def empty(r):
+            for run, _ in RUNS:
+                r["a", run].update(completion_tokens=0, ids=[])
+
+        self.assertEqual(self.verdict(empty), 1)
 
     def test_a_restarted_engine_fails(self):
         self.assertEqual(self.verdict(starts=2), 1)
