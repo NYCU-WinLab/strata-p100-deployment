@@ -3,6 +3,7 @@ where the pinned Strata checkout and its .venv exist (it imports the real serve/
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -106,6 +107,10 @@ class TuningTests(unittest.TestCase):
         self.assertEqual(cfg["env"]["STRATA_BATCH_SELF_COMMIT"], "0")
         self.assertEqual(cfg["env"]["STRATA_IO_PREFETCH"], "0")
         self.assertEqual(cfg["env"]["STRATA_BATCH_MTP"], "0")
+        # decision 0013: pipelined windows for a request that is alone, and fewer captured batch graphs for their VRAM
+        self.assertEqual(tool.option_values(cfg["args"], "--pipeline-windows"), ["2"])
+        self.assertEqual(cfg["env"]["STRATA_PW_WITH_BATCH"], "1")
+        self.assertEqual(cfg["env"]["STRATA_BATCH_GRAPH_LIMIT"], "8")
         off = tool.tune_config(cfg, park_mib=0)
         self.assertNotIn("--conversation-cache-mib", off["args"])
         for bad in (-1, 99999, True, "8192"):
@@ -121,6 +126,7 @@ class TuningTests(unittest.TestCase):
         override = tool.tune_config(fixture(), "aggressive", ple_io="mmap", split="equal")
         self.assertEqual(override["layer_split"], [12, 24, 36])
         self.assertNotIn("--conversation-cache-mib", cfg["args"])     # the original guide's profiles: parking off
+        self.assertNotIn("--pipeline-windows", cfg["args"])
         self.assertEqual(tool.option_values(override["args"], "--ple-io"), ["mmap"])
         self.assertNotIn("--no-ple-prefetch", override["args"])
 
@@ -128,7 +134,7 @@ class TuningTests(unittest.TestCase):
         cfg = fixture()
         cfg["args"] += [
             "--batch", "8", "--slots", "2", "--batch-groups", "1",
-            "--batch-mtp", "--adapt-async", "1", "--pipeline-windows", "2",
+            "--batch-mtp", "--adapt-async", "1", "--pipeline-windows", "3",
             "--vram-reserve-later-mib", "4096", "--kv-resident", "16384",
             "--kv-grow", "--mmap-experts", "--resident-cpu-experts",
             "--prefill", "4096", "--pool-workers=21", "--trim-stage-weights",
@@ -138,7 +144,8 @@ class TuningTests(unittest.TestCase):
         cfg["env"].update({k: "1" for k in tool.ENV_DEFAULTS})
         cfg["split_skip_if_fits"] = True
         tuned = tool.tune_config(cfg)
-        for flag in ("--batch", "--slots", "--adapt-async", "--pipeline-windows",
+        self.assertEqual(tool.option_values(tuned["args"], "--pipeline-windows"), ["2"])
+        for flag in ("--batch", "--slots", "--adapt-async",
                      "--vram-reserve-later-mib", "--kv-resident", "--kv-grow", "--mmap-experts",
                      "--resident-cpu-experts", "--layer-split", "--split-skip-if-fits",
                      "--rope-scaling", "--rope-scale"):
@@ -567,6 +574,11 @@ class FileTests(unittest.TestCase):
             "env STRATA_BATCH_SELF_COMMIT missing": lambda c: c["env"].pop("STRATA_BATCH_SELF_COMMIT"),
             "env STRATA_IO_PREFETCH 1": lambda c: c["env"].__setitem__("STRATA_IO_PREFETCH", "1"),
             "env STRATA_IO_PREFETCH missing": lambda c: c["env"].pop("STRATA_IO_PREFETCH"),
+            "--pipeline-windows removed": drop("--pipeline-windows", 2),
+            "--pipeline-windows 1": arg("--pipeline-windows", "1"),
+            "env STRATA_PW_WITH_BATCH missing": lambda c: c["env"].pop("STRATA_PW_WITH_BATCH"),
+            "env STRATA_BATCH_GRAPH_LIMIT 64": lambda c: c["env"].__setitem__("STRATA_BATCH_GRAPH_LIMIT", "64"),
+            "env STRATA_BATCH_GRAPH_LIMIT missing": lambda c: c["env"].pop("STRATA_BATCH_GRAPH_LIMIT"),
             # 0.2.x keys this tool does not follow: each changes what the engine runs
             "user_args": lambda c: c.__setitem__("user_args", ["--spec", "6"]),
             "user_args empty": lambda c: c.__setitem__("user_args", []),
@@ -884,6 +896,16 @@ class SourcePinTests(unittest.TestCase):
         self.assertIsNotNone(pin)
         self.assertEqual(tool.SOURCE_COMMIT, pin.group(1))
         self.assertIn(f"Audited source: {pin.group(1)}", tool.__doc__)
+
+    def test_the_config_pin_is_of_the_repository_copy(self):
+        # the live file holds the API key: a hash of it does not go into the repository (check-drift.sh compares the
+        # two without the key)
+        config = Path(__file__).resolve().parents[1] / "config"
+        manifest = (config / "deployed-artifacts.sha256").read_text()
+        pin = re.search(r"^([0-9a-f]{64})  strata/terminal/strata-iq3_xxs\.json$", manifest, re.M)
+        self.assertIsNotNone(pin)
+        copy = (config / "strata-iq3_xxs.deployed.json").read_bytes()
+        self.assertEqual(pin.group(1), hashlib.sha256(copy).hexdigest())
 
 
 if __name__ == "__main__":

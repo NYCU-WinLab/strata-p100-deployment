@@ -2,6 +2,24 @@
 
 Notable changes to this machine and this repository, newest first. There are no version numbers; sections are by date. The categories follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-27
+
+### Added
+
+- `patches/strata-0.2.28/` 0002 and 0003: decode serially while experts are lent to a prompt, so that two pipelined
+  windows do not stop the engine; and `STRATA_BATCH_GRAPH_LIMIT`, how many batch window layouts a card keeps
+  ([patches](patches/README.md)).
+- `bench/pipeline_check.py`: requests for `--pipeline-windows` against a test engine.
+
+### Changed
+
+- The service runs two pipelined windows for a request that is alone (`--pipeline-windows 2`,
+  `STRATA_PW_WITH_BATCH=1`, `STRATA_BATCH_GRAPH_LIMIT=8`), on commit `25f6d3d2f`
+  ([decision 0013](docs/decisions/0013-pipelined-windows-with-two-engine-patches.md)). On a test engine one user decoded
+  12.0% faster (median 60.25 against 53.80 tok/s, 6 requests) and the lowest free memory of a card was 814 MiB
+  (`results/pw-20261226*`). The binary is the one deployed before with the two C++ objects the patches affect compiled
+  again (`results/build-0228-pw-20261225.txt`).
+
 ## 2026-12-24
 
 ### Added

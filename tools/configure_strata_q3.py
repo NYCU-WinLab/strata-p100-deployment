@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tune an existing Strata GSQ-RCO IQ3_XXS or IQ3_S configuration for four P100 GPUs.
 
-Audited source: 3cca586da5326015355e13e14476be12d972b6d7 (v0.2.28, e654c3151, with patches/strata-0.2.28, which changes
-neither terminal/setup.py nor terminal/serve/server_parts/http_api.py and adds no engine option.  e654c3151 was checked
-on 2026-12-08: its server runs from
+Audited source: 25f6d3d2f51e333cc37153394c70352b22f16baa (v0.2.28, e654c3151, with patches/strata-0.2.28, which changes
+neither terminal/setup.py nor terminal/serve/server_parts/http_api.py and adds no engine option; its third patch adds the
+environment variable STRATA_BATCH_GRAPH_LIMIT, written below.  e654c3151 was checked on 2026-12-08: its server runs from
 terminal/, and terminal/serve/server_parts/http_api.py's split_joined_args and lift_reasoning_effort_arg are 0.1.45's
 code; the server fields below, terminal/setup.py's upgrade_config and the engine's options this tool writes are read as
 before.  Before it: 58912b24b, v0.1.45 with patches/strata-0.1.45, checked on 2026-12-07; v0.1.45, 477ac13cb, on
@@ -18,7 +18,7 @@ model name qwen3.8-flash-next-<q>); anything else is refused, not guessed.
 Profiles:
   deployed    what this machine runs (measured, results/): PLE table locked in RAM without read-ahead hints,
               the model's layer cuts (IQ3_XXS 13,26,38; IQ3_S 13,25,38), 1536 MiB VRAM reserve per card,
-              8192 MiB of host RAM for parked conversations
+              8192 MiB of host RAM for parked conversations, two pipelined windows for a request that is alone
   baseline    the original setup guide's first step: PLE mmap, equal cuts 12,24,36, 1536 MiB reserve
   aggressive  the original setup guide's second step as written: PLE ram, the model's cuts, 1024 MiB reserve (not
               adopted here: with IQ3_XXS it buys no experts - all 24,576 fit at 1536 (results/c0-1-arm.txt) - and
@@ -38,11 +38,14 @@ import sys
 import tempfile
 from typing import Any
 
-SOURCE_COMMIT = "3cca586da5326015355e13e14476be12d972b6d7"
+SOURCE_COMMIT = "25f6d3d2f51e333cc37153394c70352b22f16baa"
 PROFILES = {    # "split": "model" takes the model's own cuts (MODEL_CUTS)
-    "deployed": {"reserve": 1536, "prefill": "2048", "ple_io": "ram", "split": "model", "park_mib": 8192},
-    "baseline": {"reserve": 1536, "prefill": "2048", "ple_io": "mmap", "split": "equal", "park_mib": 0},
-    "aggressive": {"reserve": 1024, "prefill": "2048", "ple_io": "ram", "split": "model", "park_mib": 0},
+    "deployed": {"reserve": 1536, "prefill": "2048", "ple_io": "ram", "split": "model", "park_mib": 8192,
+                 "pipeline_windows": 2},
+    "baseline": {"reserve": 1536, "prefill": "2048", "ple_io": "mmap", "split": "equal", "park_mib": 0,
+                 "pipeline_windows": 0},
+    "aggressive": {"reserve": 1024, "prefill": "2048", "ple_io": "ram", "split": "model", "park_mib": 0,
+                   "pipeline_windows": 0},
 }
 MODELS = ("iq3_xxs", "iq3_s")
 # setup's file names for the two GSQ-RCO quantizations (shard 2 is the PLE table, byte-identical in both)
@@ -149,6 +152,13 @@ ENV_DEFAULTS = {
     # the slots' drafts are verified by the window that carries them, not committed by the slot itself; 0.2.28's
     # parallel defaults set it to 1 when it is unset (arch_defaults.cpp), and every X3 run had 0
     "STRATA_BATCH_SELF_COMMIT": "0",
+    # decision 0013: --pipeline-windows (the deployed profile) stays on for a request that is alone, beside the 4 batch
+    # slots; without this the engine turns it off with --batch
+    "STRATA_PW_WITH_BATCH": "1",
+    # a stage keeps at most 8 batch window layouts instead of 64 (patches/strata-0.2.28, 0003): each captured layout
+    # takes VRAM, and with --pipeline-windows and upstream's fix the first card had 48 MiB left
+    # (results/pw-20261225-upstream-fix.jsonl; with this and 0002, 814 MiB at the lowest: results/pw-20261226.jsonl)
+    "STRATA_BATCH_GRAPH_LIMIT": "8",
 }
 # Keys 0.2.x reads from the config that change the engine's command line, its drafter or its cards, and that this tool
 # neither writes nor follows: "user_args" are laid over "args" at each start, "mtp" and "draft_costs" the drafter's
@@ -456,6 +466,8 @@ def tune_config(cfg: dict[str, Any], profile: str = "deployed",
         values.update({"--conversation-cache-mib": str(park_mib), "--conversation-cache-slots": str(PARK_SLOTS),
                        "--conversation-cache-min-tokens": str(PARK_MIN_TOKENS),
                        "--conversation-cache-min-free-mib": str(PARK_MIN_FREE_MIB)})
+    if settings["pipeline_windows"]:
+        values["--pipeline-windows"] = str(settings["pipeline_windows"])
     for flag, value in values.items():
         kept.extend((flag, value))
     kept.extend(("--resident-experts", "--trim-stage-weights", "--no-kv-grow"))
