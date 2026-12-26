@@ -8,8 +8,9 @@ decision-makers: thc1006
 
 ## Context and Problem Statement
 
-With `--pipeline-windows 2` a request that is alone runs two verify windows per card at once, unless it has a penalty. In the screen of
-2026-12-08 it decoded 10.7% faster than without (arm X34, `results/SCREEN-0228d.md`) and was not adopted then.
+With `--pipeline-windows 2` a request that is alone runs two verify windows per card at once, unless it has a penalty.
+In the screen of 2026-12-08 it decoded 10.7% faster than without (arm X34, `results/SCREEN-0228d.md`) and was not
+adopted then.
 
 On 2026-12-25, on the engine of decision 0012 with `STRATA_PW_WITH_BATCH=1`, the engine stopped in the first round of a
 test where a request decodes alone after a prompt has borrowed experts: `verify: timed out at layer 0`
@@ -99,8 +100,8 @@ stopped` to the service's journal (`journalctl -u strata-q3`).
 At the switch on 2026-12-27 the start took 538 s and the checks passed (`results/deploy-0228-pw-20261227.txt`). Of the
 nine answers, four were the same as before the switch, as many as two runs without pipelined windows had in common
 (`results/switch-salt-20261224-old-*.json`, `results/switch-pw-20261227-*`). Three of the four were requests sent alone:
-they decoded at 65.4 against 52.7, 74.1 against 56.5 and 72.4 against 60.2 tok/s. `bench/pipeline_check.py repro` passed on the service,
-with 814 MiB free at the lowest (`results/switch-pw-20261227-repro.jsonl`).
+they decoded at 65.4 against 52.7, 74.1 against 56.5 and 72.4 against 60.2 tok/s. `bench/pipeline_check.py repro` passed
+on the service, with 814 MiB free at the lowest (`results/switch-pw-20261227-repro.jsonl`).
 
 ## More Information
 
