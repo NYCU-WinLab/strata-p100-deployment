@@ -170,6 +170,7 @@ python3 -B bench/switch_check.py salt                           # exit 1: read w
 ```
 
 To roll this switch back, stop the service first: trees moved under a running service leave the new engine serving.
+Copy these lines before you run them: the checkout at `3d9c4a8` has the runbook of before the switch.
 
 ```bash
 sudo systemctl stop strata-q3-health.timer strata-q3

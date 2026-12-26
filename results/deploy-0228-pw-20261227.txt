@@ -2,7 +2,8 @@
 # "The window for a 0.2.x tree", on <host>, 2026-12-27. The commands were run by a script in a system unit
 # (sudo systemd-run, the maintainer's uid, MemoryMax=2G, MemorySwapMax=0), which first records the running engine's nine
 # answers, stops the service only after two readings of /metrics in a row show it idle, and rolls back when a step up to
-# the start fails. None failed. Each command as it ran, then its output. The files it names under
+# the start fails. None failed. Below is the script's output: the commands it ran, with their times, each followed by
+# its output; the conditions it checks and the quoting and pipes around a command are not printed. The files it names under
 # ~/dev/p100-q3-private/switch-20261227/ are results/switch-pw-20261227-*. Before it: PR #38 (merged as e549e87) and
 # the test run of the merge commit on GitHub passed; on the prepared tree STRATA_DIR=~/dev/strata-0.2.28-pw-prod
 # python3 -B -m unittest tests.test_configure_strata_q3 tests.test_check_drift.ModelOfServerPy02: 52 OK.

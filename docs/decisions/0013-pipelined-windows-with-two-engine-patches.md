@@ -58,8 +58,15 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
   0002 or drop it, and then measure the VRAM again.
 - Bad, because a card with every expert in VRAM can have 16 layouts while experts are lent, so it captures some again
   afterwards. The cost of that is not measured.
-- Bad, because an answer can differ from the one without pipelined windows: 5 of the 6 decode requests did
-  (`results/pw-20261226-screen.jsonl`).
+- Bad, because an answer can differ from the one without pipelined windows: 5 of the 6 sampled decode requests did,
+  while two runs without them gave the same six answers (`results/pw-20261225-upstream-fix-screen.jsonl`,
+  `results/pw-20261226-screen.jsonl`). The engine's source says the two paths give the same tokens bit for bit with
+  `STRATA_IQ_MT_MIN=1` (`engine/src/program/generate.cpp`). That has not been checked here, so nothing yet tells a
+  difference in rounding from a wrong state.
+- Bad, because a request with repetition, frequency or presence penalties decodes serially, and none has been sent to
+  this engine.
+- Bad, because if the new path ends the engine again and again, nothing stops it: the server starts it again, ready
+  about 9 minutes later, and gives up only after 3 exits within 600 s (`terminal/serve/server.py`, `CRASH_LOOP_MAX`).
 - Bad, because the engine with these patches has run in one test window, with a 6-minute soak.
 - Bad, because the serial path of 0002 has not run: no request decoding alone, the path 0002 changes, found experts
   still lent (the engine names the reason when one does, and no such line appeared; `results/pw-20261226-engine.txt`).
@@ -75,7 +82,8 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 `--pipeline-windows 2 stays on for the solo path beside 4 batch slots`. `bench/pipeline_check.py` repeats the requests of
 the run against a test engine. The engine prints a line per pipelined request only with `STRATA_DECODE_TIMING=1`, which
 the test engine had and the service has not (the variable guards only printing), so on the service the decode speed is
-what shows that the windows run.
+what shows that the windows run. An engine that exited and was started again leaves `the engine had stopped` in that
+log.
 
 At the switch on 2026-12-27 the start took 538 s and the checks passed (`results/deploy-0228-pw-20261227.txt`). Of the
 nine answers, four were the same as before the switch, as many as two runs without pipelined windows had in common
