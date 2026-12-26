@@ -19,6 +19,11 @@ Notable changes to this machine and this repository, newest first. There are no 
   12.0% faster (median 60.25 against 53.80 tok/s, 6 requests) and the lowest free memory of a card was 814 MiB
   (`results/pw-20261226*`). The binary is the one deployed before with the two C++ objects the patches affect compiled
   again (`results/build-0228-pw-20261225.txt`).
+- A request with a penalty decodes serially. That includes one with thinking off that neither asks for temperature 0
+  nor sets `presence_penalty`, because the server then adds 1.5.
+- The switch stopped the service from 03:36:19 to 03:45:55; the start took 538 s, and `check-deployment.sh`,
+  `check-drift.sh`, `bench/switch_check.py` and `bench/pipeline_check.py repro` passed
+  (`results/deploy-0228-pw-20261227.txt`).
 
 ## 2026-12-24
 

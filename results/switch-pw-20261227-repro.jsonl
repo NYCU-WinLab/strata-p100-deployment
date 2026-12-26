@@ -1,0 +1,16 @@
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.87, "ttft": 0.81, "prompt": 50, "out": 4, "stream": true, "at": "03:48:16"}
+{"test": "repro-V1-0", "who": "A", "ok": true, "cancelled": false, "secs": 8.05, "ttft": 0.73, "prompt": 58, "out": 120, "stream": true, "at": "03:48:24"}
+{"test": "repro-V1-0", "who": "B", "ok": true, "cancelled": false, "secs": 19.33, "ttft": 19.33, "prompt": 12207, "out": 1, "stream": true, "at": "03:48:36"}
+{"test": "repro-V1-0", "who": "C", "ok": true, "cancelled": false, "secs": 9.8, "ttft": 8.74, "prompt": 3058, "out": 64, "stream": true, "at": "03:48:47"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V1-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "03:48:47"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.71, "ttft": 0.65, "prompt": 48, "out": 4, "stream": true, "at": "03:48:48"}
+{"test": "repro-V2-0", "who": "A", "ok": true, "cancelled": false, "secs": 7.66, "ttft": 0.81, "prompt": 61, "out": 120, "stream": true, "at": "03:48:57"}
+{"test": "repro-V2-0", "who": "B", "ok": false, "cancelled": true, "secs": 7.55, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "03:48:57"}
+{"test": "repro-V2-0", "who": "C", "ok": true, "cancelled": false, "secs": 9.69, "ttft": 8.59, "prompt": 2996, "out": 64, "stream": true, "at": "03:49:07"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V2-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "03:49:07"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.7, "ttft": 0.64, "prompt": 50, "out": 4, "stream": true, "at": "03:49:08"}
+{"test": "repro-V3-0", "who": "A", "ok": true, "cancelled": false, "secs": 7.05, "ttft": 0.72, "prompt": 58, "out": 120, "stream": true, "at": "03:49:15"}
+{"test": "repro-V3-0", "who": "B", "ok": true, "cancelled": false, "secs": 20.09, "ttft": 20.09, "prompt": 12833, "out": 1, "stream": true, "at": "03:49:29"}
+{"test": "repro-V3-0", "who": "C", "ok": true, "cancelled": false, "secs": 10.11, "ttft": 8.82, "prompt": 2975, "out": 64, "stream": true, "at": "03:49:40"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V3-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "03:49:41"}
+{"test": "repro", "least_free_mib": [830, 1340, 836, 814], "failures": [], "result": "PASS", "at": "03:49:41"}

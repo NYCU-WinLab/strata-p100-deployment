@@ -8,7 +8,7 @@ decision-makers: thc1006
 
 ## Context and Problem Statement
 
-With `--pipeline-windows 2` a request that is alone runs two verify windows per card at once. In the screen of
+With `--pipeline-windows 2` a request that is alone runs two verify windows per card at once, unless it has a penalty. In the screen of
 2026-12-08 it decoded 10.7% faster than without (arm X34, `results/SCREEN-0228d.md`) and was not adopted then.
 
 On 2026-12-25, on the engine of decision 0012 with `STRATA_PW_WITH_BATCH=1`, the engine stopped in the first round of a
@@ -51,15 +51,26 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 
 ### Consequences
 
-- Good, because a request that is alone, the usual case here, decodes faster.
+- Good, because a request that is alone, the usual case here, decoded faster in the test. The requests timed there had
+  temperature 0; a sampled one has not been timed against a run without the windows.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge
   0002 or drop it, and then measure the VRAM again.
 - Bad, because a card with every expert in VRAM can have 16 layouts while experts are lent, so it captures some again
   afterwards. The cost of that is not measured.
-- Bad, because an answer can differ from the one without pipelined windows: 5 of the 6 decode requests did
-  (`results/pw-20261226-screen.jsonl`).
+- Bad, because an answer can differ from the one without pipelined windows: 5 of the 6 decode requests did at
+  temperature 0, while two runs without them gave the same six answers (`results/pw-20261225-upstream-fix-screen.jsonl`,
+  `results/pw-20261226-screen.jsonl`). The engine's source says the two paths give the same tokens bit for bit with
+  `STRATA_IQ_MT_MIN=1` (`engine/src/program/generate.cpp`). That has not been checked here, so nothing yet tells a
+  difference in rounding from a wrong state.
+- Bad, because a request with repetition, frequency or presence penalties decodes serially, and the server adds
+  `presence_penalty` 1.5 to a request with thinking off that neither asks for temperature 0 nor sets the field
+  (`terminal/serve/server_parts/http_api.py`, `MODEL_CARD_SAMPLING`). How many requests here are of that kind has not
+  been counted.
+- Bad, because no request with a penalty, `min_p` or a seed was sent during the test or the switch.
+- Bad, because if the new path ends the engine again and again, nothing stops it: the server starts it again, ready
+  about 9 minutes later, and gives up only after 3 exits within 600 s (`terminal/serve/server.py`, `CRASH_LOOP_MAX`).
 - Bad, because the engine with these patches has run in one test window, with a 6-minute soak.
 - Bad, because the serial path of 0002 has not run: no request decoding alone, the path 0002 changes, found experts
   still lent (the engine names the reason when one does, and no such line appeared; `results/pw-20261226-engine.txt`).
@@ -73,7 +84,16 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 `scripts/check-drift.sh` (the tree at `25f6d3d2f`, the engine's sha256, the config), `scripts/check-deployment.sh`,
 `bench/switch_check.py outputs` and `salt`, and the engine log's line
 `--pipeline-windows 2 stays on for the solo path beside 4 batch slots`. `bench/pipeline_check.py` repeats the requests of
-the run against a test engine.
+the run against a test engine. The engine prints a line per pipelined request only with `STRATA_DECODE_TIMING=1`, which
+the test engine had and the service has not (the variable guards only printing), so on the service the decode speed is
+what shows that the windows run. An engine that exited and was started again adds an
+`engine started:` line to that log, and `the engine had stopped` to the service's journal (`journalctl -u strata-q3`).
+
+At the switch on 2026-12-27 the start took 538 s and the checks passed (`results/deploy-0228-pw-20261227.txt`). Of the
+nine answers, four were the same as before the switch, as many as two runs without pipelined windows had in common
+(`results/switch-salt-20261224-old-*.json`, `results/switch-pw-20261227-*`). Three of the four were requests sent alone:
+they decoded at 65.4 against 52.7, 74.1 against 56.5 and 72.4 against 60.2 tok/s. `bench/pipeline_check.py repro` passed on the service,
+with 814 MiB free at the lowest (`results/switch-pw-20261227-repro.jsonl`).
 
 ## More Information
 

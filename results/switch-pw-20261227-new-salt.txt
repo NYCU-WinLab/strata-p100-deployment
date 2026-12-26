@@ -1,0 +1,5 @@
+$ timeout 900 python3 -B bench/switch_check.py salt # 03:47:04
+/metrics engine.cache_salt: 1
+cache_salt: 5 -> 400
+alone: prompt tokens [4796, 4796, 4796, 4796]; cached with salt A, A, B, none: [0, 4791, 0, 0]; requests running before each: [0, 0, 0, 0] -> as required
+with three others: prompt tokens [4798, 4798, 4798, 4798]; cached with salt A, A, B, none: [0, 4793, 0, 0]; requests running before each: [3, 3, 3, 4] -> as required
