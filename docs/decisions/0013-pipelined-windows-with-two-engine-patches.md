@@ -61,10 +61,23 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
   requests were among them, one with `min_p` and a seed (`results/exact-20261227*`, arm fixed). Their token ids were the
   same too, except that two runs of the request with a stop string generated 3 more after the first 137 before the stop
   ended them. The condition written before the run asked for identical ids, so by it the arm failed.
-- Bad, because that comparison left out two things the service does. It computes some missed experts on the CPU and
-  swaps experts between RAM and the cards, and the pipelined loop has its own code for both (`pump0`, `pl_adapt` in
-  `engine/src/program/generate.cpp`). With `--deterministic` no expert ran on the CPU, and with `--adapt-every 0` none
-  was swapped, so that comparison covers neither.
+- Good, because on the path through the CPU's experts, which the first exact comparison left out, the two paths gave the
+  same answer ids too. The pipelined loop has its own code for it (`pump0` in `engine/src/program/generate.cpp`). With
+  `STRATA_IQ_MT_MIN=1`, `STRATA_SPEC_FIXED=1`, expert placement fixed and every missed expert computed on the CPU
+  (`--adapt-every 0`, `--pcie-frac 0`), two serial runs of each of 13 requests without a penalty were identical, and 39
+  runs on the pipelined path returned the same text, finish reason, token count and answer ids: 7,666 verified windows,
+  and 4,351 speculative windows rolled back (`results/exact-paths-20261227*`, arm cpu).
+- Bad, because the path through the adaptive swaps, where the pipelined loop also has its own code (`pl_adapt`), has no
+  exact comparison. With the tier on, `STRATA_IQ_MT_MIN=1` and `--deterministic`, a missed expert goes to the GPU only
+  up to the 16 a layer and verify window that the PCIe staging holds (8 a group with two; read from `engine/src/core`
+  after the run, not traced). The CPU takes the rest. It did in 36 of the 65 runs, 1 to 28 experts a run. Two serial
+  runs of 4 of the 13 requests differed, and two requests whose serial runs agreed had a pipelined run that differed, so
+  by the conditions written before the run the arm failed. Compared in pairs within each request afterwards, the 32
+  pairs in which neither run used the CPU gave the same answer, 18 of them a serial and a pipelined run (12 pipelined
+  runs, all with swaps, 2,461 verified windows), and each of the 41 pairs that differed had a run that used it. That is
+  a correlation found after the run, not a trace (`results/exact-paths-20261227*`, arm swap). The two serial runs of a
+  request had all the other requests between them. Upstream issue
+  [#9547](https://github.com/Niko1221/Strata/issues/9547) reports the same limit and the same sign.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge

@@ -99,3 +99,11 @@ directory.
     names the reason once per process (`a request with repetition penalties (penalty_last_n) decodes serially`). Upstream
     could support penalties on the pipelined path, or say in `--help` that a model card's penalty turns it off. Not
     posted.
+
+11. **Data for #9547 from a Pascal card: `--deterministic` leaves experts to the CPU when a layer of a window misses
+    more than 16.** On 0.2.28 with this repository's patches (0002 and 0003 change `verify.cpp`), `sm_60`, a native
+    IQ3_S pack, `STRATA_IQ_MT_MIN=1`, `--deterministic` and the adaptive tier on, the CPU took experts in 13 of 26
+    serial runs and 23 of 39 pipelined runs, and every pair of differing answers to a request had such a run
+    (`results/exact-paths-20261227*`, arm swap). The `decode timing` line shows the CPU experts with two decimals, 0.00
+    in all but one of those runs; lookups minus hits in the cache line counts them. #9547 already names the limit and
+    this sign (a comment of 2026-12-20). Not posted.

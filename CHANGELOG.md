@@ -13,7 +13,12 @@ Notable changes to this machine and this repository, newest first. There are no 
 - `bench/pipeline_exact.py`: compares the token ids of the pipelined and the serial decode paths on a test engine. In
   its first run (`results/exact-20261227*`), with expert placement fixed, every missed expert computed on the GPU and
   `STRATA_IQ_MT_MIN=1`, the two paths returned the same answers to the 19 requests without a penalty. With the deployed
-  settings, two runs without the windows, with a pipelined run between them, matched for 3 of 6 requests.
+  settings, two runs without the windows, with a pipelined run between them, matched for 3 of 6 requests. A second run
+  (`results/exact-paths-20261227*`) took the two paths the first exact comparison left out. With `STRATA_IQ_MT_MIN=1`
+  and every missed expert computed on the CPU, the two decode paths returned the same answer ids for 13 requests. With
+  experts swapped the run failed its conditions: two serial runs differed for 4 of the 13, two other requests had a
+  pipelined run that differed, and the CPU had taken experts in 36 of the 65 runs, although `--deterministic` was set.
+  Compared in pairs after the run, those without any gave the same answers: a correlation, not a trace.
 
 ### Changed
 
