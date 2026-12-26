@@ -188,7 +188,7 @@ class VerdictTests(unittest.TestCase):
 class MainTests(unittest.TestCase):
     """main() against a stand-in engine that takes 7 experts on the CPU and swaps 5 in every request."""
 
-    def run_main(self, *options):
+    def run_main(self, *options, only="code", missed=7):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             (d / "tokens").mkdir()
@@ -209,7 +209,8 @@ class MainTests(unittest.TestCase):
                     if sw["pw"] == "2":
                         lines.append("strata pipeline: 3 windows in 9 ms (3.00 ms/window): 2 speculative, 1 on the "
                                      "path, 1 rolled back")
-                    lines.append("strata serve: decode expert cache hit rate: 93.0% (100 hits / 107 lookups)")
+                    lines.append("strata serve: decode expert cache hit rate: 93.0%% (100 hits / %d lookups)"
+                                 % (100 + missed))
                     lines.append("strata serve: resident RAM: 6.31 GiB of experts in RAM, %d exchanged with the VRAM "
                                  "tier, 0 blob reads from the file" % total[0])
                     with log.open("a") as f:
@@ -229,7 +230,7 @@ class MainTests(unittest.TestCase):
                 (d / "cfg.json").write_text(json.dumps({"api_key": "k", "log": str(log)}))
                 argv = ["pipeline_exact.py", "--config", str(d / "cfg.json"), "--port", str(server.server_address[1]),
                         "--switch", str(switch), "--out", str(d / "out.jsonl"), "--tokens", str(d / "tokens"),
-                        "--docs", str(Path(__file__).resolve().parents[1] / "docs"), "--only", "code", "--runs",
+                        "--docs", str(Path(__file__).resolve().parents[1] / "docs"), "--only", only, "--runs",
                         "serial-1,piped", *options]
                 with mock.patch.object(sys, "argv", argv), mock.patch.object(E.time, "sleep"), \
                         contextlib.redirect_stdout(io.StringIO()):
@@ -244,6 +245,16 @@ class MainTests(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual([(r["run"], r["cpu_experts"], r["swapped"]) for r in records_],
                          [("serial-1", 7, 5), ("piped", 7, 5)])
+
+    def test_need_reaches_the_verdict(self):
+        self.assertEqual(self.run_main("--need", "cpu", missed=0)[0], 1)
+
+    def test_by_run_reaches_the_loop(self):
+        for options, want in (((), ["code serial-1", "code piped", "math serial-1", "math piped"]),
+                              (("--by-run",), ["code serial-1", "math serial-1", "code piped", "math piped"])):
+            with self.subTest(options):
+                records_ = self.run_main(*options, only="code,math")[1]
+                self.assertEqual(["%s %s" % (r["request"], r["run"]) for r in records_], want)
 
     def test_forbid_reaches_the_verdict(self):
         for k in E.COUNTS:

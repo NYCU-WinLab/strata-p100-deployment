@@ -6,8 +6,8 @@ pipeline_exact.py --config CFG --port P --switch FILE --tokens DIR --out FILE --
 The engine behind CFG must run with STRATA_PIPELINE_DEBUG=1, STRATA_PIPELINE_SWITCH=FILE (read at every request: it
 sets pw), STRATA_DECODE_TIMING=1 and STRATA_DUMP_TOKENS_DIR=DIR: a test engine only.  Two serial runs agreed for every
 request with STRATA_IQ_MT_MIN=1, --adapt-every 0 and either --deterministic or --pcie-frac 0 with STRATA_SPEC_FIXED=1.
-With the adaptive tier on they did not, --deterministic too: a layer of a verify window with more misses than the PCIe
-staging holds (16) still gives the rest to the CPU.  Every request is sent
+With the adaptive tier on they did not, --deterministic too (there, a layer of a verify window with more misses than the
+PCIe staging holds, 16, still gives the rest to the CPU).  Every request is sent
 serially, pipelined, with every third speculative window given a wrong first token, with a speculative window behind
 every window, and serially again.  --runs replaces that list (serial-1 has to be in it; piped-2 is a second pipelined
 run).  --by-run sends all requests once per run instead of all runs per request, so the other requests come between two
