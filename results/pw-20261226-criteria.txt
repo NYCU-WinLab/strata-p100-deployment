@@ -1,0 +1,6 @@
+Written before the run of 2026-12-25 with engine commit 87e635a0a (both changes), --pipeline-windows 2,
+STRATA_PW_WITH_BATCH=1, STRATA_BATCH_GRAPH_LIMIT=8.  Passes only if all hold:
+1. no failed request, same engine process, no error line in any test
+2. every card keeps at least 700 MiB free over the whole run
+3. one user's decode (engine_screen decode, 6 requests) at least 5% faster than the service's
+4. four users' decode4 tokens per wall second no more than 5% under the service's

@@ -1,0 +1,81 @@
+---
+status: accepted
+date: 2026-12-26
+decision-makers: thc1006
+---
+
+# Run two pipelined windows for a request that is alone, with two engine patches
+
+## Context and Problem Statement
+
+With `--pipeline-windows 2` a request that is alone runs two verify windows per card at once. In the screen of
+2026-12-08 it decoded 10.7% faster than without (arm X34, `results/SCREEN-0228d.md`) and was not adopted then.
+
+On 2026-12-25, on the engine of decision 0012 with `STRATA_PW_WITH_BATCH=1`, the engine stopped in the first round of a
+test where a request decodes alone after a prompt has borrowed experts: `verify: timed out at layer 0`
+(`results/pw-20261225-old-engine.txt`). With upstream's fix (pull request #9342, also in 0.2.42) the tests passed
+(`results/pw-20261225-upstream-fix.jsonl`), and one user decoded at a median 58.75 tok/s against the service's 53.50 (6
+requests, `results/pw-20261225-upstream-fix-screen.jsonl`). The first card fell to 48 MiB free, under the 700 MiB the
+robustness runs require (`bench/ab_model_summary.py`).
+
+The VRAM goes to captured batch window graphs: one for each layout of slots and draft rows on each card, captured when
+first used and then kept, up to 64, a number fixed in the engine. On the service the first card went from 1414 to
+878 MiB free as new layouts appeared; the steps that captured no graph took nothing, 25K-token prompts among them
+(`results/vram-probe-20261225.jsonl`).
+
+## Considered Options
+
+1. Stay without pipelined windows
+2. Upstream's fix for the crash
+3. Two patches of this repository: decode serially while experts are lent, and keep fewer batch graphs
+
+## Decision Outcome
+
+Chosen option: "Two patches of this repository", because with them one user decodes faster and the first card keeps
+more than 700 MiB free.
+
+[`patches/strata-0.2.28`](../../patches/README.md) 0002 makes the engine ask for the residency of the experts before a
+pipelined window: it decodes serially while experts are lent, and captures no further graphs. 0003 adds
+`STRATA_BATCH_GRAPH_LIMIT`, set to 8 here, and frees all graphs of a layout it drops.
+`tools/configure_strata_q3.py --profile deployed` writes `--pipeline-windows 2`, `STRATA_PW_WITH_BATCH=1` and the limit.
+
+The pass conditions were written on 2026-12-25, before the run (`results/pw-20261226-criteria.txt`; its first line
+names that day, for which the run was planned). The run was on 2026-12-26, and all held:
+
+| Condition | Result | File |
+|---|---|---|
+| No failed request, one engine process, no error line | 80 requests (8 cancelled by the test), none failed, one start, 0 error lines | `results/pw-20261226.jsonl`, `-engine.txt` |
+| At least 700 MiB free on every card | lowest 814, 1322, 836 and 814 MiB | `results/pw-20261226-engine.txt` |
+| One user's decode at least 5% faster | median 60.25 against 53.80 tok/s (+12.0%), faster on each of 6 requests | `results/pw-20261226-screen.jsonl` |
+| Four users' tokens per wall second at most 5% lower | 106.48 against 102.15 (+4.2%, two rounds each); the four engine rates summed -1.1% | `results/pw-20261226-screen.jsonl` |
+
+### Consequences
+
+- Good, because a request that is alone, the usual case here, decodes faster.
+- Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
+  in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
+- Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge
+  0002 or drop it, and then measure the VRAM again.
+- Bad, because a card with every expert in VRAM can have 16 layouts while experts are lent, so it captures some again
+  afterwards. The cost of that is not measured.
+- Bad, because an answer can differ from the one without pipelined windows: 5 of the 6 decode requests did
+  (`results/pw-20261226-screen.jsonl`).
+- Bad, because the engine with these patches has run in one test window, with a 6-minute soak.
+- Bad, because the serial path of 0002 has not run: no request decoding alone, the path 0002 changes, found experts
+  still lent (the engine names the reason when one does, and no such line appeared; `results/pw-20261226-engine.txt`).
+  What the run exercised is the other half: the residency is read anew before the window, so a loan that has ended no
+  longer counts.
+- The binary is not a full build: the two C++ objects that depend on the patches were compiled and linked with the
+  objects of the engine of decision 0012 (`results/build-0228-pw-20261225.txt`).
+
+### Confirmation
+
+`scripts/check-drift.sh` (the tree at `25f6d3d2f`, the engine's sha256, the config), `scripts/check-deployment.sh`,
+`bench/switch_check.py outputs` and `salt`, and the engine log's line
+`--pipeline-windows 2 stays on for the solo path beside 4 batch slots`. `bench/pipeline_check.py` repeats the requests of
+the run against a test engine.
+
+## More Information
+
+The tree without these two patches is kept at `~/dev/strata-0.2.28-nopw`
+([rollback](../runbooks/upgrade-strata.md#the-window-for-a-02x-tree)).

@@ -151,15 +151,16 @@ programs) and `scripts/check-drift.sh` pass only after the move, and `scripts/de
 tests than now),
 so it runs before the window on the prepared tree and after the start, not while the service is down.
 
-A switch between two trees of 0.2.28, as to `patches/strata-0.2.28` on 2026-12-24, changes no path and no unit, so it
+A switch between two trees of 0.2.28, as to `patches/strata-0.2.28` 0002 and 0003
+([decision 0013](../decisions/0013-pipelined-windows-with-two-engine-patches.md)), changes no path and no unit, so it
 needs no `install-system-files.sh`. The window, one line at a time (`git worktree move` onto a directory that exists
 moves the tree into it, so each move first checks that its target is free):
 
 ```bash
 sudo systemctl stop strata-q3-health.timer
 sudo systemctl stop strata-q3                                   # when /metrics says idle
-[ ! -e ~/dev/strata-0.2.28-nosalt ] && git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.2.28-nosalt
-[ ! -e ~/dev/strata ] && git -C ~/dev/strata-git worktree move ~/dev/strata-0.2.28-salt-prod ~/dev/strata
+[ ! -e ~/dev/strata-0.2.28-nopw ] && git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.2.28-nopw
+[ ! -e ~/dev/strata ] && git -C ~/dev/strata-git worktree move ~/dev/strata-0.2.28-pw-prod ~/dev/strata
 git -C ~/dev/p100-q3-deployment pull --ff-only origin main
 cd ~/dev/p100-q3-deployment                                     # on a DRIFT line, the next line starts nothing
 scripts/check-drift.sh && sudo systemctl start strata-q3 && sudo systemctl start strata-q3-health.timer
@@ -172,14 +173,18 @@ To roll this switch back, stop the service first: trees moved under a running se
 
 ```bash
 sudo systemctl stop strata-q3-health.timer strata-q3
-[ ! -e ~/dev/strata-0.2.28-salt-prod ] && git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.2.28-salt-prod
-[ ! -e ~/dev/strata ] && git -C ~/dev/strata-git worktree move ~/dev/strata-0.2.28-nosalt ~/dev/strata
-git -C ~/dev/p100-q3-deployment switch --detach 1a2f811          # the commit before the pull
+[ ! -e ~/dev/strata-0.2.28-pw-prod ] && git -C ~/dev/strata-git worktree move ~/dev/strata ~/dev/strata-0.2.28-pw-prod
+[ ! -e ~/dev/strata ] && git -C ~/dev/strata-git worktree move ~/dev/strata-0.2.28-nopw ~/dev/strata
+git -C ~/dev/p100-q3-deployment switch --detach 3d9c4a8          # the commit before the pull
 sudo systemctl reset-failed strata-q3; sudo systemctl start strata-q3 strata-q3-health.timer
 cd ~/dev/p100-q3-deployment && scripts/check-drift.sh && scripts/check-deployment.sh
 ```
 
 Then revert the deployment commit on GitHub and put the checkout back on `main` ([Rollback](#rollback), step 3).
+
+To go back past [decision 0012](../decisions/0012-cache-salt-patch-on-0.2.28.md) too, to the engine without
+`cache_salt`, use `~/dev/strata-0.2.28-nosalt` in place of `~/dev/strata-0.2.28-nopw` and `1a2f811` in place of
+`3d9c4a8` in the rollback lines, and revert both deployment commits.
 
 Before the window, with the service running: prepare the tree with its `terminal/engine-cuda12`, `terminal/.venv`
 and the config in `terminal/` (the live config's `api_key`, the paths under `terminal/`, then

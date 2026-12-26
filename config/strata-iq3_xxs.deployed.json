@@ -39,6 +39,8 @@
     "1024",
     "--conversation-cache-min-free-mib",
     "6144",
+    "--pipeline-windows",
+    "2",
     "--resident-experts",
     "--trim-stage-weights",
     "--no-kv-grow",
@@ -93,6 +95,8 @@
     "STRATA_PIPED_CONCURRENT": "1",
     "STRATA_IO_PREFETCH": "0",
     "STRATA_PIPED_MTP": "1",
-    "STRATA_BATCH_SELF_COMMIT": "0"
+    "STRATA_BATCH_SELF_COMMIT": "0",
+    "STRATA_PW_WITH_BATCH": "1",
+    "STRATA_BATCH_GRAPH_LIMIT": "8"
   }
 }

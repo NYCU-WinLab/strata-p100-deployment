@@ -1,0 +1,130 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: thc1006 <>
+Date: Fri, 25 Dec 2026 17:52:19 +0800
+Subject: [PATCH] verify: STRATA_BATCH_GRAPH_LIMIT, and eviction frees the
+ deferred graphs as well
+
+With --batch-mtp a stage keeps up to 64 batch window layouts, more than 4 slots can make, so nothing was ever
+evicted.  The variable sets the number (8 or more; 64 without it).  Eviction also destroys the layout's save and
+deferred commit graphs (STRATA_PIPED_MTP), which it left in place, unless that layout's window still waits for its
+commit.
+---
+ engine/include/strata/core/verify.hpp |  4 +++-
+ engine/src/core/verify.cpp            | 14 ++++++++++++++
+ engine/src/program/generate.cpp       | 24 ++++++++++++++++++++++--
+ 3 files changed, 39 insertions(+), 3 deletions(-)
+
+diff --git a/engine/include/strata/core/verify.hpp b/engine/include/strata/core/verify.hpp
+index ee3d5b92b..35c673fef 100644
+--- a/engine/include/strata/core/verify.hpp
++++ b/engine/include/strata/core/verify.hpp
+@@ -40,6 +40,7 @@
+ #include <chrono>
+ #include <functional>
+ #include <map>
++#include <set>
+ #include <cstdint>
+ #include <string>
+ #include <vector>
+@@ -581,8 +582,9 @@ private:
+     void* dc_arena_ = nullptr;
+     int32_t *h_commitd_ = nullptr, *m_commitd_ = nullptr, *commitd_ = nullptr;
+     std::map<std::vector<int>, cudaGraphExec_t> save_bm_, dcommit_bm_;
++    std::set<std::vector<int>> dc_pending_;   ///< layouts launched by batch_launch_rows and not committed yet
+     bool capture_deferred(const int* rows, int S, int hbase, std::string& err);
+-    /// Free the graph pair of the least recently used batch layout other than `keep` (`evicted`: there was one).
++    /// Free the graphs of the least recently used batch layout other than `keep` (`evicted`: there was one).
+     bool evict_batch_graph(const std::vector<int>& keep, bool& evicted, std::string& err);
+     /// cudaGraphInstantiate; out of VRAM, batch layouts other than `key` are evicted (LRU) until it fits, and then (a
+     /// single-request window, `keep_t` > 0) the graphs of the other window sizes, largest first (#3702): a window size
+diff --git a/engine/src/core/verify.cpp b/engine/src/core/verify.cpp
+index e5e1f587c..cb15c59a5 100644
+--- a/engine/src/core/verify.cpp
++++ b/engine/src/core/verify.cpp
+@@ -5738,6 +5738,7 @@ bool Verifier::batch_launch_rows(const int* rows, int S, int hbase, const int32_
+     cudaError_t le = cudaGraphLaunch(exec_bm_[key], cs_);
+     if (le == cudaSuccess) le = cudaGraphLaunch(save_bm_[key], cs_);   // the rows the commit replays, kept for it
+     if (le != cudaSuccess) { err = std::string("verify: batch launch: ") + cudaGetErrorString(le); return false; }
++    dc_pending_.insert(key);
+     (void) cudaStreamQuery(cs_);
+     b_k_ = 0;
+     b_steps_ = le_ - lb_;
+@@ -5767,6 +5768,7 @@ bool Verifier::batch_commit_rows(const int* rows, int S, int hbase, const int* k
+     std::atomic_thread_fence(std::memory_order_seq_cst);
+     const cudaError_t le = cudaGraphLaunch(it->second, cs_);
+     if (le != cudaSuccess) { err = std::string("verify: deferred commit launch: ") + cudaGetErrorString(le); return false; }
++    dc_pending_.erase(it->first);
+     (void) cudaStreamQuery(cs_);
+     if (ple_stage())   // the host's side of the commit (the hash's last two tokens), the accepted rows only
+         for (int t = 0; t < S;) {
+@@ -5805,6 +5807,18 @@ bool Verifier::evict_batch_graph(const std::vector<int>& keep, bool& evicted, st
+         if (commit_old->second) cudaGraphExecDestroy(commit_old->second);
+         commit_bm_.erase(commit_old);
+     }
++    // STRATA_PIPED_MTP: the layout's save and deferred commit graphs hold VRAM too (all four run on cs_, synced above).
++    // While its window waits for the commit they stay (an eviction for lack of memory may pick that layout); the next
++    // eviction after the commit frees them.
++    for (auto* m : {&save_bm_, &dcommit_bm_})
++        for (auto it = m->begin(); it != m->end();) {
++            if (it->first == keep || exec_bm_.count(it->first) != 0 || dc_pending_.count(it->first) != 0) { ++it; continue; }
++            if (it->second) cudaGraphExecDestroy(it->second);
++            it = m->erase(it);
++        }
++    std::string list;
++    for (size_t i = 1; i + 1 < old_key.size(); ++i) list += (i > 1 ? "," : "") + std::to_string(old_key[i]);
++    std::fprintf(stderr, "strata verify: dropped the batch window over slots %s (%zu layouts kept)\n", list.c_str(), exec_bm_.size());
+     evicted = true;
+     return true;
+ }
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+index 954dc1ffe..5d70a9c81 100644
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -692,6 +692,26 @@ bool refill_blocking() {
+ 
+ using Clock = std::chrono::steady_clock;
+ 
++// STRATA_BATCH_GRAPH_LIMIT=N: with --batch-mtp, the batch window layouts a stage keeps captured (default 64, at least
++// 8).  Each one stays in VRAM until it is evicted, the least recently used first, and is captured again when it is next
++// used.  At least 8: fewer would capture again in nearly every round of 4 slots, each with and without a draft row.
++// A stage with every expert in VRAM also has a doorbell variant of each layout while experts are lent (16 with 4
++// slots), so under that number some are captured again after a loan.
++static size_t batch_graph_limit_env() {
++    static const size_t n = [] {
++        const char* v = std::getenv("STRATA_BATCH_GRAPH_LIMIT");
++        char* end = nullptr;
++        long asked = v != nullptr ? std::strtol(v, &end, 10) : 0;
++        if (end != nullptr && *end != '\0') asked = 0;
++        if (v != nullptr && asked < 8)
++            std::fprintf(stderr, "strata serve: STRATA_BATCH_GRAPH_LIMIT=%s is ignored: a whole number, 8 or more\n", v);
++        else if (v != nullptr)
++            std::fprintf(stderr, "strata serve: each stage keeps at most %ld batch window layouts (STRATA_BATCH_GRAPH_LIMIT)\n", asked);
++        return (size_t) (asked >= 8 ? asked : 64);
++    }();
++    return n;
++}
++
+ // --pipeline-windows: every STRATA_PIPELINE_* test and tuning variable (THETA, FORCE_MISS, SWITCH, LOG, TRACE, DOOM_SKIP,
+ // LOOKUP_PON, PRESTAGE, AGREE, SNAP_OVERLAP, SPEC_DEPTH) is read only with STRATA_PIPELINE_DEBUG=1; without it the
+ // defaults apply.
+@@ -13887,7 +13907,7 @@ int main(int argc, char** argv) {
+                     gs.ver.set_remote_expert_opt(remote_opt.get());
+                     // --batch-mtp: every stage runs the same 2-rows-per-slot windows as the first (up to kVerifyMaxT
+                     // rows, the hand-off's size) and bounds its captured batch layouts like the first (below)
+-                    if (batch_mtp) gs.ver.set_batch_graph_limit(64);
++                    if (batch_mtp) gs.ver.set_batch_graph_limit(batch_graph_limit_env());
+                     // (STRATA_PIPED_MTP: a group's window is its one slot's token and proposals, at most --spec rows,
+                     // so the stage keeps the windows it has without --batch-mtp - the solo path's too)
+                     ok_s = gs.ver.init(gs.wt, g, gs.ss, vs, gs.head.loaded() ? &gs.head : nullptr, batch_max_t(), err);
+@@ -13976,7 +13996,7 @@ int main(int argc, char** argv) {
+         }
+         ver.set_remote_expert_opt(remote_opt.get());
+         if (pcie_balance() && n_stages == 1) ver.set_pcie_balance(&drive.d.pcie_model);
+-        if (batch_mtp) ver.set_batch_graph_limit(64);   // --batch-mtp only: slot rotation makes many layouts (LRU); 0.1.39 keeps all
++        if (batch_mtp) ver.set_batch_graph_limit(batch_graph_limit_env());   // --batch-mtp only: slot rotation makes many layouts (LRU); 0.1.39 keeps all
+ #if defined(STRATA_HAVE_DFLASH2)
+         if (use_df2) ver.set_taps(df2.tap_layers(), o.draft_tap_block);
+         if (batch_df2) ver.set_batch_taps(true);
+-- 
+2.34.1
+

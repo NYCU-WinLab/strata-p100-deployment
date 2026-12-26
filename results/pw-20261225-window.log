@@ -1,0 +1,147 @@
+[16:36:18] conditions
+Running timer as unit: strata-pw-rescue.timer
+Will run service as unit: strata-pw-rescue.service
+[16:36:24] metrics: state=idle busy=[0, 0, 0, 0]
+[16:36:30] metrics: state=idle busy=[0, 0, 0, 0]
+[16:36:30] stopping the service
+[16:36:43] starting the old engine
+Running as unit: strata-pw-engine.service
+[16:45:45] strata-pw-engine loaded
+strata generate: --pipeline-windows 2 stays on for the solo path beside 4 batch slots (STRATA_PW_WITH_BATCH=1); batch windows run without it
+strata generate: session is up (engine 0.1.75.0)
+Running timer as unit: strata-pw-rescue.timer
+Will run service as unit: strata-pw-rescue.service
+[16:45:45] test old repro --rounds 3
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 1.46, "ttft": 1.4, "prompt": 52, "out": 4, "stream": true, "at": "16:45:47"}
+{"test": "repro-V1-0", "who": "A", "ok": true, "cancelled": false, "secs": 11.66, "ttft": 1.01, "prompt": 60, "out": 120, "stream": true, "at": "16:45:58"}
+{"test": "repro-V1-0", "who": "B", "ok": false, "cancelled": false, "secs": 39.97, "ttft": null, "prompt": null, "out": null, "stream": true, "error": "{\"type\": \"server_error\", \"message\": \"the engine stopped unexpectedly (process exited; status unavailable): verify: timed out at layer 0; its GPU waits were released and the GPU finished (#267); the next request restarts it\"}", "at": "16:46:28"}
+{"test": "repro-V1-0", "who": "C", "ok": false, "cancelled": false, "secs": 180.08, "ttft": null, "prompt": null, "out": null, "stream": true, "error": "TimeoutError: timed out", "at": "16:49:29"}
+{"lent": 2, "back": 0, "concurrent_reads": 1, "pipeline_requests": 4, "bad_lines": ["strata serve: pipelined decode: verify: timed out at layer 0; its GPU waits were released and the GPU finished (#267)", "[strata] 2026-12-25 16:46:28 native ERR verify: timed out at layer 0; its GPU waits were released and the GPU finished (#267)"], "test": "repro-V1-0", "same_engine": false, "B_reading_when_A_ended": true, "at": "16:49:29"}
+{"test": "repro", "least_free_mib": [1034, 1522, 1096, 1022], "failures": ["repro-V1-0 B: {\"type\": \"server_error\", \"message\": \"the engine stopped unexpectedly (process exited; status unavailable): verify: timed out at layer 0; its GPU waits were released and the GPU finished (#267); the next request restarts it\"}", "repro-V1-0 C: TimeoutError: timed out", "repro-V1-0: C ok=False same_engine=False bad=['strata serve: pipelined decode: verify: timed out at layer 0; its GPU waits were released and the GPU finished (#267)', '[strata] 2026-12-25 16:46:28 native ERR verify: timed out at layer 0; its GPU waits were released and the GPU finished (#267)']"], "result": "FAIL", "at": "16:49:29"}
+[16:49:29] test old repro: exit 1
+Running timer as unit: strata-pw-rescue.timer
+Will run service as unit: strata-pw-rescue.service
+[16:49:58] starting the fixed engine
+Running as unit: strata-pw-engine.service
+[16:56:33] strata-pw-engine loaded
+strata generate: --pipeline-windows 2 stays on for the solo path beside 4 batch slots (STRATA_PW_WITH_BATCH=1); batch windows run without it
+strata generate: session is up (engine 0.1.75.0)
+Running timer as unit: strata-pw-rescue.timer
+Will run service as unit: strata-pw-rescue.service
+[16:56:34] test fixed repro --rounds 2
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 1.73, "ttft": 1.66, "prompt": 51, "out": 4, "stream": true, "at": "16:56:36"}
+{"test": "repro-V1-0", "who": "A", "ok": true, "cancelled": false, "secs": 11.44, "ttft": 0.98, "prompt": 57, "out": 120, "stream": true, "at": "16:56:47"}
+{"test": "repro-V1-0", "who": "B", "ok": true, "cancelled": false, "secs": 19.66, "ttft": 19.66, "prompt": 12208, "out": 1, "stream": true, "at": "16:56:57"}
+{"test": "repro-V1-0", "who": "C", "ok": true, "cancelled": false, "secs": 10.05, "ttft": 8.77, "prompt": 3059, "out": 64, "stream": true, "at": "16:57:08"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 8, "bad_lines": [], "test": "repro-V1-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "16:57:08"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.71, "ttft": 0.66, "prompt": 50, "out": 4, "stream": true, "at": "16:57:08"}
+{"test": "repro-V2-0", "who": "A", "ok": true, "cancelled": false, "secs": 10.58, "ttft": 0.71, "prompt": 57, "out": 120, "stream": true, "at": "16:57:20"}
+{"test": "repro-V2-0", "who": "B", "ok": false, "cancelled": true, "secs": 10.57, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "16:57:20"}
+{"test": "repro-V2-0", "who": "C", "ok": true, "cancelled": false, "secs": 9.69, "ttft": 8.55, "prompt": 2996, "out": 64, "stream": true, "at": "16:57:31"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 6, "bad_lines": [], "test": "repro-V2-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "16:57:31"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.74, "ttft": 0.68, "prompt": 53, "out": 4, "stream": true, "at": "16:57:32"}
+{"test": "repro-V3-0", "who": "A", "ok": true, "cancelled": false, "secs": 10.59, "ttft": 0.77, "prompt": 62, "out": 120, "stream": true, "at": "16:57:42"}
+{"test": "repro-V3-0", "who": "B", "ok": true, "cancelled": false, "secs": 20.37, "ttft": 20.37, "prompt": 12829, "out": 1, "stream": true, "at": "16:57:53"}
+{"test": "repro-V3-0", "who": "C", "ok": true, "cancelled": false, "secs": 10.28, "ttft": 8.87, "prompt": 2975, "out": 64, "stream": true, "at": "16:58:04"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 8, "bad_lines": [], "test": "repro-V3-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "16:58:04"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 1.06, "ttft": 1.0, "prompt": 51, "out": 4, "stream": true, "at": "16:58:06"}
+{"test": "repro-V1-1", "who": "A", "ok": true, "cancelled": false, "secs": 9.89, "ttft": 0.78, "prompt": 60, "out": 120, "stream": true, "at": "16:58:15"}
+{"test": "repro-V1-1", "who": "B", "ok": true, "cancelled": false, "secs": 20.23, "ttft": 20.23, "prompt": 12741, "out": 1, "stream": true, "at": "16:58:27"}
+{"test": "repro-V1-1", "who": "C", "ok": true, "cancelled": false, "secs": 9.73, "ttft": 8.58, "prompt": 2983, "out": 64, "stream": true, "at": "16:58:38"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 8, "bad_lines": [], "test": "repro-V1-1", "same_engine": true, "B_reading_when_A_ended": true, "at": "16:58:38"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.71, "ttft": 0.65, "prompt": 49, "out": 4, "stream": true, "at": "16:58:38"}
+{"test": "repro-V2-1", "who": "A", "ok": true, "cancelled": false, "secs": 8.56, "ttft": 0.73, "prompt": 59, "out": 120, "stream": true, "at": "16:58:48"}
+{"test": "repro-V2-1", "who": "B", "ok": false, "cancelled": true, "secs": 8.53, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "16:58:48"}
+{"test": "repro-V2-1", "who": "C", "ok": true, "cancelled": false, "secs": 9.77, "ttft": 8.9, "prompt": 3146, "out": 64, "stream": true, "at": "16:58:59"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 6, "bad_lines": [], "test": "repro-V2-1", "same_engine": true, "B_reading_when_A_ended": true, "at": "16:58:59"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.71, "ttft": 0.65, "prompt": 51, "out": 4, "stream": true, "at": "16:59:00"}
+{"test": "repro-V3-1", "who": "A", "ok": true, "cancelled": false, "secs": 7.35, "ttft": 0.72, "prompt": 57, "out": 120, "stream": true, "at": "16:59:07"}
+{"test": "repro-V3-1", "who": "B", "ok": true, "cancelled": false, "secs": 19.24, "ttft": 19.24, "prompt": 12130, "out": 1, "stream": true, "at": "16:59:20"}
+{"test": "repro-V3-1", "who": "C", "ok": true, "cancelled": false, "secs": 9.88, "ttft": 8.54, "prompt": 2970, "out": 64, "stream": true, "at": "16:59:31"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 8, "bad_lines": [], "test": "repro-V3-1", "same_engine": true, "B_reading_when_A_ended": true, "at": "16:59:31"}
+{"test": "repro", "least_free_mib": [246, 820, 962, 914], "failures": [], "result": "PASS", "at": "16:59:31"}
+[16:59:31] test fixed repro: exit 0
+[16:59:31] test fixed nonstream
+{"test": "nonstream", "who": "7269", "ok": true, "cancelled": false, "secs": 1.3, "ttft": null, "prompt": 29, "out": 40, "stream": false, "at": "16:59:32"}
+{"test": "nonstream", "who": "p0-t0.0-m40", "ok": true, "cancelled": false, "secs": 1.45, "ttft": null, "prompt": 57, "out": 40, "stream": false, "at": "16:59:34"}
+{"test": "nonstream", "who": "p0-t0.0-m300", "ok": true, "cancelled": false, "secs": 3.05, "ttft": null, "prompt": 54, "out": 147, "stream": false, "at": "16:59:37"}
+{"test": "nonstream", "who": "p0-t0.6-m40", "ok": true, "cancelled": false, "secs": 1.41, "ttft": null, "prompt": 52, "out": 40, "stream": false, "at": "16:59:38"}
+{"test": "nonstream", "who": "p0-t0.6-m300", "ok": true, "cancelled": false, "secs": 3.15, "ttft": null, "prompt": 56, "out": 154, "stream": false, "at": "16:59:41"}
+{"test": "nonstream", "who": "p300-t0.0-m40", "ok": true, "cancelled": false, "secs": 2.54, "ttft": null, "prompt": 315, "out": 40, "stream": false, "at": "16:59:44"}
+{"test": "nonstream", "who": "p300-t0.0-m300", "ok": true, "cancelled": false, "secs": 6.33, "ttft": null, "prompt": 282, "out": 242, "stream": false, "at": "16:59:50"}
+{"test": "nonstream", "who": "p300-t0.6-m40", "ok": true, "cancelled": false, "secs": 3.03, "ttft": null, "prompt": 324, "out": 40, "stream": false, "at": "16:59:53"}
+{"test": "nonstream", "who": "p300-t0.6-m300", "ok": true, "cancelled": false, "secs": 6.86, "ttft": null, "prompt": 322, "out": 300, "stream": false, "at": "17:00:00"}
+{"test": "nonstream", "who": "p3000-t0.0-m40", "ok": true, "cancelled": false, "secs": 9.4, "ttft": null, "prompt": 3035, "out": 40, "stream": false, "at": "17:00:10"}
+{"test": "nonstream", "who": "p3000-t0.0-m300", "ok": true, "cancelled": false, "secs": 13.26, "ttft": null, "prompt": 3040, "out": 204, "stream": false, "at": "17:00:23"}
+{"test": "nonstream", "who": "p3000-t0.6-m40", "ok": true, "cancelled": false, "secs": 10.0, "ttft": null, "prompt": 2973, "out": 40, "stream": false, "at": "17:00:33"}
+{"test": "nonstream", "who": "p3000-t0.6-m300", "ok": true, "cancelled": false, "secs": 13.47, "ttft": null, "prompt": 3017, "out": 229, "stream": false, "at": "17:00:46"}
+{"lent": 0, "back": 0, "concurrent_reads": 8, "pipeline_requests": 26, "bad_lines": [], "test": "nonstream", "same_engine": true, "at": "17:00:46"}
+{"test": "nonstream", "least_free_mib": [246, 820, 962, 914], "failures": [], "result": "PASS", "at": "17:00:46"}
+[17:00:46] test fixed nonstream: exit 0
+[17:00:46] test fixed soak --seconds 360
+{"test": "soak", "who": "w0", "ok": false, "cancelled": true, "secs": 2.47, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "17:01:02"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 16.28, "ttft": 9.1, "prompt": 2918, "out": 268, "stream": true, "at": "17:01:06"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 51.22, "ttft": null, "prompt": 12832, "out": 1, "stream": false, "at": "17:02:00"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 52.79, "ttft": 35.32, "prompt": 952, "out": 219, "stream": true, "at": "17:02:01"}
+{"test": "soak", "who": "w2", "ok": false, "cancelled": true, "secs": 1.17, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "17:02:02"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 65.92, "ttft": 65.92, "prompt": 8177, "out": 1, "stream": true, "at": "17:02:15"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 13.61, "ttft": 10.96, "prompt": 52, "out": 100, "stream": true, "at": "17:02:35"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 13.42, "ttft": 5.43, "prompt": 53, "out": 160, "stream": true, "at": "17:02:35"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 96.13, "ttft": 78.13, "prompt": 8411, "out": 300, "stream": true, "at": "17:02:44"}
+{"test": "soak", "who": "w1", "ok": false, "cancelled": true, "secs": 0.93, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "17:02:50"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 34.14, "ttft": null, "prompt": 961, "out": 300, "stream": false, "at": "17:02:51"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 19.66, "ttft": null, "prompt": 11874, "out": 1, "stream": false, "at": "17:02:56"}
+{"test": "soak", "who": "w1", "ok": false, "cancelled": true, "secs": 2.81, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "17:03:06"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 18.82, "ttft": null, "prompt": 215, "out": 300, "stream": false, "at": "17:03:11"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 12.36, "ttft": null, "prompt": 53, "out": 16, "stream": false, "at": "17:03:20"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 7.59, "ttft": null, "prompt": 997, "out": 1, "stream": false, "at": "17:03:23"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 27.73, "ttft": null, "prompt": 2987, "out": 100, "stream": false, "at": "17:03:25"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 68.29, "ttft": 66.81, "prompt": 11616, "out": 16, "stream": true, "at": "17:03:54"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 30.92, "ttft": null, "prompt": 56, "out": 100, "stream": false, "at": "17:03:58"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 39.57, "ttft": null, "prompt": 950, "out": 16, "stream": false, "at": "17:04:07"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 11.77, "ttft": 10.99, "prompt": 51, "out": 16, "stream": true, "at": "17:04:07"}
+{"test": "soak", "who": "w2", "ok": false, "cancelled": true, "secs": 1.06, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "17:04:11"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 53.89, "ttft": 53.89, "prompt": 12061, "out": 1, "stream": true, "at": "17:04:21"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 14.18, "ttft": 14.18, "prompt": 3046, "out": 1, "stream": true, "at": "17:04:33"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 25.44, "ttft": 18.61, "prompt": 55, "out": 100, "stream": true, "at": "17:04:40"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 39.91, "ttft": 39.16, "prompt": 11143, "out": 16, "stream": true, "at": "17:04:52"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 5.1, "ttft": 5.1, "prompt": 212, "out": 1, "stream": true, "at": "17:05:01"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 28.64, "ttft": null, "prompt": 3097, "out": 100, "stream": false, "at": "17:05:14"}
+{"test": "soak", "who": "w0", "ok": false, "cancelled": true, "secs": 3.69, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "17:05:28"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 29.74, "ttft": null, "prompt": 1046, "out": 205, "stream": false, "at": "17:05:33"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 60.79, "ttft": 56.12, "prompt": 11853, "out": 100, "stream": true, "at": "17:05:38"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 20.24, "ttft": 20.23, "prompt": 983, "out": 1, "stream": true, "at": "17:05:54"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 48.58, "ttft": null, "prompt": 3017, "out": 1, "stream": false, "at": "17:06:22"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 39.37, "ttft": 38.51, "prompt": 50, "out": 16, "stream": true, "at": "17:06:34"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 97.64, "ttft": 90.13, "prompt": 8179, "out": 100, "stream": true, "at": "17:06:40"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 28.81, "ttft": null, "prompt": 7999, "out": 100, "stream": false, "at": "17:06:55"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 79.91, "ttft": 79.9, "prompt": 8118, "out": 1, "stream": true, "at": "17:06:59"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 23.48, "ttft": 22.7, "prompt": 1049, "out": 16, "stream": true, "at": "17:07:05"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 28.96, "ttft": 25.79, "prompt": 219, "out": 205, "stream": true, "at": "17:07:09"}
+{"lent": 38, "back": 38, "concurrent_reads": 43, "pipeline_requests": 72, "bad_lines": [], "test": "soak", "same_engine": true, "sent": 39, "ok": 33, "cancelled": 6, "failed": 0, "at": "17:07:09"}
+{"test": "soak", "least_free_mib": [48, 638, 836, 814], "failures": [], "result": "PASS", "at": "17:07:09"}
+[17:07:09] test fixed soak: exit 0
+[17:07:09] test fixed long
+{"test": "long", "who": "alone", "ok": true, "cancelled": false, "secs": 41.62, "ttft": 32.33, "prompt": 24554, "out": 600, "stream": true, "at": "17:07:51"}
+{"test": "long", "who": "beside", "ok": true, "cancelled": false, "secs": 26.71, "ttft": 23.05, "prompt": 8559, "out": 64, "stream": true, "at": "17:08:51"}
+{"test": "long", "who": "first", "ok": true, "cancelled": false, "secs": 93.72, "ttft": 32.79, "prompt": 25061, "out": 400, "stream": true, "at": "17:09:25"}
+{"lent": 2, "back": 2, "concurrent_reads": 5, "pipeline_requests": 10, "bad_lines": [], "test": "long", "same_engine": true, "at": "17:09:25"}
+{"test": "long", "least_free_mib": [48, 638, 836, 814], "failures": [], "result": "PASS", "at": "17:09:25"}
+[17:09:25] test fixed long: exit 0
+Running timer as unit: strata-pw-rescue.timer
+Will run service as unit: strata-pw-rescue.service
+[17:11:01] speed, fixed: exit 0
+Running timer as unit: strata-pw-rescue.timer
+Will run service as unit: strata-pw-rescue.service
+[17:11:01] restoring the service
+[17:20:20] strata-q3.service loaded
+[17:20:20] strata-q3: active active active 
+十二 25 17:20:20 <host> strata-wait-ready.sh[2333996]: strata-wait-ready: loaded after 543 s
+十二 25 17:20:20 <host> systemd[1]: Started Strata Qwen3.8-Flash-Next GSQ-RCO (the model in config/profile.conf) on 4x P100 (OpenAI/Anthropic API on 127.0.0.1:8080).
+
+no problems found
+ok     strata-q3.service runs what the files above say
+
+no drift
+[17:22:35] speed, service: exit 0
+[17:22:35] done
