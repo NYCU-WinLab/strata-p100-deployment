@@ -19,7 +19,7 @@ def records():
         for run, switch in RUNS:
             piped = "pw=2" in switch
             out[name, run] = {"content": "hello", "reasoning": None, "tools": [], "finish": "stop",
-                              "completion_tokens": 2, "cached": 0, "ids": [] if name == "n" else [5, 6], "bad": [],
+                              "completion_tokens": 2, "cached": 0, "ids": [5, 6], "bad": [],
                               "serial_why": [], "pipe": [[3, 2, 1, 1]] if piped and name != "penalty-p" else [],
                               "switch": [("2" if piped else "0", "0.000" if "theta=0" in switch else "0.200",
                                           "3" if "force_miss=3" in switch else "0")]}
@@ -27,14 +27,14 @@ def records():
 
 
 class VerdictTests(unittest.TestCase):
-    def verdict(self, change=lambda r: None, starts=1, runs=RUNS):
+    def verdict(self, change=lambda r: None, starts=1, runs=RUNS, requests=REQUESTS):
         r = records()
         change(r)
         with tempfile.TemporaryDirectory() as d:
             log = Path(d) / "engine.log"
             log.write_text("engine started: x\n" * starts)
             with contextlib.redirect_stdout(io.StringIO()):
-                return E.verdict(REQUESTS, runs, r, [], log)
+                return E.verdict(requests, runs, r, [], log)
 
     def test_same_answers_pass(self):
         self.assertEqual(self.verdict(), 0)
@@ -48,12 +48,9 @@ class VerdictTests(unittest.TestCase):
                 if rec["pipe"]:
                     rec["pipe"] = [[3, 2, 2, 0]]
 
-        def no_ids(r):
-            for run, _ in RUNS:
-                r["a", run]["ids"] = []
-
         cases = {"another token": of("a", "piped", "ids", [5, 7]),
                  "a token missing": of("a", "eager", "ids", [5]),
+                 "an id past the answer": of("a", "eager", "ids", [5, 6, 7]),
                  "another text": of("a", "eager", "content", "hellO"),
                  "a stop request's text": of("n", "forced", "content", "hellO"),
                  "serial runs differ": of("a", "serial-2", "content", "x"),
@@ -66,17 +63,25 @@ class VerdictTests(unittest.TestCase):
                  "no forced misses": of("a", "forced", "switch", [("2", "0.200", "0")]),
                  "not eager": of("a", "eager", "switch", [("2", "0.200", "0")]),
                  "a missing run": lambda r: r.pop(("a", "forced")),
-                 "nothing rolled back": no_rollback,
-                 "no token ids": no_ids}
+                 "nothing rolled back": no_rollback}
         for label, change in cases.items():
             with self.subTest(label):
                 self.assertEqual(self.verdict(change), 1)
 
-    def test_ids_past_the_answer_are_not_compared(self):
+    def test_ids_past_the_answer_of_a_stop_request_are_not_compared(self):
         def longer(r):
-            r["a", "piped"]["ids"] = [5, 6, 7]
+            r["n", "piped"]["ids"] = [5, 6, 7]
 
         self.assertEqual(self.verdict(longer), 0)
+
+    def test_the_same_ids_missing_from_every_run_fail(self):
+        for name, ids in (("a", [5]), ("n", [])):
+            with self.subTest(name):
+                def short(r, name=name, ids=ids):
+                    for run, _ in RUNS:
+                        r[name, run]["ids"] = ids
+
+                self.assertEqual(self.verdict(short), 1)
 
     def test_nothing_compared_fails(self):
         for only in ("piped-2", "serial-1"):
@@ -91,6 +96,15 @@ class VerdictTests(unittest.TestCase):
                             r[name, only] = records()[name, "piped"]
 
                 self.assertEqual(self.verdict(keep, runs=runs), 1)
+
+    def test_only_penalty_requests_fail(self):
+        kept = [x for x in REQUESTS if x[0] == "penalty-p"]
+
+        def keep(r):
+            for key in [k for k in r if k[0] != "penalty-p"]:
+                del r[key]
+
+        self.assertEqual(self.verdict(keep, requests=kept), 1)
 
     def test_a_restarted_engine_fails(self):
         self.assertEqual(self.verdict(starts=2), 1)

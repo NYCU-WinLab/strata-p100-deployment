@@ -8,12 +8,11 @@ sets pw), STRATA_DECODE_TIMING=1 and STRATA_DUMP_TOKENS_DIR=DIR: a test engine o
 agree with STRATA_IQ_MT_MIN=1, --adapt-every 0 and --deterministic, which also leaves the CPU experts and the adaptive
 swaps of both loops out of the comparison.  Every request is sent serially, pipelined, with every third speculative
 window given a wrong first token, with a speculative window behind every window, and serially again.  --runs replaces
-that list (serial-1 has to be in it; piped-2 is a second pipelined run).  Every run has its own cache_salt.  The ids of
-the answer are compared: the engine can generate a few more before a stop string ends a request, and those are only
-recorded.  Exit 1 when two runs that should agree do not, a run is not what its name says, or the engine log has an
-error line.
-results/exact-20261227* were made with an earlier copy of it: that one compared every dumped id, and did not insist on a
-serial run or on the token dumps.
+that list (serial-1 has to be in it; piped-2 is a second pipelined run).  Every run has its own cache_salt.  Token ids
+and text must be the same.  After a stop string the engine can have generated a few ids more than the answer has: those
+are only recorded.  Exit 1 when two runs that should agree do not, a run is not what its name says, or the engine log has
+an error line.
+results/exact-20261227* were made with an earlier copy of it, which had fewer checks and compared every dumped id.
 """
 import argparse
 import json
@@ -194,7 +193,7 @@ def main() -> int:
 
 
 def verdict(reqs, runs, records, problems, log, summary_path=None) -> int:
-    undecided, compared, differ, rolled, pairs = [], 0, [], 0, {}
+    undecided, compared, differ, rolled, pairs, windowed = [], 0, [], 0, {}, 0
     for name, body in reqs:
         penalty = name.startswith("penalty")
         have = {run: records.get((name, run)) for run, _ in runs}
@@ -207,7 +206,8 @@ def verdict(reqs, runs, records, problems, log, summary_path=None) -> int:
             piped = "pw=2" in switch
             if g["cached"]:
                 problems.append("%s %s: reused %s cached tokens" % (name, run, g["cached"]))
-            if "stop" not in body and len(g["ids"]) < max(1, g["completion_tokens"] or 0):   # a cancelled one dumps none
+            tokens = g["completion_tokens"] or 0   # only a stop string may leave ids past the answer's
+            if not tokens or len(g["ids"]) < tokens or ("stop" not in body and len(g["ids"]) > tokens):
                 problems.append("%s %s: %d token ids for %s tokens" % (name, run, len(g["ids"]), g["completion_tokens"]))
             want = dict(kv.split("=") for kv in switch.split())
             pw, theta, force_miss = g["switch"][-1] if g["switch"] else (None, "nan", None)
@@ -215,6 +215,7 @@ def verdict(reqs, runs, records, problems, log, summary_path=None) -> int:
                     or ("theta" in want and float(theta) != float(want["theta"]))):
                 problems.append("%s %s: the switch line says %s" % (name, run, g["switch"]))
             windows = sum(p[0] for p in g["pipe"])
+            windowed += windows if piped else 0
             if piped and not penalty and windows < 1:
                 problems.append("%s %s: no pipelined window ran (%s)" % (name, run, g["serial_why"]))
             if (not piped or penalty) and windows:
@@ -239,8 +240,8 @@ def verdict(reqs, runs, records, problems, log, summary_path=None) -> int:
         problems.append("engine starts in the log: %d" % starts)
     if runs[0][0] != "serial-1":
         problems.append("no serial-1 run to compare with")
-    if not compared:
-        problems.append("no pipelined run was compared")
+    if not compared or not windowed:
+        problems.append("no pipelined window was compared")
     if any("force_miss" in s for _, s in runs) and rolled < 1:
         problems.append("the forced runs rolled back nothing")
     summary = {"requests": len(reqs), "undecided_serial_runs_differ": undecided, "piped_runs_compared": compared,

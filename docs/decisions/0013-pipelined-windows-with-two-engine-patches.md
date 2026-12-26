@@ -62,9 +62,9 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
   same too, except that two runs of the request with a stop string generated 3 more after the first 137 before the stop
   ended them. The condition written before the run asked for identical ids, so by it the arm failed.
 - Bad, because that comparison left out two things the service does. It computes some missed experts on the CPU and
-  swaps experts between RAM and the cards, and the pipelined loop has its own code for both (`pump0`,
-  `pl_adapt` in `engine/src/program/generate.cpp`). With `--deterministic` no expert ran on the CPU, and with
-  `--adapt-every 0` none was swapped, so neither has been compared with the serial loop.
+  swaps experts between RAM and the cards, and the pipelined loop has its own code for both (`pump0`, `pl_adapt` in
+  `engine/src/program/generate.cpp`). With `--deterministic` no expert ran on the CPU, and with `--adapt-every 0` none
+  was swapped, so that comparison covers neither.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge
@@ -77,7 +77,8 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
   too. Two runs of the nine-answer check before the service had the windows agreed on 4
   (`results/switch-salt-20261224-old-*.json`). On one engine with the deployed arithmetic and placement, over 6
   requests, two runs with the windows switched off, with a pipelined run between them, matched for 3, two pipelined runs
-  for 2, and a serial and a pipelined run for 2 (`results/exact-20261227*`, arm prod).
+  for 2, and a serial and a pipelined run for 2 to 4, depending on which two are paired (`results/exact-20261227*`, arm
+  prod).
 - Bad, because a request with repetition, frequency or presence penalties decodes serially, and the server adds
   `presence_penalty` 1.5 to a request with thinking off that neither asks for temperature 0 nor sets the field
   (`terminal/serve/server_parts/http_api.py`, `MODEL_CARD_SAMPLING`). How many requests here are of that kind has not
