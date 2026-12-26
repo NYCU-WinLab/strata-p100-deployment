@@ -8,7 +8,7 @@ decision-makers: thc1006
 
 ## Context and Problem Statement
 
-With `--pipeline-windows 2` a request that is alone runs two verify windows per card at once. In the screen of
+With `--pipeline-windows 2` a request that is alone runs two verify windows per card at once, unless it has a penalty. In the screen of
 2026-12-08 it decoded 10.7% faster than without (arm X34, `results/SCREEN-0228d.md`) and was not adopted then.
 
 On 2026-12-25, on the engine of decision 0012 with `STRATA_PW_WITH_BATCH=1`, the engine stopped in the first round of a
@@ -51,7 +51,7 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
 
 ### Consequences
 
-- Good, because a request that is alone, the usual case here, decodes faster.
+- Good, because a request that is alone, the usual case here, decodes faster if it has no penalty.
 - Good, because the graphs are bounded: in the run of 2026-12-26 they were captured 160 times and dropped 128 times, and
   in the probe's steps after the soak the free memory did not change (`results/pw-20261226-probe.jsonl`).
 - Bad, because the engine carries two more patches. 0.2.42 has upstream's fix for the crash, so an upgrade has to merge
@@ -63,9 +63,11 @@ names that day, for which the run was planned). The run was on 2026-12-26, and a
   `results/pw-20261226-screen.jsonl`). The engine's source says the two paths give the same tokens bit for bit with
   `STRATA_IQ_MT_MIN=1` (`engine/src/program/generate.cpp`). That has not been checked here, so nothing yet tells a
   difference in rounding from a wrong state.
-- Bad, because requests like some a client may send were not tested: one with repetition, frequency or presence
-  penalties, which decodes serially, and one decoding alone with `top_p`, `top_k`, `min_p` or a seed. The requests of
-  the test and of the switch had temperature 0 or 0.6 and none of these.
+- Bad, because a request with repetition, frequency or presence penalties decodes serially, and the server adds
+  `presence_penalty` 1.5 to a request with thinking off that neither asks for temperature 0 nor sets the field
+  (`terminal/serve/server_parts/http_api.py`, `MODEL_CARD_SAMPLING`). How many requests here are of that kind has not
+  been counted.
+- Bad, because no request with a penalty, `min_p` or a seed was sent during the test or the switch.
 - Bad, because if the new path ends the engine again and again, nothing stops it: the server starts it again, ready
   about 9 minutes later, and gives up only after 3 exits within 600 s (`terminal/serve/server.py`, `CRASH_LOOP_MAX`).
 - Bad, because the engine with these patches has run in one test window, with a 6-minute soak.
