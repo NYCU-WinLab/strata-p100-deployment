@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: thc1006 <>
+Date: Fri, 25 Dec 2026 17:52:04 +0800
+Subject: [PATCH] verify: decode serially, and launch no pipelined window,
+ while experts are lent to a prompt
+
+A pipelined window launches the zero-doorbell graph on a stage that started with every expert in VRAM, while
+service() follows ar_off_, which only run() and the batch windows brought up to date.  A request decoded alone
+after a batch read that borrowed experts waited for a doorbell that graph never rings.  Upstream Strata PR #9342
+captures the doorbell graphs instead; on 4x P100 16 GB with this service's settings that left 48 MiB of VRAM free
+on the first card.
+---
+ engine/include/strata/core/verify.hpp |  4 ++++
+ engine/src/core/verify.cpp            |  4 ++++
+ engine/src/program/generate.cpp       | 13 +++++++++++--
+ 3 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/engine/include/strata/core/verify.hpp b/engine/include/strata/core/verify.hpp
+index c78a852ea..ee3d5b92b 100644
+--- a/engine/include/strata/core/verify.hpp
++++ b/engine/include/strata/core/verify.hpp
+@@ -223,6 +223,10 @@ public:
+     /// Is the zero-doorbell graph the one a batch window would run now (every expert of the stage in VRAM by the host
+     /// table)?  Looks at the table, as each window does.  (STRATA_ADMIT_MERGE_FIRST's gate.)
+     bool ar_live() { refresh_ar(); return ar_on(); }
++    /// This stage captured zero-doorbell graphs and some of its experts are not in VRAM now, so a pipelined window
++    /// (which launches that graph) cannot run.  Reads the residency table anew: run() and the batch windows do, and a
++    /// verifier neither has used since a prompt's loan was returned still says "lent".
++    bool experts_out_of_vram() { refresh_ar(); return all_resident_ && ar_off_; }
+     /// STRATA_SPLIT_OVERLAP=1 (opt-in; stages on DIFFERENT devices only): the hand-off carries a ready flag (one
+     /// mapped word per hand-off buffer: host and device addresses).  The writing stage raises it from the GPU when
+     /// its hand-off is out (handoff_publish); the reading stage's window graph waits on it (wait_flag_ge) - so the
+diff --git a/engine/src/core/verify.cpp b/engine/src/core/verify.cpp
+index 309004e39..e5e1f587c 100644
+--- a/engine/src/core/verify.cpp
++++ b/engine/src/core/verify.cpp
+@@ -6733,6 +6733,10 @@ bool Verifier::pl_launch(int T, const int32_t* tokens, int64_t pos0, std::string
+         err = "verify: pipelined window not prepared (capture_all)";
+         return false;
+     }
++    // The graph launched below is the zero-doorbell one where the stage started with every expert in VRAM, and
++    // service() follows ar_off_: a value left from a loan that has ended made the host wait for a doorbell that graph
++    // never rings ("verify: timed out at layer 0").  With experts really lent there is no captured graph for this path.
++    if (experts_out_of_vram()) { err = "verify: experts are lent to a prompt; the pipelined window was not launched"; return false; }
+     if (pre_launch_ && !pre_launch_(cs_, err)) return false;
+     const Clock::time_point t0 = Clock::now();
+     last_batch_ = false;
+diff --git a/engine/src/program/generate.cpp b/engine/src/program/generate.cpp
+index 2fdbc7f4f..954dc1ffe 100644
+--- a/engine/src/program/generate.cpp
++++ b/engine/src/program/generate.cpp
+@@ -13698,6 +13698,14 @@ int main(int argc, char** argv) {
+             if (st == 0) return par == 0 ? ver : ver_b;
+             return par == 0 ? stages[(size_t) st - 1]->ver : stages[(size_t) st - 1]->ver_b;
+         };
++        // --pipeline-windows: is any stage's expert out of VRAM?  Every verifier is asked (no early return): the asking
++        // is what brings each one up to date
++        auto pl_lent = [&]() {
++            bool lent = false;
++            for (int st = 0; pipe && st < n_stages; ++st)
++                for (int par = 0; par < 2; ++par) lent |= stage_ver_p(st, par).experts_out_of_vram();
++            return lent;
++        };
+         if (pipe) {
+             bool ok_p = true;
+             ok_p = cudaStreamCreateWithFlags(&pl_stream[0], cudaStreamNonBlocking) == cudaSuccess;   // the current card
+@@ -21122,7 +21130,7 @@ int main(int argc, char** argv) {
+             auto read_windows = [&](int64_t a, int64_t b, std::string& e) -> bool {
+                 // (STRATA_LOGPOS reads every window's logits: the serial loop)
+                 // the pipelined prompt read stays two-stage (three or more stages read serially; only the decode overlaps)
+-                if (pipe && n_stages == 2 && pl_pw >= 1 && std::getenv("STRATA_LOGPOS") == nullptr) return read_windows_pl(a, b, e);
++                if (pipe && n_stages == 2 && pl_pw >= 1 && std::getenv("STRATA_LOGPOS") == nullptr && !pl_lent()) return read_windows_pl(a, b, e);
+ #ifdef STRATA_WITH_LOOP
+                 if (req_la.loaded() &&
+                     !ver.set_loop_request(req_loop_passes, req_loop_cd_omega, req_loop_cd_thinking, think_before(a), e))
+@@ -22547,7 +22555,8 @@ int main(int argc, char** argv) {
+             const bool pl_want = pipe && pl_pw >= 2 && pl_snap_ok;
+             const char* pl_serial = !pl_want ? nullptr
+                                   : hist_n > 0 ? "repetition penalties (penalty_last_n)"
+-                                  : mtp.coupled() ? "coupled draft sampling" : nullptr;
++                                  : mtp.coupled() ? "coupled draft sampling"
++                                  : pl_lent() ? "experts lent to a prompt" : nullptr;
+             if (pl_serial != nullptr) {   // said once per reason
+                 static std::set<std::string> said;
+                 if (said.insert(pl_serial).second)
+-- 
+2.34.1
+

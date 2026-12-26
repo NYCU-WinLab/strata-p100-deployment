@@ -1,0 +1,14 @@
+{"step": "start", "free": [1414, 1868, 1292, 1140]}
+{"step": "one request", "free": [1304, 1772, 1162, 1038], "taken": [110, 96, 130, 102], "captured": 12, "kinds": {"batch window over slots 2,2": 4, "batch window over slots 3,3": 4, "batch window over slots 3": 4}, "lent": 0, "failed": 0}
+{"step": "one request again", "free": [1258, 1730, 1162, 1038], "taken": [46, 42, 0, 0], "captured": 2, "kinds": {"batch window over slots 1,1": 2}, "lent": 2, "failed": 0}
+{"step": "two at once", "free": [1258, 1730, 1162, 1038], "taken": [0, 0, 0, 0], "captured": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "two at once again", "free": [1258, 1730, 1162, 1038], "taken": [0, 0, 0, 0], "captured": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "three at once", "free": [1224, 1698, 1120, 1004], "taken": [34, 32, 42, 34], "captured": 4, "kinds": {"batch window over slots 2": 4}, "lent": 0, "failed": 0}
+{"step": "four at once", "free": [1094, 1580, 1120, 1004], "taken": [130, 118, 0, 0], "captured": 6, "kinds": {"batch window over slots 2": 2, "batch window over slots 3": 2, "batch window over slots 1": 2}, "lent": 2, "failed": 0}
+{"step": "four at once again", "free": [1094, 1580, 1120, 1004], "taken": [0, 0, 0, 0], "captured": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "one decoding, 8K prompt joins", "free": [1004, 1498, 1120, 1004], "taken": [90, 82, 0, 0], "captured": 4, "kinds": {"batch window over slots 3,3": 2, "batch window over slots 2,2": 2}, "lent": 4, "failed": 0}
+{"step": "one decoding, 8K prompt joins, again", "free": [916, 1418, 1120, 1004], "taken": [88, 80, 0, 0], "captured": 4, "kinds": {"batch window over slots 0,0": 2, "batch window over slots 0": 2}, "lent": 4, "failed": 0}
+{"step": "three decoding, 8K prompt joins", "free": [878, 1386, 1076, 968], "taken": [38, 32, 44, 36], "captured": 4, "kinds": {"5-token window (upload no error, sync no error) in 8.5 ms": 1, "5-token window (upload no error, sync no error) in 6.5 ms": 1, "5-token window (upload no error, sync no error) in 7.4 ms": 1, "5-token window (upload no error, sync no error) in 6.9 ms": 1}, "lent": 6, "failed": 0}
+{"step": "three decoding, 8K prompt joins, again", "free": [878, 1386, 1076, 968], "taken": [0, 0, 0, 0], "captured": 0, "kinds": {}, "lent": 4, "failed": 0}
+{"step": "25K prompt alone", "free": [878, 1386, 1076, 968], "taken": [0, 0, 0, 0], "captured": 0, "kinds": {}, "lent": 2, "failed": 0}
+{"step": "25K prompt alone again", "free": [878, 1386, 1076, 968], "taken": [0, 0, 0, 0], "captured": 0, "kinds": {}, "lent": 2, "failed": 0}

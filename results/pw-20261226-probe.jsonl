@@ -1,0 +1,14 @@
+{"step": "start", "free": [814, 1322, 836, 814]}
+{"step": "one request", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 0, "dropped": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "one request again", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 0, "dropped": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "two at once", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 6, "dropped": 6, "kinds": {"batch window over slots 3,3": 2, "batch window over slots 3": 2, "batch window over slots 0": 2}, "lent": 0, "failed": 0}
+{"step": "two at once again", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 0, "dropped": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "three at once", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 4, "dropped": 4, "kinds": {"batch window over slots 1,1": 2, "batch window over slots 1": 2}, "lent": 0, "failed": 0}
+{"step": "four at once", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 0, "dropped": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "four at once again", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 0, "dropped": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "one decoding, 8K prompt joins", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 2, "dropped": 2, "kinds": {"batch window over slots 3,3": 2}, "lent": 2, "failed": 0}
+{"step": "one decoding, 8K prompt joins, again", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 4, "dropped": 4, "kinds": {"batch window over slots 1,1": 2, "batch window over slots 2,2": 2}, "lent": 2, "failed": 0}
+{"step": "three decoding, 8K prompt joins", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 14, "dropped": 14, "kinds": {"batch window over slots 0,0": 2, "batch window over slots 3,3": 2, "batch window over slots 3": 2, "batch window over slots 0": 2, "batch window over slots 1": 2, "batch window over slots 2,2": 2, "batch window over slots 2": 2}, "lent": 2, "failed": 0}
+{"step": "three decoding, 8K prompt joins, again", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 18, "dropped": 18, "kinds": {"batch window over slots 3,3": 4, "batch window over slots 0,0": 4, "batch window over slots 3": 2, "batch window over slots 0": 2, "batch window over slots 1": 2, "batch window over slots 2,2": 2, "batch window over slots 2": 2}, "lent": 2, "failed": 0}
+{"step": "25K prompt alone", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 0, "dropped": 0, "kinds": {}, "lent": 0, "failed": 0}
+{"step": "25K prompt alone again", "free": [814, 1322, 836, 814], "taken": [0, 0, 0, 0], "captured": 0, "dropped": 0, "kinds": {}, "lent": 0, "failed": 0}
