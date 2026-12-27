@@ -33,6 +33,10 @@ Notable changes to this machine and this repository, newest first. There are no 
 - The switch stopped the service from 03:36:19 to 03:45:55; the start took 538 s, and `check-deployment.sh`,
   `check-drift.sh`, `bench/switch_check.py` and `bench/pipeline_check.py repro` passed
   (`results/deploy-0228-pw-20261227.txt`).
+- The VRAM reserve is 1024 MiB per card, was 1536 ([decision 0014](docs/decisions/0014-vram-reserve-1024.md)). The
+  cards hold 98% of the experts, 96% before. Under load the third and fourth cards fell to 326 and 306 MiB free. Ten
+  requests before and after showed no difference in decode speed beyond their spread. The restart took from 18:30:24
+  to 18:39:33 (`results/reserve-20261227*`).
 
 ## 2026-12-24
 

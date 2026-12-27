@@ -1,0 +1,108 @@
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 1.06, "ttft": 1.0, "prompt": 50, "out": 4, "stream": true, "at": "18:40:51"}
+{"test": "repro-V1-0", "who": "A", "ok": true, "cancelled": false, "secs": 11.71, "ttft": 0.76, "prompt": 57, "out": 120, "stream": true, "at": "18:41:03"}
+{"test": "repro-V1-0", "who": "B", "ok": true, "cancelled": false, "secs": 19.64, "ttft": 19.64, "prompt": 12208, "out": 1, "stream": true, "at": "18:41:12"}
+{"test": "repro-V1-0", "who": "C", "ok": true, "cancelled": false, "secs": 10.03, "ttft": 8.79, "prompt": 3059, "out": 64, "stream": true, "at": "18:41:23"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V1-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:41:23"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.73, "ttft": 0.67, "prompt": 52, "out": 4, "stream": true, "at": "18:41:24"}
+{"test": "repro-V2-0", "who": "A", "ok": true, "cancelled": false, "secs": 7.78, "ttft": 0.76, "prompt": 60, "out": 120, "stream": true, "at": "18:41:32"}
+{"test": "repro-V2-0", "who": "B", "ok": false, "cancelled": true, "secs": 7.72, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:41:32"}
+{"test": "repro-V2-0", "who": "C", "ok": true, "cancelled": false, "secs": 9.71, "ttft": 8.59, "prompt": 2996, "out": 64, "stream": true, "at": "18:41:43"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V2-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:41:43"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.71, "ttft": 0.65, "prompt": 49, "out": 4, "stream": true, "at": "18:41:44"}
+{"test": "repro-V3-0", "who": "A", "ok": true, "cancelled": false, "secs": 7.44, "ttft": 0.75, "prompt": 60, "out": 120, "stream": true, "at": "18:41:51"}
+{"test": "repro-V3-0", "who": "B", "ok": true, "cancelled": false, "secs": 20.18, "ttft": 20.18, "prompt": 12833, "out": 1, "stream": true, "at": "18:42:05"}
+{"test": "repro-V3-0", "who": "C", "ok": true, "cancelled": false, "secs": 10.12, "ttft": 8.88, "prompt": 2973, "out": 64, "stream": true, "at": "18:42:16"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V3-0", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:42:16"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.96, "ttft": 0.9, "prompt": 45, "out": 4, "stream": true, "at": "18:42:17"}
+{"test": "repro-V1-1", "who": "A", "ok": true, "cancelled": false, "secs": 7.79, "ttft": 0.77, "prompt": 61, "out": 120, "stream": true, "at": "18:42:25"}
+{"test": "repro-V1-1", "who": "B", "ok": true, "cancelled": false, "secs": 20.1, "ttft": 20.1, "prompt": 12743, "out": 1, "stream": true, "at": "18:42:39"}
+{"test": "repro-V1-1", "who": "C", "ok": true, "cancelled": false, "secs": 9.73, "ttft": 8.55, "prompt": 2983, "out": 64, "stream": true, "at": "18:42:49"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V1-1", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:42:49"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.72, "ttft": 0.66, "prompt": 50, "out": 4, "stream": true, "at": "18:42:50"}
+{"test": "repro-V2-1", "who": "A", "ok": true, "cancelled": false, "secs": 7.46, "ttft": 0.76, "prompt": 60, "out": 120, "stream": true, "at": "18:42:59"}
+{"test": "repro-V2-1", "who": "B", "ok": false, "cancelled": true, "secs": 7.4, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:42:59"}
+{"test": "repro-V2-1", "who": "C", "ok": true, "cancelled": false, "secs": 27.3, "ttft": 13.0, "prompt": 3146, "out": 64, "stream": true, "at": "18:43:27"}
+{"lent": 2, "back": 2, "concurrent_reads": 5, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V2-1", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:43:27"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.67, "ttft": 0.61, "prompt": 50, "out": 4, "stream": true, "at": "18:43:28"}
+{"test": "repro-V3-1", "who": "A", "ok": true, "cancelled": false, "secs": 8.39, "ttft": 0.77, "prompt": 61, "out": 120, "stream": true, "at": "18:43:36"}
+{"test": "repro-V3-1", "who": "B", "ok": true, "cancelled": false, "secs": 19.23, "ttft": 19.23, "prompt": 12132, "out": 1, "stream": true, "at": "18:43:48"}
+{"test": "repro-V3-1", "who": "C", "ok": true, "cancelled": false, "secs": 9.74, "ttft": 8.56, "prompt": 2971, "out": 64, "stream": true, "at": "18:43:59"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V3-1", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:43:59"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.89, "ttft": 0.84, "prompt": 48, "out": 4, "stream": true, "at": "18:44:00"}
+{"test": "repro-V1-2", "who": "A", "ok": true, "cancelled": false, "secs": 9.34, "ttft": 0.72, "prompt": 58, "out": 120, "stream": true, "at": "18:44:09"}
+{"test": "repro-V1-2", "who": "B", "ok": true, "cancelled": false, "secs": 18.59, "ttft": 18.59, "prompt": 11832, "out": 1, "stream": true, "at": "18:44:19"}
+{"test": "repro-V1-2", "who": "C", "ok": true, "cancelled": false, "secs": 10.14, "ttft": 9.07, "prompt": 3235, "out": 64, "stream": true, "at": "18:44:31"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V1-2", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:44:31"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.69, "ttft": 0.64, "prompt": 50, "out": 4, "stream": true, "at": "18:44:31"}
+{"test": "repro-V2-2", "who": "A", "ok": true, "cancelled": false, "secs": 7.87, "ttft": 0.76, "prompt": 61, "out": 120, "stream": true, "at": "18:44:40"}
+{"test": "repro-V2-2", "who": "B", "ok": false, "cancelled": true, "secs": 7.8, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:44:40"}
+{"test": "repro-V2-2", "who": "C", "ok": true, "cancelled": false, "secs": 10.05, "ttft": 8.93, "prompt": 3228, "out": 64, "stream": true, "at": "18:44:51"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V2-2", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:44:51"}
+{"test": "reset", "who": "reset", "ok": true, "cancelled": false, "secs": 0.69, "ttft": 0.64, "prompt": 50, "out": 4, "stream": true, "at": "18:44:52"}
+{"test": "repro-V3-2", "who": "A", "ok": true, "cancelled": false, "secs": 8.21, "ttft": 0.76, "prompt": 60, "out": 120, "stream": true, "at": "18:45:00"}
+{"test": "repro-V3-2", "who": "B", "ok": true, "cancelled": false, "secs": 20.29, "ttft": 20.29, "prompt": 12789, "out": 1, "stream": true, "at": "18:45:14"}
+{"test": "repro-V3-2", "who": "C", "ok": true, "cancelled": false, "secs": 10.09, "ttft": 8.72, "prompt": 3025, "out": 64, "stream": true, "at": "18:45:25"}
+{"lent": 2, "back": 2, "concurrent_reads": 2, "pipeline_requests": 0, "bad_lines": [], "test": "repro-V3-2", "same_engine": true, "B_reading_when_A_ended": true, "at": "18:45:25"}
+{"test": "repro", "least_free_mib": [820, 1332, 370, 340], "failures": [], "result": "PASS", "at": "18:45:25"}
+{"test": "nonstream", "who": "7269", "ok": true, "cancelled": false, "secs": 1.04, "ttft": null, "prompt": 29, "out": 40, "stream": false, "at": "18:45:26"}
+{"test": "nonstream", "who": "p0-t0.0-m40", "ok": true, "cancelled": false, "secs": 1.4, "ttft": null, "prompt": 56, "out": 40, "stream": false, "at": "18:45:27"}
+{"test": "nonstream", "who": "p0-t0.0-m300", "ok": true, "cancelled": false, "secs": 3.0, "ttft": null, "prompt": 51, "out": 146, "stream": false, "at": "18:45:30"}
+{"test": "nonstream", "who": "p0-t0.6-m40", "ok": true, "cancelled": false, "secs": 1.37, "ttft": null, "prompt": 51, "out": 40, "stream": false, "at": "18:45:32"}
+{"test": "nonstream", "who": "p0-t0.6-m300", "ok": true, "cancelled": false, "secs": 3.51, "ttft": null, "prompt": 50, "out": 193, "stream": false, "at": "18:45:35"}
+{"test": "nonstream", "who": "p300-t0.0-m40", "ok": true, "cancelled": false, "secs": 2.53, "ttft": null, "prompt": 315, "out": 40, "stream": false, "at": "18:45:38"}
+{"test": "nonstream", "who": "p300-t0.0-m300", "ok": true, "cancelled": false, "secs": 5.76, "ttft": null, "prompt": 283, "out": 227, "stream": false, "at": "18:45:43"}
+{"test": "nonstream", "who": "p300-t0.6-m40", "ok": true, "cancelled": false, "secs": 2.67, "ttft": null, "prompt": 297, "out": 40, "stream": false, "at": "18:45:46"}
+{"test": "nonstream", "who": "p300-t0.6-m300", "ok": true, "cancelled": false, "secs": 6.95, "ttft": null, "prompt": 308, "out": 274, "stream": false, "at": "18:45:53"}
+{"test": "nonstream", "who": "p3000-t0.0-m40", "ok": true, "cancelled": false, "secs": 9.48, "ttft": null, "prompt": 3035, "out": 40, "stream": false, "at": "18:46:03"}
+{"test": "nonstream", "who": "p3000-t0.0-m300", "ok": true, "cancelled": false, "secs": 12.73, "ttft": null, "prompt": 3040, "out": 230, "stream": false, "at": "18:46:15"}
+{"test": "nonstream", "who": "p3000-t0.6-m40", "ok": true, "cancelled": false, "secs": 9.73, "ttft": null, "prompt": 2973, "out": 40, "stream": false, "at": "18:46:25"}
+{"test": "nonstream", "who": "p3000-t0.6-m300", "ok": true, "cancelled": false, "secs": 13.54, "ttft": null, "prompt": 3018, "out": 234, "stream": false, "at": "18:46:39"}
+{"lent": 0, "back": 0, "concurrent_reads": 8, "pipeline_requests": 0, "bad_lines": [], "test": "nonstream", "same_engine": true, "at": "18:46:39"}
+{"test": "nonstream", "least_free_mib": [820, 1332, 370, 340], "failures": [], "result": "PASS", "at": "18:46:39"}
+{"test": "soak", "who": "w0", "ok": false, "cancelled": true, "secs": 2.47, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:46:55"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 16.74, "ttft": 8.86, "prompt": 2916, "out": 282, "stream": true, "at": "18:46:59"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 54.52, "ttft": null, "prompt": 12833, "out": 1, "stream": false, "at": "18:47:56"}
+{"test": "soak", "who": "w2", "ok": false, "cancelled": true, "secs": 1.17, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:47:58"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 74.58, "ttft": 58.83, "prompt": 947, "out": 281, "stream": true, "at": "18:48:15"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 95.33, "ttft": 95.33, "prompt": 8177, "out": 1, "stream": true, "at": "18:48:37"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 97.38, "ttft": 79.6, "prompt": 8413, "out": 262, "stream": true, "at": "18:48:38"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 26.55, "ttft": null, "prompt": 965, "out": 231, "stream": false, "at": "18:48:38"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 4.32, "ttft": 2.47, "prompt": 52, "out": 100, "stream": true, "at": "18:48:39"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 14.5, "ttft": null, "prompt": 209, "out": 273, "stream": false, "at": "18:48:54"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 4.39, "ttft": null, "prompt": 991, "out": 1, "stream": false, "at": "18:49:03"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 27.69, "ttft": 15.96, "prompt": 55, "out": 162, "stream": true, "at": "18:49:11"}
+{"test": "soak", "who": "w1", "ok": false, "cancelled": true, "secs": 0.93, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:49:26"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 20.64, "ttft": null, "prompt": 985, "out": 16, "stream": false, "at": "18:49:29"}
+{"test": "soak", "who": "w2", "ok": false, "cancelled": true, "secs": 1.06, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:49:32"}
+{"test": "soak", "who": "w1", "ok": false, "cancelled": true, "secs": 2.81, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:49:42"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 62.88, "ttft": 62.1, "prompt": 11616, "out": 16, "stream": true, "at": "18:49:43"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 71.61, "ttft": null, "prompt": 12132, "out": 1, "stream": false, "at": "18:49:52"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 12.24, "ttft": null, "prompt": 55, "out": 16, "stream": false, "at": "18:49:56"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 11.71, "ttft": 9.85, "prompt": 55, "out": 16, "stream": true, "at": "18:49:56"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 24.0, "ttft": 18.06, "prompt": 55, "out": 100, "stream": true, "at": "18:50:00"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 14.47, "ttft": null, "prompt": 2982, "out": 100, "stream": false, "at": "18:50:08"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 16.55, "ttft": null, "prompt": 50, "out": 100, "stream": false, "at": "18:50:20"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 19.35, "ttft": 19.35, "prompt": 11148, "out": 1, "stream": true, "at": "18:50:30"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 58.58, "ttft": 57.61, "prompt": 12363, "out": 16, "stream": true, "at": "18:50:59"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 38.74, "ttft": null, "prompt": 1011, "out": 281, "stream": false, "at": "18:51:02"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 17.37, "ttft": null, "prompt": 3041, "out": 100, "stream": false, "at": "18:51:12"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 10.31, "ttft": 10.3, "prompt": 1025, "out": 1, "stream": true, "at": "18:51:13"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 44.39, "ttft": 44.38, "prompt": 2988, "out": 1, "stream": true, "at": "18:51:25"}
+{"test": "soak", "who": "w0", "ok": false, "cancelled": true, "secs": 3.69, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:51:25"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 12.43, "ttft": 11.44, "prompt": 53, "out": 16, "stream": true, "at": "18:51:26"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 24.97, "ttft": 24.97, "prompt": 214, "out": 1, "stream": true, "at": "18:51:28"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 17.75, "ttft": null, "prompt": 3027, "out": 1, "stream": false, "at": "18:51:49"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 57.28, "ttft": 33.85, "prompt": 202, "out": 294, "stream": true, "at": "18:52:30"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 36.81, "ttft": null, "prompt": 8195, "out": 100, "stream": false, "at": "18:52:30"}
+{"test": "soak", "who": "w2", "ok": false, "cancelled": true, "secs": 0.88, "ttft": null, "prompt": null, "out": null, "stream": true, "at": "18:52:31"}
+{"test": "soak", "who": "w3", "ok": true, "cancelled": false, "secs": 73.15, "ttft": 66.5, "prompt": 8184, "out": 100, "stream": true, "at": "18:52:42"}
+{"test": "soak", "who": "w1", "ok": true, "cancelled": false, "secs": 90.83, "ttft": 82.28, "prompt": 12320, "out": 100, "stream": true, "at": "18:53:00"}
+{"test": "soak", "who": "w0", "ok": true, "cancelled": false, "secs": 54.31, "ttft": null, "prompt": 12114, "out": 16, "stream": false, "at": "18:53:32"}
+{"test": "soak", "who": "w2", "ok": true, "cancelled": false, "secs": 59.42, "ttft": 59.42, "prompt": 12350, "out": 1, "stream": true, "at": "18:53:42"}
+{"lent": 48, "back": 48, "concurrent_reads": 47, "pipeline_requests": 0, "bad_lines": [], "test": "soak", "same_engine": true, "sent": 40, "ok": 33, "cancelled": 7, "failed": 0, "at": "18:53:42"}
+{"test": "soak", "least_free_mib": [810, 1320, 326, 306], "failures": [], "result": "PASS", "at": "18:53:42"}
+{"test": "long", "who": "alone", "ok": true, "cancelled": false, "secs": 41.19, "ttft": 32.36, "prompt": 24554, "out": 600, "stream": true, "at": "18:54:24"}
+{"test": "long", "who": "beside", "ok": true, "cancelled": false, "secs": 26.47, "ttft": 22.94, "prompt": 8558, "out": 64, "stream": true, "at": "18:55:23"}
+{"test": "long", "who": "first", "ok": true, "cancelled": false, "secs": 93.2, "ttft": 32.68, "prompt": 25063, "out": 400, "stream": true, "at": "18:55:57"}
+{"lent": 2, "back": 2, "concurrent_reads": 5, "pipeline_requests": 0, "bad_lines": [], "test": "long", "same_engine": true, "at": "18:55:57"}
+{"test": "long", "least_free_mib": [810, 1320, 326, 306], "failures": [], "result": "PASS", "at": "18:55:57"}

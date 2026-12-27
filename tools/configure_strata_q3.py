@@ -18,12 +18,11 @@ model name qwen3.8-flash-next-<q>); anything else is refused, not guessed.
 Profiles:
   deployed    what this machine runs (measured, results/): PLE table locked in RAM without read-ahead hints,
               the model's layer cuts (IQ3_XXS 13,26,38; IQ3_S 13,25,38), 1536 MiB VRAM reserve per card,
-              8192 MiB of host RAM for parked conversations, two pipelined windows for a request that is alone
+              8192 MiB of host RAM for parked conversations, two pipelined windows for a request that is alone.
+              Since 2026-12-27 config/profile.conf adds --reserve-mib 1024 (docs/decisions/0014-vram-reserve-1024.md)
   baseline    the original setup guide's first step: PLE mmap, equal cuts 12,24,36, 1536 MiB reserve
-  aggressive  the original setup guide's second step as written: PLE ram, the model's cuts, 1024 MiB reserve (not
-              adopted here: with IQ3_XXS it buys no experts - all 24,576 fit at 1536 (results/c0-1-arm.txt) - and
-              with IQ3_S, whose cache fills CUDA2, that card could fall to about 240 MiB free, below where issue
-              #2065 hangs: docs/decisions/0004-iq3-s.md)
+  aggressive  the original setup guide's second step as written: PLE ram, the model's cuts, 1024 MiB reserve.
+              This profile is not used here: the machine runs deployed, with the 1024 MiB given above
 """
 from __future__ import annotations
 
