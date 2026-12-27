@@ -44,6 +44,8 @@ Notable changes to this machine and this repository, newest first. There are no 
   2026-12-27 on 0.2.28 (`results/perf-20261227-*`) in place of the runs on 0.1.45. The measurements of earlier engines
   stay in `results/`, the decision records and the deployment record. The rules for changing the deployment moved to
   `CONTRIBUTING.md`.
+- Removed from the machine: the configs of earlier experiments, which held the API key, and the CUDA installer
+  ([system changes](docs/reference/system-changes.md)).
 
 ### Fixed
 
