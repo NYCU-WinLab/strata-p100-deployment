@@ -140,6 +140,8 @@ Not yet changed for 0.2.x:
   the 0.2.28 tree does not have. The build needed the account's limit lifted to 12 GiB
   ([engine experiments](../engine-experiments.md#strata-0228-on-this-machine-plan-and-criteria)).
   `bench/make_v045_configs.py` writes 0.1.45's test configs.
+- Step 4: `bench/ab_versions.sh` still has the paths of 0.1.x (`~/dev/strata/.venv`, and the config and
+  `serve/server.py` at the tree's root), which a 0.2.x tree does not have.
 - `/health`, `/v1/models`, `/v1/status`, `/v1/load`, the key handling and the `engine started:` line that the scripts
   read are the same.
 

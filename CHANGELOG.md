@@ -58,6 +58,7 @@ Notable changes to this machine and this repository, newest first. There are no 
   with the new hashes.
 - `docs/runbooks/change-config.md` copied the live config into the repository after checking `api_key` only. It now stops
   on any field that names a key.
+- `docs/runbooks/upgrade-strata.md` did not list `bench/ab_versions.sh` among what is not yet changed for 0.2.x.
 
 ## 2026-12-24
 
