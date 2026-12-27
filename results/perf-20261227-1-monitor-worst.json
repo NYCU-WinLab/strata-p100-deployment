@@ -1,0 +1,63 @@
+{
+ "samples": 76,
+ "seconds": 159.0,
+ "gpu0": {
+  "peak_mem_mib": 15466.0,
+  "min_free_mib": 918,
+  "mean_util_pct": 77.0,
+  "sm_mhz_when_busy_min": 1328.0,
+  "max_temp_c": 60.0,
+  "max_watt": 240.46,
+  "throttle_reasons_seen": []
+ },
+ "gpu1": {
+  "peak_mem_mib": 14956.0,
+  "min_free_mib": 1428,
+  "mean_util_pct": 72.9,
+  "sm_mhz_when_busy_min": 1316.0,
+  "max_temp_c": 51.0,
+  "max_watt": 219.86,
+  "throttle_reasons_seen": []
+ },
+ "gpu2": {
+  "peak_mem_mib": 15950.0,
+  "min_free_mib": 434,
+  "mean_util_pct": 77.4,
+  "sm_mhz_when_busy_min": 1328.0,
+  "max_temp_c": 53.0,
+  "max_watt": 213.0,
+  "throttle_reasons_seen": []
+ },
+ "gpu3": {
+  "peak_mem_mib": 15970.0,
+  "min_free_mib": 414,
+  "mean_util_pct": 72.9,
+  "sm_mhz_when_busy_min": 1328.0,
+  "max_temp_c": 51.0,
+  "max_watt": 212.24,
+  "throttle_reasons_seen": []
+ },
+ "storage": {
+  "disk_read_gb": 0.002,
+  "swap_in_gb": 0.0,
+  "arc_demand_misses": 19
+ },
+ "cpu_mean_busy_pct": {
+  "cpu0": 77.4,
+  "cpu1": 39.1,
+  "cpu2": 38.4,
+  "cpu3": 39.1,
+  "cpu4": 39.2,
+  "cpu5": 39.6,
+  "cpu6": 39.4,
+  "cpu7": 91.8
+ },
+ "host": {
+  "min_mem_avail_gib": 17.447,
+  "swap_used_start_gib": 0.06,
+  "swap_used_max_gib": 0.06,
+  "engine_rss_start_gib": 40.501,
+  "engine_rss_max_gib": 40.741,
+  "arc_max_gib": 1.978
+ }
+}

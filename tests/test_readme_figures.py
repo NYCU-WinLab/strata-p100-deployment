@@ -9,6 +9,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -20,9 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOL = ROOT / "docs" / "images" / "readme_figures.py"
 IMAGES = ROOT / "docs" / "images"
 RESULTS = ROOT / "results"
-RUN1, RUN2 = "ab3-iq3s-1", "ab3-iq3s-2"
+RUN1, RUN2 = "perf-20261227-1", "perf-20261227-2"
 FILES = [f"{RUN1}-arm.txt", f"{RUN2}-arm.txt", f"{RUN1}-monitor.csv", f"{RUN1}-perf.log", f"{RUN1}-serve_load.json",
-         f"{RUN2}-serve_load.json", "stress.jsonl"]
+         f"{RUN2}-serve_load.json", "stress.jsonl", f"{RUN1}-four_user.jsonl", f"{RUN2}-four_user.jsonl",
+         f"{RUN1}-after.txt", f"{RUN2}-after.txt"]
 
 
 def load():
@@ -34,6 +36,14 @@ def load():
 
 def read(name: str) -> str:
     return (RESULTS / name).read_text(encoding="utf-8")
+
+
+def found(pattern: str, text: str) -> str:
+    """What a record says, so that a test can change it without naming it."""
+    return re.search(pattern, text, re.M)[1]
+
+
+CONFIG, EXE = r"^config \S+ sha256 (\w{16})", r"^engine pid \d+ exe \S+ sha256 (\w{16})"
 
 
 def run_main(mod, *args) -> tuple[int, str]:
@@ -86,7 +96,7 @@ class ReadmeFigures(unittest.TestCase):
         for f in IMAGES.glob("*.svg"):
             shutil.copy(f, self.tmp)
         p = self.tmp / "speed.svg"
-        p.write_text(p.read_text(encoding="utf-8").replace("Tokens per second", "Tokens a second"), encoding="utf-8")
+        p.write_text(p.read_text(encoding="utf-8").replace("Seconds to the first token", "Seconds to a token"), encoding="utf-8")
         (self.tmp / "deployment-dark.svg").unlink()
         mod = load()
         mod.OUT = self.tmp
@@ -105,16 +115,22 @@ class ReadmeFigures(unittest.TestCase):
 
     def test_the_readme_gives_the_figures_numbers(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        top = readme[:readme.index("</sub>", readme.index('src="docs/images/speed.svg"'))]
         for key, value in load().facts().items():
-            self.assertIn(value, top, key)
+            self.assertIn(value, readme, key)
+
+    def test_the_speed_figures_alt_text_gives_its_numbers(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        alt = re.search(r'src="docs/images/speed.svg"[^>]* alt="([^"]*)"', readme)[1]
+        facts = load().facts()
+        for key in ("short", "mid", "long"):
+            self.assertIn(facts[key], alt, key)
 
     def test_the_figures_have_a_title_a_description_and_a_background(self):
         for f in sorted(IMAGES.glob("*.svg")):
             t = f.read_text(encoding="utf-8")
             self.assertRegex(t, rf'<title id="t">[^<]*{RUN1}[^<]*</title>', f.name)
             self.assertRegex(t, r'<desc id="d">[^<]{100,}</desc>', f.name)
-            self.assertRegex(t, r'<rect x="0" y="0" width="960" height="\d+" rx="0" fill="#', f.name)
+            self.assertRegex(t, r'<rect x="0" y="0" width="480" height="\d+" rx="0" fill="#', f.name)
             self.assertNotIn('nan"', t, f.name)
 
     def test_numbers_are_rounded_half_up_as_written(self):
@@ -133,19 +149,19 @@ class ReadmeFigures(unittest.TestCase):
             "CUDA0's layers": arm.replace("CUDA0 runs layers 0-12", "CUDA0 runs"),
             "experts in RAM": arm.replace("resident RAM mode", "resident mode"),
             "four PCIe probes": arm.replace("CUDA3 PCIe probe", "CUDA3 probe"),
-            "the engine version": arm.replace("(engine 0.1.45)\nzfs", "(engine)\nzfs"),
+            "the engine version": arm.replace("(engine 0.1.75.0)\nzfs", "(engine)\nzfs"),
             "layers that follow on": arm.replace("runs layers 25-37", "runs layers 26-37"),
             "the share resident": arm.replace("98% of the experts resident", "0% of the experts resident"),
             "the RAM size": arm.replace("memory guard: limit 62.8 GiB", "memory guard: limit"),
-            "its date": arm.replace(f"tag {RUN1}  arm B  at 2026-10-20", f"tag {RUN1}  arm B"),
-            "the config's sha256": arm.replace("sha256 e3e5a7b4e22e72c1", "sha256 -"),
+            "its date": arm.replace(f"tag {RUN1}  arm B  at 2026-12-27", f"tag {RUN1}  arm B"),
+            "the config's sha256": arm.replace(f"sha256 {found(CONFIG, arm)}", "sha256 -"),
             "the model": arm.replace('"model": "qwen3.8-flash-next-iq3_s"', '"model": ""'),
             "--batch and its value": arm.replace(" --batch 4", ""),
             "--conversation-cache-mib and its value": arm.replace(" --conversation-cache-mib 8192", ""),
             "--layer-split as the cards ran it": arm.replace("--layer-split 13,25,38", "--layer-split 12,24,36"),
             "--ple-io ram": arm.replace("--ple-io ram", "--ple-io mmap"),
             "experts in RAM, page-locked": arm.replace("experts in RAM (page-locked)", "experts in RAM (pageable)"),
-            "the engine's sha256": arm.replace("sha256 00869ac7b733d821", "sha256 -"),
+            "the engine's sha256": arm.replace(f"sha256 {found(EXE, arm)}", "sha256 -"),
             "the engine's environment": arm.replace("\nengine env: ", "\nengine environment: ")}
         for why, text in cases.items():
             with self.subTest(why):
@@ -154,17 +170,64 @@ class ReadmeFigures(unittest.TestCase):
 
     def test_runs_that_differ_stop_it(self):
         arm2 = read(f"{RUN2}-arm.txt")
-        for why, text in (("one config in every run", arm2.replace("e3e5a7b4e22e72c1", "0123456789abcdef")),
-                          ("one day in every run", arm2.replace("at 2026-10-20", "at 2026-10-21")),
-                          ("one engine in every run", arm2.replace("00869ac7b733d821", "0123456789ab0000")),
+        for why, text in (("one config in every run", arm2.replace(found(CONFIG, arm2), "0123456789abcdef")),
+                          ("one day in every run", arm2.replace("at 2026-12-27", "at 2026-12-28")),
+                          ("one engine in every run", arm2.replace(found(EXE, arm2), "0123456789ab0000")),
                           ("one engine version in every run",
-                           arm2.replace("(engine 0.1.45)\nzfs", "(engine 0.1.4)\nzfs")),
+                           arm2.replace("(engine 0.1.75.0)\nzfs", "(engine 0.1.75.1)\nzfs")),
                           ("one engine environment in every run",
                            arm2.replace("STRATA_PIPED_CONCURRENT=1", "STRATA_PIPED_CONCURRENT=0")),
-                          ("one model in every run", arm2.replace("flash-next-iq3_s\"", "flash-next-iq3_xxs\""))):
+                          ("one model in every run", arm2.replace("flash-next-iq3_s\"", "flash-next-iq3_xxs\"")),
+                          ("one profile in every run", arm2.replace("--reserve-mib 1024", "--reserve-mib 1536")),
+                          ("one server.py in every run",
+                           re.sub(r"(?m)^(server\.py sha256 )\w{16}", r"\g<1>0123456789abcdef", arm2)),
+                          ("one serve_load.py in every run",
+                           re.sub(r"(serve_load\.py sha256 )\w{16}", r"\g<1>0123456789abcdef", arm2)),
+                          ("one engine start in every run", re.sub(r"(?m)^(engine start ticks )\d+", r"\g<1>1", arm2)),
+                          ("one engine arguments in every run",
+                           arm2.replace("--vram-reserve-mib 1024", "--vram-reserve-mib 1536"))):
             with self.subTest(why):
                 self.assertNotEqual(text, arm2, why)
                 self.stops(self.copy({f"{RUN2}-arm.txt": text}), why)
+
+    def test_a_run_that_was_not_clean_stops_it(self):
+        after = read(f"{RUN2}-after.txt")
+        for why, old, new in (("exit 0, not interrupted", "exit 0  interrupted no", "exit 1  interrupted no"),
+                              ("exit 0, not interrupted", "interrupted no", "interrupted yes"),
+                              ("the same engine", "same engine as before: yes", "same engine as before: NO"),
+                              ("no error line of the engine", "engine log lines during the run: 0",
+                               "engine log lines during the run: 2"),
+                              ("no error line in the journal", "journal: system; lines during the run: 0",
+                               "journal: unreadable; lines during the run: unknown"),
+                              ("no error line of the kernel", "kernel lines during the run: 0",
+                               "kernel lines during the run: 1"),
+                              ("no Traceback in the perf log", "perf log Traceback lines: 0",
+                               "perf log Traceback lines: 1"),
+                              ("every counted request done", "metrics requests during the run: 103",
+                               "metrics requests during the run: 104")):
+            with self.subTest(old=old, new=new):
+                self.assertIn(old, after)
+                self.stops(self.copy({f"{RUN2}-after.txt": after.replace(old, new)}), why)
+
+    def test_a_first_token_past_a_minute_and_a_half_still_draws(self):
+        lines = read("stress.jsonl").splitlines()
+        k = next(n for n, line in enumerate(lines) if f'"tag": "{RUN2}", "scenario": "replicate"' in line)
+        rec = json.loads(lines[k])
+        rec["result"]["docs-32k"]["runs"][0]["ttft_s"] = 95.0
+        mod = self.copy({"stress.jsonl": "\n".join(lines[:k] + [json.dumps(rec)] + lines[k + 1:]) + "\n"})
+        code, err = run_main(mod)
+        self.assertEqual(code, 0, err)
+        speed = (mod.OUT / "speed.svg").read_text(encoding="utf-8")
+        self.assertIn(">100 s</text>", speed)
+        self.assertIn('text-anchor="end">100 s<', speed)
+
+    def test_runs_of_another_engine_than_the_release_names_stop_it(self):
+        changed = {f"{r}-arm.txt": read(f"{r}-arm.txt").replace(found(EXE, read(f"{r}-arm.txt")), "0123456789ab0000")
+                   for r in (RUN1, RUN2)}
+        self.stops(self.copy(changed), "that 0.2.28 is named for")
+
+    def test_the_engine_the_figures_name_is_the_one_in_the_arm_records(self):
+        self.assertIn(f"sha256 {load().ENGINE}", read(f"{RUN1}-arm.txt"))
 
     def test_a_blank_or_bad_cell_of_the_monitor_stops_it(self):
         rows = read(f"{RUN1}-monitor.csv").splitlines()
@@ -194,11 +257,16 @@ class ReadmeFigures(unittest.TestCase):
     def test_a_load_run_with_nan_an_error_or_a_missing_client_count_stops_it(self):
         src = json.loads(read(f"{RUN2}-serve_load.json"))
         cases = {f"{RUN2}: per_req_tps": json.dumps(src).replace(str(src[2]["per_req_tps"]), "NaN"),
-                 "1, 2 and 4 clients in each run": json.dumps(src[:2]),
+                 f"{RUN2}: first_p50": json.dumps(src).replace(str(src[1]["first_p50"]), "NaN"),
+                 "-serve_load.json: 1, 2 and 4 clients": json.dumps(src[:2]),
                  f"{RUN2}-serve_load.json: errors": json.dumps([dict(src[0], errors=1)] + src[1:])}
         for why, text in cases.items():
             with self.subTest(why):
                 self.stops(self.copy({f"{RUN2}-serve_load.json": text}), why)
+        with self.subTest("one client twice in one run and not at all in the other"):
+            first = json.loads(read(f"{RUN1}-serve_load.json"))
+            self.stops(self.copy({f"{RUN1}-serve_load.json": json.dumps(first + [src[0]]),
+                                  f"{RUN2}-serve_load.json": json.dumps(src[1:])}), "1, 2 and 4 clients")
 
     def test_a_first_token_it_cannot_read_stops_it(self):
         lines = read("stress.jsonl").splitlines()
@@ -223,6 +291,38 @@ class ReadmeFigures(unittest.TestCase):
             lines2[k1], lines2[k2] = json.dumps(r1), json.dumps(r2)
             self.stops(self.copy({"stress.jsonl": "\n".join(lines2) + "\n"}), "3 requests per prompt and run")
 
+    def test_an_admit_test_it_cannot_read_stops_the_numbers(self):
+        name = f"{RUN2}-four_user.jsonl"
+        lines = read(name).splitlines()
+        k = next(n for n, line in enumerate(lines) if '"admit"' in line)
+        for why, change in (("a rate during", lambda r: r.update(decoder_stream_rate_during_admission=[1, None, 1])),
+                            ("admit served", lambda r: r["newcomer"].update(error="IncompleteRead")),
+                            ("a 16K prompt joins", lambda r: r["newcomer"].update(prompt_tokens=8000)),
+                            ("nothing from the prompt cache", lambda r: r["newcomer"].update(cached=16000)),
+                            ("three rates before and during",
+                             lambda r: r.update(decoder_stream_rate_10s_before=[41.0])),
+                            ("one admit test", lambda r: r.update(scenario="other"))):
+            with self.subTest(why):
+                rec = json.loads(lines[k])
+                change(rec)
+                self.stops(self.copy({name: "\n".join(lines[:k] + [json.dumps(rec)] + lines[k + 1:]) + "\n"}), why)
+
+    def test_a_burst_it_cannot_read_stops_it(self):
+        name = f"{RUN2}-four_user.jsonl"
+        lines = read(name).splitlines()
+        k = next(n for n, line in enumerate(lines) if '"burst"' in line and '"target_tokens": 16384' in line)
+        served = "four 16K prompts served"
+        for why, change in (("one burst of 16K prompts", lambda r: r.update(target_tokens=4096)),
+                            (served, lambda r: r["requests"][1].update(error="IncompleteRead")),
+                            (served, lambda r: r["requests"][1].update(cached=16000)),
+                            (served, lambda r: r["requests"][1].update(prompt_tokens=8000)),
+                            (served, lambda r: r["requests"].pop()),
+                            ("a burst's first token", lambda r: r["requests"][1].update(ttft_s=None))):
+            with self.subTest(why):
+                rec = json.loads(lines[k])
+                change(rec)
+                self.stops(self.copy({name: "\n".join(lines[:k] + [json.dumps(rec)] + lines[k + 1:]) + "\n"}), why)
+
     def test_prompts_other_than_two_short_and_two_long_stop_it(self):
         lines = read("stress.jsonl").splitlines()
         out = []
@@ -246,7 +346,8 @@ class ReadmeFigures(unittest.TestCase):
     def test_a_run_without_its_end_or_a_monitor_that_ends_early_stops_it(self):
         log = read(f"{RUN1}-perf.log")
         self.stops(self.copy({f"{RUN1}-perf.log": log.replace("] done\n", "] stopped\n")}), "its done line")
-        self.stops(self.copy({f"{RUN1}-perf.log": log.replace("[12:24:13] done", "[11:00:00] done")}),
+        done = found(r"^\[(\d\d:\d\d:\d\d)\] done$", log)
+        self.stops(self.copy({f"{RUN1}-perf.log": log.replace(f"[{done}] done", "[11:00:00] done")}),
                    "a done line after the start")
         rows = read(f"{RUN1}-monitor.csv").splitlines()
         self.stops(self.copy({f"{RUN1}-monitor.csv": "\n".join(rows[:-60]) + "\n"}), "a monitor that covers the run")
@@ -288,25 +389,19 @@ class ReadmeFigures(unittest.TestCase):
 
     def test_an_expert_cache_above_the_memory_in_use_stops_it(self):
         arm = read(f"{RUN1}-arm.txt").replace("expert cache 6656 slots, 11.63 GiB of VRAM",
-                                              "expert cache 6656 slots, 15.63 GiB of VRAM")
+                                              "expert cache 6656 slots, 15.99 GiB of VRAM")
         self.stops(self.copy({f"{RUN1}-arm.txt": arm}), "GPU 0: an expert cache within the memory in use")
-
-    def test_a_timer_without_its_interval_stops_it(self):
-        mod = self.copy()
-        mod.TIMER = self.tmp / "strata-q3-health.timer"
-        mod.TIMER.write_text("[Timer]\nOnBootSec=10min\n", encoding="utf-8")
-        self.stops(mod, "OnUnitActiveSec")
 
     def test_a_line_too_wide_for_its_place_stops_it(self):
         mod = self.copy()
         mod.EM = 1.0
-        self.stops(mod, 'room for the text "Lab members\' clients"')
+        self.stops(mod, "room for the text 'Clients → server.py")
 
     def test_all_experts_on_the_cards_drops_the_share_off_them(self):
         arm = read(f"{RUN1}-arm.txt").replace("98% of the experts resident", "100% of the experts resident")
-        figs = self.copy({f"{RUN1}-arm.txt": arm}).figures()
-        self.assertIn("experts, page-locked: those of slots lent to prompts", figs["deployment.svg"])
-        self.assertNotIn("the 0%", figs["deployment.svg"])
+        fig = self.copy({f"{RUN1}-arm.txt": arm}).figures()["deployment.svg"]
+        self.assertIn("100% of experts on GPUs", fig)
+        self.assertNotIn("no card holds", fig)
 
 
 if __name__ == "__main__":

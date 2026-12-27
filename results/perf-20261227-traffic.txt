@@ -1,0 +1,18 @@
+The requests the service answered during the two runs of 2026-12-27, from each arm record's start to its after
+record's end.  bench/run_profile.sh sends 98 a run (the after records of ab3-iq3s-1 and -2 count 98); each after
+record here counts 103.  The other five of each run are the requests of exactly 8 tokens, finish length, in the
+minutes that end in 3 or 8: one every five minutes, as before the first run.  They are listed below.
+
+perf-20261227-1: 103 done lines from 22:11:47 to 22:35:14; the five:
+2026-12-27T22:13:01+0800 <host> python[11251]: [strata] done: 8 tokens in 1 s (26.0 tok/s) (length, cancel=False), expert cache 100.0% hit
+2026-12-27T22:18:20+0800 <host> python[11251]: [strata] done: 8 tokens in 19 s (29.2 tok/s) (length, cancel=False), expert cache 100.0% hit
+2026-12-27T22:23:10+0800 <host> python[11251]: [strata] done: 8 tokens in 9 s (12.5 tok/s) (length, cancel=False), expert cache 100.0% hit
+2026-12-27T22:28:01+0800 <host> python[11251]: [strata] done: 8 tokens in 1 s (26.3 tok/s) (length, cancel=False), expert cache 100.0% hit
+2026-12-27T22:33:22+0800 <host> python[11251]: [strata] done: 8 tokens in 21 s (11.1 tok/s) (length, cancel=False), expert cache 100.0% hit
+
+perf-20261227-2: 103 done lines from 22:35:14 to 22:59:08; the five:
+2026-12-27T22:38:01+0800 <host> python[11251]: [strata] done: 8 tokens in 1 s (no speed) (length, cancel=False), expert cache 99.6% hit
+2026-12-27T22:43:22+0800 <host> python[11251]: [strata] done: 8 tokens in 22 s (29.7 tok/s) (length, cancel=False), expert cache 100.0% hit
+2026-12-27T22:48:13+0800 <host> python[11251]: [strata] done: 8 tokens in 12 s (15.7 tok/s) (length, cancel=False), expert cache 100.0% hit
+2026-12-27T22:53:01+0800 <host> python[11251]: [strata] done: 8 tokens in 1 s (23.1 tok/s) (length, cancel=False), expert cache 100.0% hit
+2026-12-27T22:58:09+0800 <host> python[11251]: [strata] done: 8 tokens in 8 s (13.2 tok/s) (length, cancel=False), expert cache 100.0% hit

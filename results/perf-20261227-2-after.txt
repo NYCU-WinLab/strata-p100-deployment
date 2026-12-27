@@ -1,0 +1,13 @@
+tag perf-20261227-2  ended at 2026-12-27 22:59:07  run_profile exit 0  interrupted no
+engine pid 11275  start ticks 169962
+same engine as before: yes
+idle at the end: yes
+metrics requests during the run: 103
+engine log lines during the run: 0
+journal: system; lines during the run: 0
+journal done lines during the run: 103 (length,cancel=False 48, stop,cancel=False 55)
+kernel lines during the run: 0
+concurrent read lines during the run: 62, with slots decoding: 41
+concurrent read off beside: no such line
+perf log Traceback lines: 0
+gpu ecc (index, corrected, uncorrected): 0, [N/A], [N/A];1, [N/A], [N/A];2, [N/A], [N/A];3, [N/A], [N/A];

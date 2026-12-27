@@ -1,36 +1,42 @@
 #!/usr/bin/env python3
 """Draws the README's two figures from the records of measured runs, as SVG with real text, in a light and a dark
-version.
+version, 480 units wide so that the text can be read on a phone.
 
     python3 docs/images/readme_figures.py            # writes docs/images/*.svg
     python3 docs/images/readme_figures.py --check    # exits 1 when a committed figure differs from what it would write
 
-Both figures show the runs in RUNS (decision 0004's two IQ3_S perf runs) and say so; they do not read the config the
-service runs now.  After a measured change of the deployed configuration, set RUNS to the new runs (each needs the
-arm record, perf log, monitor and serve_load files that bench/ab_model_run.sh writes, and its lines in
-results/stress.jsonl), run this script, and update the README's text around the figures (tests/test_readme_figures.py
-compares its numbers with facts()).  The only input that is not a run's record is the watchdog's interval in
-systemd/strata-q3-health.timer: after a change to it, run the script again.
+Both figures show the runs in RUNS and say so; they do not read the config the service runs now.  After a measured
+change of the deployed configuration, set RUNS to the new runs (each needs the arm and after records, perf log,
+monitor, serve_load and four_user files that bench/ab_model_run.sh writes, and its lines in results/stress.jsonl), set RELEASE and ENGINE to the
+release their engine was built from and its sha256, run this script, and update the README's text around the figures
+(tests/test_readme_figures.py compares its numbers with facts()).
 
 deployment*.svg: where the service's parts ran in the first run.  From its arm record (results/<run>-arm.txt): the
-engine's arguments (--batch, --conversation-cache-mib, --layer-split, --ple-io), its version, and its lines at the
+engine's arguments (--batch, --conversation-cache-mib, --layer-split, --ple-io), its sha256, and its lines at the
 load: the memory guard's RAM size, the layer ranges, expert caches and PCIe rates of the four cards, the share of the
 experts on the cards and the experts kept in RAM, page-locked.  The run lasts from the arm record's start to the
 `done` line of its perf log (results/<run>-perf.log).  From its monitor (results/<run>-monitor.csv), the most
 memory in use on each card and the most RAM locked (the machine's Mlocked, which the PLE table, locked with
 --ple-io ram, makes up).
 
-speed*.svg: what a client got in the runs.  Left, the time to the first token of one request at a time, by prompt
-length: every request of their `replicate` tests (results/stress.jsonl; 3 per prompt and run).  Right, serve_load's
-tokens per second with 1, 2 and 4 clients at once (results/<run>-serve_load.json): each run's median over its 3
-rounds of the tokens all clients received over the round's time, and the median over the run's requests of each
-request's tokens over its time after its first token.
+speed*.svg: the time to the first token of one request at a time, by prompt length: every request of the runs'
+`replicate` tests (results/stress.jsonl; 3 per prompt and run).
+
+facts() also gives the README's table of 1, 2 and 4 clients at once, from serve_load
+(results/<run>-serve_load.json, 3 rounds per client count and run): the median time to the first token, the tokens all
+clients received in a round over the round's time for the median round, and the median over the requests of each
+request's tokens over its time after its first token.  From the runs' `admit` test (results/<tag>-four_user.jsonl: a
+16K-token prompt arrives while three requests are generating), the speed of those three in the 10 s before it arrives
+and until its first token, and the time to that token; from their `burst` test with four 16K-token prompts sent at
+once, the times to the first and the last first token.
 
 Every number is rounded half up from its shortest decimal form (11.45 is 11.5).  The script stops with exit status 2,
-and draws nothing, when a number is missing, not finite or not positive, when the runs differ in config, engine,
-engine environment, model or day, when the monitor does not cover the first run or has a gap, when a card's memory
-in use exceeds the card or the RAM's three rows together exceed the RAM, or when a text line would not fit its place,
-or would touch another, at a wide font's width.
+and draws nothing, when a number is missing, not finite or not positive; when the runs differ in day, profile, config,
+server, load tool, engine, engine start, arguments, environment or model; when their engine is not ENGINE; when a run's
+after record does not show it clean (exit 0, not interrupted, the same engine, no error line, every request counted
+done); when the monitor does not cover the first run or has a gap; when a card's memory in use exceeds the card or the
+RAM's three rows together exceed the RAM; or when a text line would not fit its place, or would touch another, at a
+wide font's width.
 Standard library only.
 """
 from __future__ import annotations
@@ -43,14 +49,16 @@ import json
 import math
 from pathlib import Path
 import re
+import statistics
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "results"
 OUT = ROOT / "docs" / "images"
-RUNS = ("ab3-iq3s-1", "ab3-iq3s-2")
+RUNS = ("perf-20261227-1", "perf-20261227-2")
+RELEASE = "0.2.28"                      # the release the runs' engine was built from, with patches/strata-0.2.28
+ENGINE = "58f8e9de3fa7d509"             # that binary's sha256 (16 characters), as config/deployed-artifacts.sha256 pins it
 STRESS = RESULTS / "stress.jsonl"
-TIMER = ROOT / "systemd" / "strata-q3-health.timer"
 CLOCK = datetime.timezone(datetime.timedelta(hours=8))   # the records' clock times are Taiwan time (UTC+8)
 SLACK = 5                                                 # seconds between the records' clocks and the monitor's
 GAP = 10                                                  # the longest the monitor may go without a sample, seconds
@@ -62,9 +70,9 @@ BOLD = 1.1   # how much wider a bold line is
 # Okabe-Ito sky blue and orange.  Text and lines are GitHub's own light and dark colours
 THEMES = {
     "light": {"text": "#1f2328", "muted": "#59636e", "line": "#d1d9e0", "box": "#f6f8fa", "edge": "#59636e",
-              "blue": "#0072B2", "orange": "#B34700", "fill": "#cfe3f1", "ram": "#f3e3d9", "bg": "#ffffff"},
+              "blue": "#0072B2", "orange": "#B34700", "fill": "#cfe3f1", "ram": "#f3e3d9", "bg": "#ffffff", "on": "#ffffff"},
     "dark": {"text": "#f0f6fc", "muted": "#9198a1", "line": "#3d444d", "box": "#151b23", "edge": "#9198a1",
-             "blue": "#56B4E9", "orange": "#E69F00", "fill": "#1d3a52", "ram": "#3d2d1c", "bg": "#0d1117"},
+             "blue": "#56B4E9", "orange": "#E69F00", "fill": "#1d3a52", "ram": "#3d2d1c", "bg": "#0d1117", "on": "#0d1117"},
 }
 
 
@@ -135,10 +143,31 @@ def read_arm(tag: str) -> dict:
                           "its start")[1],
             "config": line(r"^config \S+ sha256 ([0-9a-f]{16})\b", "the config's sha256")[1],
             "exe": line(r"^engine pid \d+ exe \S+ sha256 ([0-9a-f]{16})\b", "the engine's sha256")[1],
+            "profile": line(r"^profile\.conf: (.+)$", "the profile")[1],
+            "server": line(r"^server\.py sha256 ([0-9a-f]{16})\b", "server.py's sha256")[1],
+            "load_tool": line(r"^server\.py sha256 \S+  serve_load\.py sha256 ([0-9a-f]{16})$", "serve_load.py's sha256")[1],
+            "ticks": line(r"^engine start ticks (\d+)\b", "the engine's start")[1],
+            "args": line(r"^engine args: (.+)$", "the engine's arguments")[1],
             "env": line(r"^engine env: (.+)$", "the engine's environment")[1],
             "quant": line(r'^health: .*"model": "[^"]*-(iq\d_[a-z]+)"', "the model")[1].upper(),
             "slots": int(num(arg("--batch"), "--batch")),
             "cache_gib": num(arg("--conversation-cache-mib"), "--conversation-cache-mib") / 1024}
+
+
+def read_after(tag: str) -> None:
+    """Missing unless the run's after record shows it clean."""
+    p = RESULTS / f"{tag}-after.txt"
+    t = read_text(p)
+    for rx, what in ((rf"^tag {re.escape(tag)} .* exit 0  interrupted no$", "exit 0, not interrupted"),
+                     (r"^same engine as before: yes$", "the same engine"),
+                     (r"^engine log lines during the run: 0$", "no error line of the engine"),
+                     (r"^journal: \w+; lines during the run: 0$", "no error line in the journal"),
+                     (r"^kernel lines during the run: 0$", "no error line of the kernel"),
+                     (r"^perf log Traceback lines: 0$", "no Traceback in the perf log")):
+        need(re.search(rx, t, re.M), f"{p.name}: {what}")
+    counted = re.search(r"^metrics requests during the run: (\d+)$", t, re.M)
+    done = re.search(r"^journal done lines during the run: (\d+) ", t, re.M)
+    need(counted and done and counted[1] == done[1], f"{p.name}: every counted request done")
 
 
 def run_span(tag: str, start: str) -> tuple[float, float]:
@@ -169,11 +198,6 @@ def read_monitor(tag: str, span: tuple[float, float]) -> dict:
             "used": [max(v[f"g{i}_mem_mib"]) / 1024 for i in range(4)], "minutes": (v["t"][-1] - v["t"][0]) / 60}
 
 
-def read_timer() -> int:
-    m = need(re.search(r"^OnUnitActiveSec=(\d+)min$", read_text(TIMER), re.M), f"{TIMER.name}: OnUnitActiveSec")
-    return int(num(m[1], "OnUnitActiveSec"))
-
-
 def read_speed() -> dict:
     ttft = {}
     for line in read_text(STRESS).splitlines():
@@ -195,13 +219,51 @@ def read_speed() -> dict:
                                 for v in ttft.values()), "stress.jsonl: 4 prompts, 3 requests per prompt and run")
     load = {}
     for tag in RUNS:
-        for s in json.loads(read_text(RESULTS / f"{tag}-serve_load.json")):
+        rows = json.loads(read_text(RESULTS / f"{tag}-serve_load.json"))
+        need([s.get("clients") for s in rows] == [1, 2, 4], f"{tag}-serve_load.json: 1, 2 and 4 clients")
+        for s in rows:
             need(s.get("errors") == 0, f"{tag}-serve_load.json: errors")
-            load.setdefault(s.get("clients"), []).append((num(s.get("total_tps"), f"{tag}: total_tps"),
-                                                          num(s.get("per_req_tps"), f"{tag}: per_req_tps")))
-    need(sorted(load) == [1, 2, 4] and all(len(v) == len(RUNS) for v in load.values()),
-         "serve_load: 1, 2 and 4 clients in each run")
+            load.setdefault(s["clients"], []).append(
+                tuple(num(s.get(k), f"{tag}: {k}") for k in ("first_p50", "total_tps", "per_req_tps")))
     return {"ttft": {k: [p for x in v.values() for p in x] for k, v in ttft.items()}, "load": load}
+
+
+def read_admit() -> dict:
+    """The speed of the three generating requests before and while a 16K-token prompt was read, and its first token."""
+    before, during, first = [], [], []
+    for tag in RUNS:
+        name = f"{tag}-four_user.jsonl"
+        found = [d for d in map(json.loads, read_text(RESULTS / name).splitlines()) if d.get("scenario") == "admit"]
+        need(len(found) == 1, f"{name}: one admit test")
+        d = found[0]
+        new, dec = d["newcomer"], d["decoders_result"]
+        need(len(dec) == 3 and all(r.get("error") is None and r.get("finish") in ("length", "stop") and r.get("cached") == 0
+                                   for r in dec + [new]), f"{name}: admit served, nothing from the prompt cache")
+        need(len(d["decoder_stream_rate_10s_before"]) == 3 == len(d["decoder_stream_rate_during_admission"]),
+             f"{name}: three rates before and during")
+        need(15000 <= new.get("prompt_tokens", 0) <= 17000, f"{name}: a 16K prompt joins")
+        before += [num(x, f"{name}: a rate before") for x in d["decoder_stream_rate_10s_before"]]
+        during += [num(x, f"{name}: a rate during") for x in d["decoder_stream_rate_during_admission"]]
+        first.append(num(new.get("ttft_s"), f"{name}: the joiner's first token"))
+    return {"before": before, "during": during, "first": first}
+
+
+def read_burst() -> dict:
+    """The first and the last first token of four 16K-token prompts sent at once, in every run."""
+    first, last = [], []
+    for tag in RUNS:
+        name = f"{tag}-four_user.jsonl"
+        found = [d for d in map(json.loads, read_text(RESULTS / name).splitlines())
+                 if d.get("scenario") == "burst" and d.get("target_tokens") == 16384]
+        need(len(found) == 1, f"{name}: one burst of 16K prompts")
+        req = found[0]["requests"]
+        need(len(req) == 4 and all(r.get("error") is None and r.get("finish") in ("length", "stop") and r.get("cached") == 0
+                                   and 15000 <= r.get("prompt_tokens", 0) <= 17000 for r in req),
+             f"{name}: four 16K prompts served, nothing from the prompt cache")
+        times = [num(r.get("ttft_s"), f"{name}: a burst's first token") for r in req]
+        first.append(min(times))
+        last.append(max(times))
+    return {"first": first, "last": last}
 
 
 def fmt(x: float, digits: int = 1) -> str:
@@ -257,10 +319,6 @@ class Svg:
         self.parts.append(f'<text x="{x:g}" y="{y:g}" font-size="{size}" fill="{fill or self.c["text"]}" '
                           f'text-anchor="{anchor}"{w}>{esc(s)}</text>')
 
-    def dot(self, x, y, fill, stroke, r=4.5):
-        self.parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" stroke="{stroke}" '
-                          f'stroke-width="1.5"/>')
-
     def arrow_marker(self):
         self.parts.append(f'<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" '
                           f'markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" '
@@ -276,20 +334,20 @@ def gib(x: float) -> str:
 
 def ram_rows(arm: dict, mon: dict) -> list[tuple[float, str, bool]]:
     """Host RAM's rows: size, label, and whether the size is a limit rather than a measurement."""
-    off = 100 - arm["resident"]
-    experts = (f"experts, page-locked: the {off}% off the cards, and those of slots lent to prompts" if off else
-               "experts, page-locked: those of slots lent to prompts")
-    return [(mon["locked"], "per-layer embedding table, locked", False), (arm["experts_ram"], experts, False),
+    return [(mon["locked"], "per-layer embedding table, locked", False),
+            (arm["experts_ram"], "experts, page-locked", False),
             (arm["cache_gib"], "parked conversations, at most", True)]
 
 
-def deployment(theme: dict, arm: dict, mon: dict, every: int) -> str:
+W = 480   # both figures' width: at a phone's README width (about 340 px) a 16-unit line is about 11 px
+
+
+def deployment(theme: dict, arm: dict, mon: dict) -> str:
     c = theme
     g = arm["gpus"]
     off = 100 - arm["resident"]
-    run = f"run {RUNS[0]} on {arm['day']}"
-    desc = (f"Where the service ran in {run}. Clients send requests to server.py, which runs {arm['slots']} requests "
-            f"at a time on one Strata {arm['version']} engine. The engine splits the model's "
+    desc = (f"Where the service ran in run {RUNS[0]} on {arm['day']}. Clients send requests to server.py, which runs "
+            f"{arm['slots']} requests at a time on one Strata {RELEASE} engine. The engine splits the model's "
             f"{g[3]['layers'][1] + 1} layers over four Tesla P100 cards, and a token passes them in turn: "
             + "; ".join(f"GPU {i} runs layers {g[i]['layers'][0]} to {g[i]['layers'][1]} with {gib(g[i]['gib'])} "
                         f"of expert cache and had {gib(mon['used'][i])} in use at most" for i in range(4))
@@ -299,74 +357,52 @@ def deployment(theme: dict, arm: dict, mon: dict, every: int) -> str:
             f"{gib(arm['experts_ram'])} of experts, page-locked: "
             + (f"the {off}% no card holds, and " if off else "")
             + "copies of the experts in the card slots that reading a prompt borrows; and the parked conversations, "
-            f"{gib(arm['cache_gib'])} at most. Each card reads RAM over PCIe at {rng(arm['pcie'])} GB/s. This "
-            f"repository checks the config before every start, waits for the load, checks the service every {every} "
-            "minutes, and compares the machine with the repository when asked.")
-    s = Svg(960, 600, c, f"Where the service ran: run {RUNS[0]}, {arm['day']}", desc)
+            f"{gib(arm['cache_gib'])} at most. Each card reads RAM over PCIe at {rng(arm['pcie'])} GB/s.")
+    s = Svg(W, 608, c, f"Where the service ran: run {RUNS[0]}, {arm['day']}", desc)
     s.arrow_marker()
     # the request path
-    s.rect(20, 20, 250, 60, c["box"], c["line"])
-    s.text(145, 45, "Lab members' clients", 15, anchor="middle", weight="bold", room=230)
-    s.text(145, 66, "OpenAI or Anthropic API", 13, c["muted"], "middle", room=230)
-    s.line(270, 50, 355, 50, c["edge"], 1.5, True)
-    s.text(312, 41, "HTTP", 13, c["muted"], "middle", room=80)
-    s.rect(355, 20, 290, 60, c["box"], c["line"])
-    s.text(500, 45, "server.py", 15, anchor="middle", weight="bold", room=270)
-    s.text(500, 66, f"{arm['slots']} requests at a time", 13, c["muted"], "middle", room=270)
-    s.line(500, 80, 500, 110, c["edge"], 1.5, True)
-    s.text(924, 45, run, 13, c["muted"], "end", room=260)
+    s.rect(8, 8, W - 16, 36, c["box"], c["line"])
+    s.text(W / 2, 32, f"Clients → server.py: {arm['slots']} requests at a time", 16, anchor="middle", room=W - 32)
+    s.line(W / 2, 44, W / 2, 62, c["edge"], 1.5, True)
     # the engine and its four cards, in the order a token passes them
-    s.rect(20, 110, 920, 236, "none", c["edge"], 8)
-    s.text(36, 136, f"Strata {arm['version']} engine, one process", 15, weight="bold", room=440)
-    s.text(924, 136, f"{arm['resident']}% of the experts on the cards", 13, c["muted"], "end", room=420)
-    w, gap, x0, y0 = 206, 20, 36, 150
+    s.rect(8, 62, W - 16, 326, "none", c["edge"], 8)
+    s.text(20, 88, f"Strata {RELEASE}", 18, weight="bold", room=200)
+    s.text(W - 20, 88, f"{arm['resident']}% of experts on GPUs", 16, c["muted"], "end", room=240)
+    bw = W - 40
     for i in range(4):
-        x = x0 + i * (w + gap)
-        s.rect(x, y0, w, 158, c["box"], c["line"])
-        s.text(x + 12, y0 + 24, f"GPU {i}", 15, weight="bold", room=70)
-        s.text(x + w - 12, y0 + 24, "Tesla P100", 13, c["muted"], "end", room=100)
+        y = 102 + i * 66
         lo, hi = g[i]["layers"]
-        s.text(x + 12, y0 + 52, f"layers {lo}–{hi}", 15, room=w - 24)
-        s.text(x + 12, y0 + 80, f"expert cache {gib(g[i]['gib'])}", 13, room=w - 24)
-        bw = w - 24
+        s.text(20, y + 14, f"GPU {i}: layers {lo}–{hi}", 16, weight="bold", room=230)
+        s.text(W - 20, y + 14, f"peak {fmt(mon['used'][i])} of {fmt(mon['vram_gib'], 0)} GiB", 16, c["muted"], "end",
+               room=200)
         used = bw * mon["used"][i] / mon["vram_gib"]
-        s.rect(x + 12, y0 + 92, bw, 16, c["bg"], c["edge"], 3)
-        s.rect(x + 12, y0 + 92, used, 16, c["fill"], "none", 3)
-        s.rect(x + 12, y0 + 92, bw * g[i]["gib"] / mon["vram_gib"], 16, c["blue"], "none", 3)
-        s.line(x + 12 + used, y0 + 92, x + 12 + used, y0 + 108, c["edge"], 1.5)
-        s.text(x + 12, y0 + 128, f"peak in use {gib(mon['used'][i])}", 13, c["muted"], room=w - 24)
-        s.text(x + 12, y0 + 145, f"of {fmt(mon['vram_gib'], 0)} GiB", 13, c["muted"], room=w - 24)
+        cache = bw * g[i]["gib"] / mon["vram_gib"]
+        s.rect(20, y + 22, bw, 26, c["bg"], c["edge"], 3)
+        s.rect(20, y + 22, used, 26, c["fill"], "none", 3)
+        s.rect(20, y + 22, cache, 26, c["blue"], "none", 3)
+        s.line(20 + used, y + 22, 20 + used, y + 48, c["edge"], 1.5)
+        s.text(30, y + 40, f"expert cache {gib(g[i]['gib'])}", 16, c["on"], room=cache - 16)
         if i < 3:
-            s.line(x + w, y0 + 48, x + w + gap, y0 + 48, c["edge"], 1.5, True)
-    ky, kx = y0 + 172, x0
-    peak = f"other memory in use, peak of the run ({fmt(mon['minutes'], 0)} min)"
-    for swatch, stroke, label in ((c["blue"], "none", "expert cache"), (c["fill"], c["edge"], peak),
-                                  (c["bg"], c["edge"], "free at that peak")):
-        s.rect(kx, ky, 14, 12, swatch, stroke, 2)
-        s.text(kx + 20, ky + 11, label, 13, c["muted"])
-        kx += 20 + width(label, 13) + 24
-    # host RAM, linked to every card
-    for i in range(4):
-        x = x0 + i * (w + gap) + w / 2
-        s.line(x, 346, x, 374, c["edge"], 1.2, dash="4 3")
-    s.rect(20, 374, 920, 120, c["box"], c["line"])
-    s.text(36, 400, f"Host RAM, {gib(arm['ram'])}", 15, weight="bold", room=400)
-    s.text(924, 400, f"PCIe to each card {rng(arm['pcie'])} GB/s", 13, c["muted"], "end", room=400)
-    track = 180
+            s.line(W / 2, y + 50, W / 2, y + 64, c["edge"], 1.5, True)
+    kx = 20
+    for swatch, stroke, label in ((c["blue"], "none", "expert cache"), (c["fill"], c["edge"], "other memory, peak"),
+                                  (c["bg"], c["edge"], "not in use")):
+        s.rect(kx, 362, 14, 14, swatch, stroke, 2)
+        s.text(kx + 20, 374, label, 14, c["muted"])
+        kx += 20 + width(label, 14) + 18
+    # host RAM
+    s.line(W / 2, 388, W / 2, 408, c["edge"], 1.5, dash="4 3")
+    s.rect(8, 408, W - 16, 192, c["box"], c["line"])
+    s.text(20, 434, f"Host RAM, {gib(arm['ram'])}", 18, weight="bold", room=W - 40)
+    s.text(20, 456, f"each card reads it over PCIe at {rng(arm['pcie'])} GB/s", 14, c["muted"], room=W - 40)
     for k, (v, label, limit) in enumerate(ram_rows(arm, mon)):
-        y = 414 + k * 24
-        s.rect(36, y, track, 16, c["bg"], c["line"], 3)
+        y = 466 + k * 43
+        s.text(20, y + 16, f"{gib(v)} {label}", 16, room=W - 40)
+        s.rect(20, y + 24, bw, 10, c["bg"], c["line"], 3)
         if limit:
-            s.rect(36, y, track * v / arm["ram"], 16, "none", c["orange"], 3, "4 3")
+            s.rect(20, y + 24, bw * v / arm["ram"], 10, "none", c["orange"], 3, "4 3")
         else:
-            s.rect(36, y, track * v / arm["ram"], 16, c["ram"], c["orange"], 3)
-        s.text(36 + track + 12, y + 13, f"{gib(v)} {label}", 13, room=924 - 36 - track - 12)
-    # what this repository does to the service
-    s.rect(20, 512, 920, 70, "none", c["edge"], 6, "6 4")
-    s.text(36, 534, "This repository", 14, weight="bold", room=880)
-    s.text(36, 554, f"checks the config before every start · waits for the load · checks the service every {every} "
-                    "minutes", 13, c["muted"], room=880)
-    s.text(36, 572, "compares the machine with the repository when asked", 13, c["muted"], room=880)
+            s.rect(20, y + 24, bw * v / arm["ram"], 10, c["ram"], c["orange"], 3)
     return s.done()
 
 
@@ -383,103 +419,86 @@ def tokens(v) -> str:
     return f"{lo}–{hi} tokens" if hi < 1000 else (f"{fmt(hi / 1000)}K" if hi < 10000 else f"{fmt(hi / 1000, 0)}K")
 
 
+def prompt(v) -> str:
+    return f"{tokens(v).removesuffix(' tokens')}-token prompt"
+
+
 def speed(theme: dict, sp: dict, arm: dict) -> str:
     c = theme
-    load = sp["load"]
-    pts = sorted(p for v in sp["ttft"].values() for p in v)
-    title = f"Measured speed of {arm['quant']} on Strata {arm['version']}, {arm['day']} (runs {', '.join(RUNS)})"
-    desc = (f"{title}. Left: time to the first token of one request at a time: "
-            + "; ".join(f"{tokens(v)}, {rng([p[1] for p in v])} s" for v in groups(sp))
-            + ". Right: tokens per second with 1, 2 and 4 clients at once: all clients together in a run's median "
-            "round, and a run's median request after its first token: "
-            + "; ".join(f"{n} {'client' if n == 1 else 'clients'}: {rng([t for t, _ in v])} together, "
-                        f"{rng([p for _, p in v])} per request" for n, v in sorted(load.items())) + ".")
-    s = Svg(960, 420, c, title, desc)
-    s.text(20, 406, f"{arm['quant']} on Strata {arm['version']}, runs {' and '.join(RUNS)} on {arm['day']}", 13,
-           c["muted"])
-    # left: first token by prompt length
-    L, T, W, H = 70, 60, 380, 270
-    ymax = 10 * (int(max(p[1] for p in pts) // 10) + 1)
-    xmax = max(p[0] for p in pts) * 1.05
-    s.text(20, 28, "Time to the first token, one request at a time", 15, weight="bold", room=474)
-    for v in range(0, ymax + 1, 10):
-        y = T + H - H * v / ymax
-        s.line(L, y, L + W, y, c["line"])
-        s.text(L - 8, y + 4, f"{v} s", 13, c["muted"], "end")
-    for v in range(0, int(xmax) + 1, 8000):
-        s.text(L + W * v / xmax, T + H + 20, f"{v // 1000}K" if v else "0", 13, c["muted"], "middle")
-    s.text(L + W / 2, T + H + 42, "prompt tokens", 13, c["muted"], "middle")
-    for n, t in pts:
-        s.dot(L + W * n / xmax, T + H - H * t / ymax, c["fill"], c["blue"])
-    for v in groups(sp):
-        n, hi = max(p[0] for p in v), max(p[1] for p in v)
-        x, y = L + W * n / xmax, T + H - H * hi / ymax
-        far = n > xmax / 2
-        label = f"{tokens(v)}: {rng([p[1] for p in v])} s"
-        s.text(x + (-10 if far else 14), y - 10, label, 13, anchor="end" if far else "start",
-               room=(x - 10 - L) if far else (L + W - x - 14))
-    # right: tokens per second by clients
-    L, W = 560, 360
-    tmax = 20 * (int(max(t for v in load.values() for t, _ in v) // 20) + 1)
-    s.text(500, 28, "Tokens per second, clients at once", 15, weight="bold", room=440)
-    for v in range(0, tmax + 1, 20):
-        y = T + H - H * v / tmax
-        s.line(L, y, L + W, y, c["line"])
-        s.text(L - 8, y + 4, str(v), 13, c["muted"], "end")
-    xs = {n: L + W * (k + 0.5) / 3 for k, n in enumerate(sorted(load))}
-    for n, x in xs.items():
-        s.text(x, T + H + 20, str(n), 13, c["muted"], "middle")
-        tot, per = [t for t, _ in load[n]], [p for _, p in load[n]]
-        for t in tot:
-            s.dot(x - 7, T + H - H * t / tmax, c["fill"], c["blue"])
-        for p in per:
-            s.dot(x + 7, T + H - H * p / tmax, "none", c["orange"])
-        s.text(x - 16, T + H - H * max(tot) / tmax + 4, rng(tot), 13, c["blue"], "end", room=W / 3 - 20)
-        s.text(x + 16, T + H - H * max(per) / tmax + 4, rng(per), 13, c["orange"], room=W / 3 - 20)
-    s.text(L + W / 2, T + H + 42, "clients sending at the same time", 13, c["muted"], "middle")
-    n4, n1 = max(load), min(load)
-    s.text(xs[n4] - 16, T + H - H * max(t for t, _ in load[n4]) / tmax - 14, "all clients together", 13, c["blue"],
-           "end")
-    y1 = T + H - H * max(p for _, p in load[n1]) / tmax
-    s.text(xs[n1] + 16, y1 - 32, "a request (median),", 13, c["orange"])
-    s.text(xs[n1] + 16, y1 - 15, "after its first token", 13, c["orange"])
+    g = groups(sp)
+    pts = [p for v in g for p in v]
+    title = f"Time to the first token, {arm['quant']} on Strata {RELEASE}, {arm['day']} (runs {', '.join(RUNS)})"
+    desc = (f"{title}. One request at a time. A bar is the median of the requests of a prompt length, and its label "
+            "the range of all of them: "
+            + "; ".join(f"{prompt(v)}s, {rng([p[1] for p in v])} s" for v in g) + ".")
+    s = Svg(W, 294, c, title, desc)
+    s.text(12, 26, "Seconds to the first token", 18, weight="bold", room=W - 24)
+    s.text(12, 48, "one request at a time, by prompt length", 16, c["muted"], room=W - 24)
+    L, R, T, step = 12, W - 20, 68, 48
+    top = max(p[1] for p in pts)
+    tick = next(t for e in range(1, 9) for t in (10 ** e, 2 * 10 ** e, 5 * 10 ** e) if top / t < 6)   # at most 6 ticks
+    xmax = tick * (int(top // tick) + 1)
+    bottom = T + step * len(g)
+    for v in range(0, xmax + 1, tick):
+        x = L + (R - L) * v / xmax
+        s.line(x, bottom, x, bottom + 5, c["edge"])
+        label = f"{v} s"   # centred under its tick, unless that would pass the canvas's side
+        s.text(x, bottom + 20, label, 14, c["muted"],
+               "start" if v == 0 else "end" if x + width(label, 14) / 2 > W else "middle")
+    s.line(L, bottom, R, bottom, c["edge"])
+    for k, v in enumerate(g):
+        y = T + k * step
+        s.text(L, y + 20, prompt(v), 16, room=250)
+        s.text(R, y + 20, f"{rng([p[1] for p in v])} s", 16, weight="bold", anchor="end", room=160)
+        s.rect(L, y + 28, (R - L) * statistics.median(p[1] for p in v) / xmax, 14, c["blue"], "none", 2)
+    s.text(12, 260, "Bar: median request. Numbers: fastest to slowest.", 14, c["muted"], room=W - 24)
+    s.text(12, 282, f"{arm['quant']}, Strata {RELEASE}, {arm['day']}; {len(RUNS)} runs", 14, c["muted"], room=W - 24)
     return s.done()
 
 
-def read_all() -> tuple[dict, dict, dict, int]:
+def read_all() -> tuple[dict, dict, dict]:
     arms = [read_arm(tag) for tag in RUNS]
-    for key, what in (("config", "config"), ("exe", "engine"), ("version", "engine version"),
-                      ("env", "engine environment"), ("quant", "model"), ("day", "day")):
+    for key, what in (("day", "day"), ("profile", "profile"), ("config", "config"), ("server", "server.py"),
+                      ("load_tool", "serve_load.py"), ("exe", "engine"), ("version", "engine version"),
+                      ("ticks", "engine start"), ("args", "engine arguments"), ("env", "engine environment"),
+                      ("quant", "model")):
         need(len({a[key] for a in arms}) == 1, f"one {what} in every run")
+    for tag in RUNS:
+        read_after(tag)
+    need(arms[0]["exe"] == ENGINE, f"the engine {ENGINE} that {RELEASE} is named for")
     mon = read_monitor(RUNS[0], run_span(RUNS[0], arms[0]["start"]))
     for i in range(4):
         need(arms[0]["gpus"][i]["gib"] <= mon["used"][i], f"GPU {i}: an expert cache within the memory in use")
         need(mon["used"][i] <= mon["vram_gib"], f"GPU {i}: memory in use within the card")
     need(mon["locked"] + arms[0]["experts_ram"] + arms[0]["cache_gib"] <= arms[0]["ram"], "the RAM's rows within it")
-    return arms[0], mon, read_speed(), read_timer()
+    return arms[0], mon, {**read_speed(), "admit": read_admit(), "burst": read_burst()}
 
 
 def facts() -> dict[str, str]:
-    """What the README's text above the figures and in their captions says, as the figures say it."""
-    arm, mon, sp, _ = read_all()
+    """What the README says about the runs, as the figures say it."""
+    arm, mon, sp = read_all()
     short, mid, long_ = groups(sp)
-    four = sp["load"][4]
-    return {"layers": f"{arm['gpus'][3]['layers'][1] + 1} layers", "resident": f"{arm['resident']}% of the experts",
-            "config": arm["config"][:8], "version": f"Strata {arm['version']}", "day": arm["day"],
-            "short": f"{rng([p[1] for p in short])} s", "mid": f"{rng([p[1] for p in mid])} s after {tokens(mid)}",
-            "long": f"{rng([p[1] for p in long_])} s after {tokens(long_)}",
-            "together": f"{rng([t for t, _ in four])} tokens per second together",
-            "request": f"{rng([p for _, p in four])} tokens per second after its first token",
-            "run 1": f"`{RUNS[0]}`", "run 2": f"`{RUNS[1]}`", "arm": f"`results/{RUNS[0]}-arm.txt`",
-            "monitor": f"`results/{RUNS[0]}-monitor.csv`"}
+    admit, burst = sp["admit"], sp["burst"]
+    out = {"layers": f"{arm['gpus'][3]['layers'][1] + 1} layers", "resident": f"{arm['resident']}% of the experts",
+           "version": f"Strata {RELEASE}", "day": arm["day"],
+           **{key: f"{prompt(v)}s {rng([p[1] for p in v])} s" for key, v in (("short", short), ("mid", mid), ("long", long_))},
+           "burst": f"the first answer started {rng(burst['first'], 0)} s later and the last {rng(burst['last'], 0)} s later",
+           "run 1": f"`{RUNS[0]}`", "run 2": f"`{RUNS[1]}`", "arm": f"`results/{RUNS[0]}-arm.txt`",
+           "monitor": f"`results/{RUNS[0]}-monitor.csv`",
+           "admit": f"from {rng(admit['before'], 0)} to {rng(admit['during'])} tokens per second each, and the new "
+                    f"answer started {rng(admit['first'], 0)} s later"}
+    for n, v in sorted(sp["load"].items()):
+        first, total, per = zip(*v)
+        out[f"{n} clients"] = f"| {n} | {rng(first)} | {rng(total)} | {rng(per)} |"
+    return out
 
 
 def figures() -> dict[str, str]:
-    arm, mon, sp, every = read_all()
+    arm, mon, sp = read_all()
     out = {}
     for name, th in THEMES.items():
         suffix = "" if name == "light" else "-dark"
-        out[f"deployment{suffix}.svg"] = deployment(th, arm, mon, every)
+        out[f"deployment{suffix}.svg"] = deployment(th, arm, mon)
         out[f"speed{suffix}.svg"] = speed(th, sp, arm)
     return out
 

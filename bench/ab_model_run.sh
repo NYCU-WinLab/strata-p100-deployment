@@ -10,8 +10,8 @@
 # two RAM floors of tools/configure_strata_q3.py in the engine's environment and arguments (both read from this
 # repository, as the summary reads them), and the host units of config/host-units.conf.
 #   <tag>-arm.txt     before: the checkout the service runs from (its commit, the sha256 of its code and of this perf
-#                     set), the set that runs, profile.conf, the config's sha256 (whole, and without the model's own
-#                     fields), the shared settings, server.py and serve_load.py, serve_load's nonce, the engine's pid,
+#                     set), the set that runs, profile.conf, the config's sha256 without its keys (whole, and without
+#                     the model's own fields too), the shared settings, server.py and serve_load.py, serve_load's nonce, the engine's pid,
 #                     start time, exe, args, environment and placement lines at its load (the expert complement
 #                     page-locked in RAM included), how long the service has been ready, /health, the requests
 #                     /metrics has counted since the service started and the conversations parked (other clients'
@@ -110,21 +110,34 @@ code_sha() {
         xargs -0 -r sha256sum -- | sha256sum) || { echo unknown; return; }
   echo "${out:0:16}"
 }
-# the config's sha256 without the fields the model sets (its files, cuts, tokenizer and name)
+# the config's sha256, never of anything that names a key (the record is published): "whole", or "model-free", which also
+# leaves out the fields the model sets (its files, cuts, tokenizer and name)
 cfg_sha() {
-  python3 - "$1" <<'EOF' 2>/dev/null || echo unknown
-import hashlib, json, sys
+  python3 - "$1" "$2" <<'EOF' 2>/dev/null || echo unknown
+import hashlib, json, re, sys
 c = json.load(open(sys.argv[1]))
-args = list(c["args"])
-for flag in ("--pack", "--native", "--ple-gguf", "--layer-split"):
-    while flag in args:
-        i = args.index(flag)
-        del args[i:i + 2]
-c["args"] = args
-for k in ("tokenizer", "model_name", "layer_split"):
-    c.pop(k, None)
+if sys.argv[2] not in ("whole", "model-free"):
+    sys.exit(1)
+for k in [k for k in c if re.search("key|secret", k, re.I)]:    # api_key, api_keys, telemetry_read_key
+    del c[k]
+if isinstance(c.get("env"), dict):
+    c["env"] = {k: v for k, v in c["env"].items() if not re.search("(KEY|KEYS|TOKEN|SECRET)$", k)}
+if sys.argv[2] == "model-free":
+    args = list(c["args"])
+    for flag in ("--pack", "--native", "--ple-gguf", "--layer-split"):
+        while flag in args:
+            i = args.index(flag)
+            del args[i:i + 2]
+    c["args"] = args
+    for k in ("tokenizer", "model_name", "layer_split"):
+        c.pop(k, None)
 print(hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest()[:16])
 EOF
+}
+# the engine's STRATA_ and CUDA_ variables on one line, without the value of one that names a key (the record is published)
+engine_env() {
+  tr '\0' '\n' < "$1" | grep -E '^(STRATA|CUDA)_' | sed -E 's/^([A-Z0-9_]*(KEY|KEYS|TOKEN|SECRET))=.*/\1=(not-recorded)/' |
+    sort | tr '\n' ' '
 }
 sha() { if [ -e "$1" ]; then sha256sum < "$1" | cut -c1-16; else echo absent; fi; }
 ecc() { nvidia-smi --query-gpu=index,ecc.errors.corrected.volatile.total,ecc.errors.uncorrected.volatile.total --format=csv,noheader | tr '\n' ';'; }
@@ -204,7 +217,7 @@ ecc0=$(ecc)
   echo "perf set sha256 $(code_sha "$D" bench)  ($D/bench)"
   echo "set: bench/$SET"
   echo "profile.conf: ${profile:-unreadable}"
-  echo "config $CFG sha256 $(sha "$CFG")  without the model's fields $(cfg_sha "$CFG")"
+  echo "config $CFG sha256 $(cfg_sha "$CFG" whole)  without the model's fields $(cfg_sha "$CFG" model-free)"
   echo "shared settings $SHARED sha256 $(sha "$SHARED")"
   echo "server.py sha256 $(sha "$STRATA/serve/server.py")  serve_load.py sha256 $(sha "$STRATA/tools/serve_load.py")"
   echo "serve_load nonce $SERVE_LOAD_NONCE"
@@ -212,7 +225,7 @@ ecc0=$(ecc)
   echo "engine start ticks $ticks0  engine age $engine_age s"
   echo "service ready for $ready s  settle $SETTLE_S s"
   echo "engine args: $(tr '\0' ' ' < /proc/$pid/cmdline)"
-  echo "engine env: $(tr '\0' '\n' < /proc/$pid/environ | grep -E '^(STRATA|CUDA)_' | sort | tr '\n' ' ')"
+  echo "engine env: $(engine_env /proc/$pid/environ)"
   echo "engine log: $LOG"
   echo "engine started: $(ps -o lstart= -p "$pid")"
   printf '%s\n' "$placement" | sed 's/^/load: /'

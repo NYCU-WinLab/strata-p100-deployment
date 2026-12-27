@@ -1,0 +1,30 @@
+[22:35:18] serve_load 1,2,4 (perf-20261227-2, nonce perf-20261227-2)
+
+clients  total tok/s  per-req tok/s  first p50/p95 (s)  latency p50/p95 (s)  errors
+      1         42.3           45.2     0.79/0.96        12.12/12.30     0
+      2         72.1           39.8     1.23/1.69        14.19/14.39     0
+      4        111.1           32.0     2.16/3.46        18.22/18.44     0
+[22:37:33] replicate (perf-20261227-2)
+  reasoning-v1: prompt 283 tok, prompt 151.9 tok/s, decode 75.4 tok/s, TTFT 1.89 s
+  code-v1: prompt 221 tok, prompt 138.0 tok/s, decode 65.2 tok/s, TTFT 1.64 s
+  docs-4.4k: prompt 4385 tok, prompt 412.0 tok/s, decode 48.0 tok/s, TTFT 10.63 s
+  docs-32k: prompt 31997 tok, prompt 783.9 tok/s, decode 47.5 tok/s, TTFT 40.92 s
+[22:41:15] think4 (perf-20261227-2)
+  per user client tok/s: [36.33, 38.27, 36.23, 35.46] total s: [39.01, 35.12, 43.33, 31.75] reasoning chunks: [438, 295, 227, 237]
+  per user client tok/s: [37.19, 38.64, 39.4, 35.83] total s: [43.98, 37.94, 52.3, 30.2] reasoning chunks: [461, 289, 492, 171]
+  per user client tok/s: [36.61, 39.89, 38.51, 33.26] total s: [46.74, 37.11, 52.88, 31.17] reasoning chunks: [538, 295, 478, 171]
+[22:43:43] worst (perf-20261227-2)
+  TTFT first/last: [36.29] [150.46] decode: [44.58, 9.24, 8.39, 8.29]
+[22:46:25] burst 4x8192
+{"ttft_first_s":15.02,"ttft_last_s":64.29,"decode_tok_s_median":13.780000000000001,"aggregate_tok_s":14.66,"wall_s":69.87}
+[22:47:37] burst 4x16384
+{"ttft_first_s":24.33,"ttft_last_s":106.88,"decode_tok_s_median":12.559999999999999,"aggregate_tok_s":9.09,"wall_s":112.67}
+[22:49:31] admit 3 decoders + 16K
+{"newcomer":{"prompt_tokens":16354,"ttft_s":27.85},"before":[41.1,38.3,39.7],"during":[8.62,7.86,7.94],"during_window_s":[27.85,27.85,27.85]}
+[22:50:31] coldjoin (perf-20261227-2)
+  decoders longest pause: [0.7, 0.83] paused: [0.7, 1.52] chunks while joining: [523, 546] joiners TTFT: [50.54, 24.76]
+[22:52:00] preempt (perf-20261227-2)
+  short question TTFT / done: 7.65 / 8.01 s; long prompt TTFT: 42.47 s
+[22:52:45] poisson (perf-20261227-2)
+  rate 0.1/s: goodput 43%, errors 0, TTFT p50/p95 28.11/75.96 s, longest pause p95/max 1.3/1.34 s
+[22:59:05] done

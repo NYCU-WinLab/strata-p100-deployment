@@ -1,0 +1,48 @@
+What was removed from the machine on 2026-12-27, and the files that held the API key afterwards.  Read on 2026-12-27
+after the removal.  No content of any file and no hash of one is here.
+
+Removed: 34 configs of the experiments of 2026-12-07 to 2026-12-10, each of which held the API key (the date is the file's):
+  2026-12-07  ~/dev/strata-0.1.45-bp/cfg-bp-b.json
+  2026-12-07  ~/dev/strata-0.1.45-bp/cfg-bp-o.json
+  2026-12-09  ~/dev/strata-0.2.28-nosalt/terminal/cfg-n2-qc.json
+  2026-12-10  ~/dev/strata-0.2.28-nosalt/terminal/cfg-x3-qc.json
+  2026-12-08  ~/dev/strata-0.2.28-nosalt/terminal/strata-iq3_xxs.json.before-p100-q3
+  2026-12-09  ~/dev/strata-0.2.28-nosalt/terminal/strata-iq3_xxs.json.before-p100-q3.1
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-m3.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-m7.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-n.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-n2.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-nd.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-p2.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-s3.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-s6.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-x1.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-x2.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-x3.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-x34.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-x4.json
+  2026-12-08  ~/dev/strata-0.2.28-salt/terminal/cfg-x5.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-m3.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-m7.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-n.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-n2.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-nd.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-p2.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-s3.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-s6.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-x1.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-x2.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-x3.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-x34.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-x4.json
+  2026-12-08  ~/dev/strata-0.2.28/terminal/cfg-x5.json
+
+Removed: the CUDA installer, ~/downloads/cuda/cuda_12.9.1_575.57.08_linux.run
+
+$ grep -lF -f ~/.config/strata/local-api-key ~/dev/strata*/*.json* ~/dev/strata*/terminal/*.json* | xargs -r stat -c '%a %n'
+600 /home/thc1006/dev/strata-0.1.45-fixes/strata-iq3_xxs.json
+600 /home/thc1006/dev/strata-0.1.45-orig/strata-iq3_xxs.json
+600 /home/thc1006/dev/strata-0.2.28-nopw/terminal/strata-iq3_xxs.json
+600 /home/thc1006/dev/strata-0.2.28-nosalt/terminal/strata-iq3_xxs.json
+600 /home/thc1006/dev/strata/terminal/strata-iq3_xxs.json
+600 /home/thc1006/dev/strata/terminal/strata-iq3_xxs.json.before-p100-q3

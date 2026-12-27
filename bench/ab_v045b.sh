@@ -84,11 +84,20 @@ ext4_down() {
   return 0
 }
 
+# the config's sha256 without anything that names a key (the record is published)
+cfg_sha() {
+  python3 -I -c 'import hashlib, json, re, sys
+c = json.load(open(sys.argv[1]))
+c = {k: v for k, v in c.items() if not re.search("key|secret", k, re.I)}
+if isinstance(c.get("env"), dict):
+    c["env"] = {k: v for k, v in c["env"].items() if not re.search("(KEY|KEYS|TOKEN|SECRET)$", k)}
+print(hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest()[:16])' "$1" 2>/dev/null || echo unknown
+}
 record() {   # $1 tag $2 tree $3 config $4 engine log $5 log offset at start
   {
     echo "tag $1  tree $2  at $(date '+%F %T')"
     echo "tree head $(git -C "$2" rev-parse --short=9 HEAD)  src diff: $(git -C "$2" diff --stat HEAD -- src | tail -1)"
-    echo "config $3 sha256 $(sha256sum < "$3" | cut -c1-16)"
+    echo "config $3 sha256 $(cfg_sha "$3") (without its keys)"
     pid=$(pgrep -f '[e]ngine-cuda12/strata --serve' | head -1)
     echo "engine pid $pid exe $(readlink -f /proc/$pid/exe) sha256 $(sha256sum < /proc/$pid/exe | cut -c1-16)"
     echo "engine args: $(tr '\0' ' ' < /proc/$pid/cmdline)"

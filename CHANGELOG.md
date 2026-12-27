@@ -40,6 +40,25 @@ Notable changes to this machine and this repository, newest first. There are no 
 - `docs/runbooks/rebuild.md` step 15: the engine screen's config is set back to the 1536 MiB reserve of the baseline
   it compares with. The step says why it still cannot pass as written.
 - `docs/deployment-record.md`: the reboot of the machine on 2026-12-27 (`results/reboot-20261227.txt`).
+- `README.md` is shorter and describes the service as it runs. Its figures, 480 pixels wide, are drawn from two runs of
+  2026-12-27 on 0.2.28 (`results/perf-20261227-*`) in place of the runs on 0.1.45. The measurements of earlier engines
+  stay in `results/`, the decision records and the deployment record. The rules for changing the deployment moved to
+  `CONTRIBUTING.md`.
+- Removed from the machine: the configs of earlier experiments, which held the API key, and the CUDA installer
+  ([system changes](docs/reference/system-changes.md)).
+
+### Fixed
+
+- Arm records are published. `bench/ab_model_run.sh` hashed the whole live config into them, `api_key` included (the key
+  has been in that file since 2026-11-08), and the older `ab_versions.sh`, `ab_v045.sh` and `ab_v045b.sh` hashed the
+  config they ran in the same way. `ab_model_run.sh` and `ab_engine.sh` would also have recorded the value of an engine
+  environment variable such as `STRATA_API_KEY`; no published record holds one. No driver now hashes a key field or
+  records the value of a variable that names a key. `ab_model_run.sh` and the three older drivers now hash the config as
+  sorted JSON, so their hashes differ from those of earlier records. The two arm records of 2026-12-27 were rewritten
+  with the new hashes.
+- `docs/runbooks/change-config.md` copied the live config into the repository after checking `api_key` only. It now stops
+  on any field that names a key.
+- `docs/runbooks/upgrade-strata.md` did not list `bench/ab_versions.sh` among what is not yet changed for 0.2.x.
 
 ## 2026-12-24
 
