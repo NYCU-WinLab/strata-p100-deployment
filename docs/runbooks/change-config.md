@@ -24,14 +24,14 @@
    ```
 5. When you keep the change, update the expected state in the repo:
    ```bash
-   python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8-sig")).get("api_key") in (None, "") else "api_key set: do not copy")' ~/dev/strata/terminal/strata-iq3_xxs.json &&
+   python3 -c 'import json,re,sys; c=json.load(open(sys.argv[1], encoding="utf-8-sig")); bad=[k for k,v in c.items() if re.search("key|secret",k,re.I) and v not in (None,"")] + [k for k,v in (c.get("env") or {}).items() if re.search("(KEY|KEYS|TOKEN|SECRET)$",k) and v not in (None,"")]; sys.exit(", ".join(bad)+" set: do not copy" if bad else 0)' ~/dev/strata/terminal/strata-iq3_xxs.json &&
    cp ~/dev/strata/terminal/strata-iq3_xxs.json config/strata-iq3_xxs.deployed.json &&
    new=$(cd ~/dev && sha256sum strata/terminal/strata-iq3_xxs.json) &&
    sed -i "s|^[0-9a-f]\{64\}  strata/terminal/strata-iq3_xxs.json\$|$new|" config/deployed-artifacts.sha256
    ```
    Put the arguments and the first 8 characters of the snapshot's hash in the README's Configuration row (a test compares them), then run `scripts/test.sh`. Expected: it reports `all checks passed`. Add an entry to `CHANGELOG.md`, commit (`git add config/ README.md CHANGELOG.md && git commit -m "config: <what changed and why>"`), and run `scripts/check-drift.sh`: it must report `no drift`. Before the commit it reports the change itself as drift (a local change of this checkout). If it reports other drift, find the cause and fix the commit (`git commit --amend`) before you push.
 
-   When the config sets `api_key`, the first line stops and the later lines do not run: the key must not go into the repo. Make the snapshot from the original setup config instead (`check-drift.sh` makes it the same way), and give the manifest the snapshot's hash, never the live file's:
+   When the config sets `api_key` or another field that names a key, the first line stops and the later lines do not run: the key must not go into the repo. Make the snapshot from the original setup config instead (`check-drift.sh` makes it the same way), and give the manifest the snapshot's hash, never the live file's:
    ```bash
    t=$(mktemp -d) && cp config/strata-iq3_xxs.setup.json "$t/c.json" &&
    python3 tools/configure_strata_q3.py "$t/c.json" $(sed -e 's/#.*//' config/profile.conf) > /dev/null &&

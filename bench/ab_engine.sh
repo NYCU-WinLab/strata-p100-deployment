@@ -77,6 +77,15 @@ names=$({ printf '%s\n' "$names"; printf '%s\n' "$names" | cut -d. -f1 | awk 'le
         awk '{print length, $0}' | sort -rn | cut -d' ' -f2-)
 redact_args=(); while IFS= read -r n; do redact_args+=(-e "s/$(printf '%s' "$n" | sed 's/[.[\*^$/]/\\&/g')/<host>/gI"); done <<< "$names"
 redact() { sed "${redact_args[@]}"; }
+# the config as JSON without anything that names a key, for the hash in the record (results/ is public)
+cfg_json() {
+  python3 -I -c 'import json, re, sys
+c = json.load(open(sys.argv[1]))
+c = {k: v for k, v in c.items() if not re.search("key|secret", k, re.I)}
+if isinstance(c.get("env"), dict):
+    c["env"] = {k: v for k, v in c["env"].items() if not re.search("(KEY|KEYS|TOKEN|SECRET)$", k)}
+print(json.dumps(c, sort_keys=True))' "$1"
+}
 # the journal's position before a step: an entry of the driver's own, written with logger, and its cursor once
 # journald has it.  The step's windows start there with --cursor, which keeps every line after it.  --after-cursor did
 # not: with -u or -k, systemd 249's journalctl skips the first matching entry after a cursor whose own entry does not
@@ -475,12 +484,12 @@ for step in "$@"; do
   {
     echo "tag $tag  arm $arm  at $(date '+%F %T')  loaded $(date -d @"$loaded_at" '+%F %T')  settle $SETTLE s"
     echo "tree $TREE  commit $(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo none)  src diff: $(git -C "$TREE" diff --stat HEAD -- src include ../engine 2>/dev/null | tail -1)"
-    # without "api_key": results/ is public, and the rest of the config can be rebuilt from config/
-    echo "config $CFG sha256 without api_key $(python3 -I -c 'import json, sys; c = json.load(open(sys.argv[1])); c.pop("api_key", None); print(json.dumps(c, sort_keys=True))' "$CFG" | sha256sum | cut -c1-16)"
+    # without its keys: the rest of the config can be rebuilt from config/
+    echo "config $CFG sha256 without api_key $(cfg_json "$CFG" | sha256sum | cut -c1-16)"
     echo "engine build: $(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("src"))' "$(dirname "$(readlink -f /proc/$pid/exe)")/BUILD.json" 2>/dev/null || echo unreadable)"
     echo "engine pid $pid exe $(readlink -f /proc/$pid/exe) sha256 $(sha256sum < /proc/$pid/exe | cut -c1-16)  start ticks $ticks0"
     echo "engine args: $(tr '\0' ' ' < /proc/$pid/cmdline)"
-    echo "engine env: $(tr '\0' '\n' < /proc/$pid/environ | grep -E '^(STRATA|CUDA)_' | grep -v '^STRATA_KEY=' | sort | tr '\n' ' ')"
+    echo "engine env: $(tr '\0' '\n' < /proc/$pid/environ | grep -E '^(STRATA|CUDA)_' | sed -E 's/^([A-Z0-9_]*(KEY|KEYS|TOKEN|SECRET))=.*/\1=(not-recorded)/' | sort | tr '\n' ' ')"
     echo "VmLck: $(awk '/VmLck/ {print $2, $3}' /proc/$pid/status)"
     echo "health: $(curl -s -m 5 $URL/health)"
     echo "metrics requests before the warm-up: $total0"

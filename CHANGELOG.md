@@ -49,10 +49,15 @@ Notable changes to this machine and this repository, newest first. There are no 
 
 ### Fixed
 
-- `bench/ab_model_run.sh` recorded in its arm record the sha256 of the live config, which holds the API key since
-  2026-11-08. It now hashes the config as sorted JSON without its key fields, so its hashes differ from those of earlier
-  records. The two arm records of 2026-12-27 were rewritten with the new hashes. It also no longer records the value of
-  an engine environment variable that names a key.
+- Arm records are published. `bench/ab_model_run.sh` hashed the whole live config into them, `api_key` included (the key
+  has been in that file since 2026-11-08), and the older `ab_versions.sh`, `ab_v045.sh` and `ab_v045b.sh` hashed the
+  config they ran in the same way. `ab_model_run.sh` and `ab_engine.sh` would also have recorded the value of an engine
+  environment variable such as `STRATA_API_KEY`; no published record holds one. No driver now hashes a key field or
+  records the value of a variable that names a key. `ab_model_run.sh` and the three older drivers now hash the config as
+  sorted JSON, so their hashes differ from those of earlier records. The two arm records of 2026-12-27 were rewritten
+  with the new hashes.
+- `docs/runbooks/change-config.md` copied the live config into the repository after checking `api_key` only. It now stops
+  on any field that names a key.
 
 ## 2026-12-24
 

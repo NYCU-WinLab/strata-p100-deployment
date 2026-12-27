@@ -116,7 +116,8 @@ class PublishedRecord(unittest.TestCase):
         base = {"args": ["--pack", "/p", "--layer-split", "1,2,3", "--batch-mtp"], "model_name": "m", "parallel": 4,
                 "tokenizer": "/t", "layer_split": [1, 2, 3], "env": {"STRATA_IO_PREFETCH": "0"}}
         keys = [{"api_key": "one"}, {"api_keys": {"two": {}}}, {"telemetry_read_key": "three"},
-                {"env": {"STRATA_IO_PREFETCH": "0", "STRATA_API_KEY": "four"}}]
+                {"env": {"STRATA_IO_PREFETCH": "0", "STRATA_API_KEY": "four"}}, {"client_secret": "five"}]
+        keys += [{"env": {"STRATA_IO_PREFETCH": "0", name: "six"}} for name in ("A_KEYS", "HUB_TOKEN", "X_SECRET")]
         other_model = dict(base, model_name="n", tokenizer="/u", layer_split=[2, 3, 4],
                            args=["--pack", "/q", "--layer-split", "2,3,4", "--batch-mtp"])
         with tempfile.TemporaryDirectory() as tmp:
@@ -150,16 +151,16 @@ class PublishedRecord(unittest.TestCase):
 
     def test_the_environment_line_has_no_value_of_a_key(self):
         env = ["STRATA_IO_PREFETCH=0", "CUDA_VISIBLE_DEVICES=0,1", "STRATA_API_KEY=one", "STRATA_OWNER_ATTEST_KEY=two",
-               "STRATA_HUB_TOKEN=three", "STRATA_X_SECRET=four", "HOME=/h", "OTHER_KEY=five"]
+               "STRATA_HUB_TOKEN=three", "STRATA_X_SECRET=four", "HOME=/h", "OTHER_KEY=five", "STRATA_API_KEYS=six"]
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "environ"
             path.write_bytes("\0".join(env).encode() + b"\0")
             line = self.run_function("engine_env", str(path))
         self.assertIn("CUDA_VISIBLE_DEVICES=0,1 ", line)
         self.assertIn("STRATA_IO_PREFETCH=0", line)
-        for value in ("one", "two", "three", "four", "five", "/h"):
+        for value in ("one", "two", "three", "four", "five", "six", "/h"):
             self.assertNotIn(value, line)
-        self.assertEqual(line.count("=(not recorded)"), 4)
+        self.assertEqual(line.count("=(not-recorded)"), 5)
 
 
 if __name__ == "__main__":

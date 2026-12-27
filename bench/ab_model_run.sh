@@ -136,7 +136,7 @@ EOF
 }
 # the engine's STRATA_ and CUDA_ variables on one line, without the value of one that names a key (the record is published)
 engine_env() {
-  tr '\0' '\n' < "$1" | grep -E '^(STRATA|CUDA)_' | sed -E 's/^([A-Z0-9_]*(KEY|KEYS|TOKEN|SECRET))=.*/\1=(not recorded)/' |
+  tr '\0' '\n' < "$1" | grep -E '^(STRATA|CUDA)_' | sed -E 's/^([A-Z0-9_]*(KEY|KEYS|TOKEN|SECRET))=.*/\1=(not-recorded)/' |
     sort | tr '\n' ' '
 }
 sha() { if [ -e "$1" ]; then sha256sum < "$1" | cut -c1-16; else echo absent; fi; }
