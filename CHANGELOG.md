@@ -40,6 +40,10 @@ Notable changes to this machine and this repository, newest first. There are no 
 - `docs/runbooks/rebuild.md` step 15: the engine screen's config is set back to the 1536 MiB reserve of the baseline
   it compares with. The step says why it still cannot pass as written.
 - `docs/deployment-record.md`: the reboot of the machine on 2026-12-27 (`results/reboot-20261227.txt`).
+- `README.md` is shorter and describes the service as it runs. Its figures, 480 pixels wide, are drawn from two runs of
+  2026-12-27 on 0.2.28 (`results/perf-20261227-*`) in place of the runs on 0.1.45. The measurements of earlier engines
+  stay in `results/`, the decision records and the deployment record. The rules for changing the deployment moved to
+  `CONTRIBUTING.md`.
 
 ### Fixed
 
