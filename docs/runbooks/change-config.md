@@ -2,7 +2,7 @@
 
 - When to use: you want to change the launch parameters of Strata. `tools/configure_strata_q3.py` can change `--profile`, `--model`, `--ple-io`, `--split`, `--prefill`, `--pool-workers`, `--reserve-mib`, `--batch-groups` and `--conversation-cache-mib` (`--help` lists the values). The reasoning defaults (medium, 1024) are hard-coded in the tool and are not part of this procedure.
 - Prerequisites: know what you will change and why. Write the reason in the [deployment record](../deployment-record.md) or in a new [decision record](../decisions/). Run the commands below from the repo root.
-- Last verified: the prefill 4096/1024 experiment on 2026-10-16 and its revert used steps 1 and 3, the restart, and the first rollback method (the files were in `deploy/` at the time). On 2026-10-18, with no change to the settings, steps 2 and 5 were run as written (the files were byte-for-byte identical before and after). The method for a config with `api_key` was run once in a test directory with a fake key, and `check-drift.sh` did not print the key.
+- Last verified: the prefill 4096/1024 experiment on 2026-10-16 and its revert used steps 1 and 3, the restart, and the first rollback method (the files were in `deploy/` at the time). On 2026-10-18, with no change to the settings, steps 2 and 5 were run as written (the files were byte-for-byte identical before and after). The method for a config with `api_key` was run once in a test directory with a fake key, and `check-drift.sh` did not print the key. On 2026-12-27 that method, with the two manifest lines it now has, was run for [decision 0014](../decisions/0014-vram-reserve-1024.md).
 
 ## Steps
 
@@ -27,18 +27,19 @@
    python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8-sig")).get("api_key") in (None, "") else "api_key set: do not copy")' ~/dev/strata/terminal/strata-iq3_xxs.json &&
    cp ~/dev/strata/terminal/strata-iq3_xxs.json config/strata-iq3_xxs.deployed.json &&
    new=$(cd ~/dev && sha256sum strata/terminal/strata-iq3_xxs.json) &&
-   sed -i "s|^[0-9a-f]\{64\}  strata/terminal/strata-iq3_xxs.json\$|$new|" config/deployed-artifacts.sha256 &&
-   scripts/test.sh
+   sed -i "s|^[0-9a-f]\{64\}  strata/terminal/strata-iq3_xxs.json\$|$new|" config/deployed-artifacts.sha256
    ```
-   Expected: `test.sh` reports `all checks passed`. Add an entry to `CHANGELOG.md`, commit (`git add config/ CHANGELOG.md && git commit -m "config: <what changed and why>"`), and run `scripts/check-drift.sh`: it must report `no drift`. Before the commit it reports the change itself as drift (a local change of this checkout). If it reports other drift, find the cause and fix the commit (`git commit --amend`) before you push.
+   Put the arguments and the first 8 characters of the snapshot's hash in the README's Configuration row (a test compares them), then run `scripts/test.sh`. Expected: it reports `all checks passed`. Add an entry to `CHANGELOG.md`, commit (`git add config/ README.md CHANGELOG.md && git commit -m "config: <what changed and why>"`), and run `scripts/check-drift.sh`: it must report `no drift`. Before the commit it reports the change itself as drift (a local change of this checkout). If it reports other drift, find the cause and fix the commit (`git commit --amend`) before you push.
 
-   When the config sets `api_key`, the first line stops and the later lines do not run: the key must not go into the repo. Make the snapshot from the original setup config instead (`check-drift.sh` makes it the same way), and leave the line in the manifest as it is:
+   When the config sets `api_key`, the first line stops and the later lines do not run: the key must not go into the repo. Make the snapshot from the original setup config instead (`check-drift.sh` makes it the same way), and give the manifest the snapshot's hash, never the live file's:
    ```bash
    t=$(mktemp -d) && cp config/strata-iq3_xxs.setup.json "$t/c.json" &&
    python3 tools/configure_strata_q3.py "$t/c.json" $(sed -e 's/#.*//' config/profile.conf) > /dev/null &&
-   cp "$t/c.json" config/strata-iq3_xxs.deployed.json && rm -r "$t"
+   cp "$t/c.json" config/strata-iq3_xxs.deployed.json && rm -r "$t" &&
+   new=$(sha256sum config/strata-iq3_xxs.deployed.json | cut -c1-64) &&
+   sed -i "s|^[0-9a-f]\{64\}  strata/terminal/strata-iq3_xxs.json\$|$new  strata/terminal/strata-iq3_xxs.json|" config/deployed-artifacts.sha256
    ```
-   Then run `scripts/test.sh`, add a CHANGELOG entry, commit, and run `scripts/check-drift.sh`, as above.
+   Then update the README's Configuration row, run `scripts/test.sh`, add a CHANGELOG entry, commit, and run `scripts/check-drift.sh`, as above.
 
 ## Change the model (GSQ-RCO IQ3_XXS or IQ3_S)
 
