@@ -243,8 +243,10 @@ scripts/check-deployment.sh
 Expected: drift on the two engine binaries only, and `no problems found` from `check-deployment.sh`. Both need the keys of step 9 and the gateway's steps of step 14.
 
 Then screen the rebuilt engine on the GPUs. The arm R1 of `bench/arms-rebuild.json` is the deployed configuration (K1 of `bench/arms-iq3s.json`) run from the rebuilt engine in `~/dev/strata-0.1.45-bp`; the baseline is B's two runs of 2026-12-07 with the deployed binary (`bp-b-1` and `bp-b-2`, [Engine experiments](../engine-experiments.md)). `bench/ab_engine.sh` stops the service before the first run and starts it again after the last. Each run takes about 26 minutes and the restart after the last about 9 more, so the service is down for about an hour (`results/ab_engine-confirm-20261029.log`: cf-k1-1 15:51:07–16:18:03, the restart 19:20:23–19:29:34). It refuses tags it has used before, so a second attempt needs new ones (`bench/ab_engine.sh:174-184`). This screen has not been run.
+As written at this commit the screen cannot pass: `bench/engine_screen.py` runs screen `2026-12-08a` and the baseline's runs are screen `2026-10-19c`, and `bench/ab_engine_summary.py` does not compare runs of two screen versions, and the screen cuts its prompts from `~/dev/strata-0.1.45-orig`, which these steps do not make.
+
 ```bash
-bench/make_engine_configs.py ~/dev/strata-0.1.45-bp cfg-s-k1
+bench/make_engine_configs.py ~/dev/strata-0.1.45-bp 'cfg-s-k1::--vram-reserve-mib 1536:--vram-reserve-mib 1024'
 LOG=results/ab_engine-rebuild-$(date +%Y%m%d).log
 ENGINE_SCREEN_PHASES=prefill,decode,four,decode4,eval4,admit,admit28,turns setsid -f nohup bench/ab_engine_quiet.sh \
   bench/arms-rebuild.json rb-1:R1 rb-2:R1 > "$LOG" 2>&1 < /dev/null
@@ -252,7 +254,7 @@ until grep -qE 'ab_engine.sh exit|\] refusing' "$LOG"; do sleep 60; done; tail -
 python3 -B bench/ab_engine_summary.py --arms bench/arms-rebuild.json --baseline B bp-b-1 bp-b-2 rb-1 rb-2 \
   > results/SCREEN-rebuild-$(date +%Y%m%d).md; echo "summary exit $?"
 ```
-`make_engine_configs.py` prints how `cfg-s-k1.json` differs from the live config: in `exe`, `cwd` and `log` only.
+`make_engine_configs.py` prints how `cfg-s-k1.json` differs from the live config: in `exe`, `cwd`, `log` and the VRAM reserve. The baseline's runs were at 1536 MiB and both arms require it, and `config/profile.conf` gives 1024 since [decision 0014](../decisions/0014-vram-reserve-1024.md): the command sets the screen's config back to 1536.
 
 The baseline: B's two runs gave the same answers to the 12 requests of the prefill and decode phases (9 and 3), and their median rates for reading 1.2K, 4K and 16K prompts and for one user's decode differed by 0.55 %, 0.32 %, 0.29 % and 1.81 % (`results/AB-backports-0.1.45.md`: 200.00 and 198.90, 377.70 and 376.50, 680.80 and 678.80, 44.50 and 43.70 tok/s). Until 2026-12-08 the baseline was K1's four runs of 2026-10-29 with the engine before the patches.
 
