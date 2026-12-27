@@ -39,6 +39,7 @@ Notable changes to this machine and this repository, newest first. There are no 
   to 18:39:33 (`results/reserve-20261227*`).
 - `docs/runbooks/rebuild.md` step 15: the engine screen's config is set back to the 1536 MiB reserve of the baseline
   it compares with. The step says why it still cannot pass as written.
+- `docs/deployment-record.md`: the reboot of the machine on 2026-12-27 (`results/reboot-20261227.txt`).
 
 ## 2026-12-24
 
