@@ -41,6 +41,13 @@ Notable changes to this machine and this repository, newest first. There are no 
   it compares with. The step says why it still cannot pass as written.
 - `docs/deployment-record.md`: the reboot of the machine on 2026-12-27 (`results/reboot-20261227.txt`).
 
+### Fixed
+
+- `bench/ab_model_run.sh` recorded in its arm record the sha256 of the live config, which holds the API key since
+  2026-11-08. It now hashes the config as sorted JSON without its key fields, so its hashes differ from those of earlier
+  records. The two arm records of 2026-12-27 were rewritten with the new hashes. It also no longer records the value of
+  an engine environment variable that names a key.
+
 ## 2026-12-24
 
 ### Added
