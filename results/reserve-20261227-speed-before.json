@@ -1,0 +1,76 @@
+{
+ "requests": [
+  {
+   "decode_tok_s": 55.7,
+   "hit_rate": 0.996,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 54.7,
+   "hit_rate": 0.998,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 57.2,
+   "hit_rate": 0.999,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 50.9,
+   "hit_rate": 0.999,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 56.4,
+   "hit_rate": 0.998,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 60.2,
+   "hit_rate": 1.0,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 58.6,
+   "hit_rate": 0.999,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 55.5,
+   "hit_rate": 0.999,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 55.9,
+   "hit_rate": 1.0,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  },
+  {
+   "decode_tok_s": 56.7,
+   "hit_rate": 0.999,
+   "pcie_share": 0.0,
+   "output_tokens": 200,
+   "finish": "length"
+  }
+ ],
+ "median_decode_tok_s": 56.15,
+ "mean_hit_rate": 0.9987
+}

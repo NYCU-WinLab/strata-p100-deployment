@@ -1,0 +1,19 @@
+18:29:03 idle: three readings in a row, busy=[0, 0, 0, 0]
+18:29:03 free before [1328, 1720, 1266, 1174]
+18:30:18 speed before: exit 0: decode tok/s median 56.15 (min 50.9, max 60.2), hit rate mean 0.9987, 10 requests
+18:30:24 idle: three readings in a row, busy=[0, 0, 0, 0]
+18:30:24 configure --profile deployed --model iq3_s --reserve-mib 1024: exit 0
+18:30:24 restarting strata-q3.service
+18:39:33 restart exit 0, state active 
+18:39:33 free after load [1768, 2106, 1270, 1144]
+18:39:33 generate: layer split: CUDA1 runs layers 13-24, expert cache 6144 slots (11.45 GiB), 6144 of its 6144 profiled pairs; slot 0 verified
+18:39:33 generate: layer split: CUDA2 runs layers 25-37, expert cache 6217 slots (12.16 GiB), 6217 of its 6656 profiled pairs; slot 0 verified
+18:39:33 generate: layer split: CUDA3 runs layers 38-47, expert cache 5109 slots (10.71 GiB), 5109 of its 5120 profiled pairs; slot 0 verified
+18:39:33 serve: layer split: 98% of the experts resident, the prompt path's streamed ring 96 slots
+18:40:50 speed after: exit 0: decode tok/s median 56.8 (min 47.8, max 59.3), hit rate mean 0.9996, 10 requests
+18:45:25 repro: exit 0, least free [820, 1332, 370, 340], failures []
+18:46:39 nonstream: exit 0, least free [820, 1332, 370, 340], failures []
+18:53:42 soak: exit 0, least free [810, 1320, 326, 306], failures []
+18:55:57 long: exit 0, least free [810, 1320, 326, 306], failures []
+18:55:57 least free under load [810, 1320, 326, 306]
+18:55:57 RESULT: kept 1024

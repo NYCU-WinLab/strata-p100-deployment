@@ -907,6 +907,21 @@ class SourcePinTests(unittest.TestCase):
         copy = (config / "strata-iq3_xxs.deployed.json").read_bytes()
         self.assertEqual(pin.group(1), hashlib.sha256(copy).hexdigest())
 
+    def test_the_readme_gives_the_repository_copy_and_its_arguments(self):
+        root = Path(__file__).resolve().parents[1]
+        row = next(x for x in (root / "README.md").read_text(encoding="utf-8").splitlines()
+                   if x.startswith("| Configuration |"))
+        args = " ".join(re.sub(r"#.*", "", (root / "config/profile.conf").read_text()).split())
+        self.assertIn(f"configure_strata_q3.py {args}`", row)
+        self.assertIn(hashlib.sha256((root / "config/strata-iq3_xxs.deployed.json").read_bytes()).hexdigest()[:8], row)
+
+    def test_the_docstring_names_the_reserve_that_profile_conf_sets(self):
+        # a --reserve-mib in profile.conf, not the deployed profile's own reserve, is what the machine runs
+        root = Path(__file__).resolve().parents[1]
+        args = re.sub(r"#.*", "", (root / "config/profile.conf").read_text()).split()
+        if "--reserve-mib" in args:
+            self.assertIn(f"--reserve-mib {args[args.index('--reserve-mib') + 1]}", tool.__doc__)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,34 @@
+The log of the engine of the service on 2026-12-27 (commit 25f6d3d2f, engine 0.1.75.0): the placement lines of the
+start at 18:03:19, with --vram-reserve-mib 1536, and of the start at 18:30:40, with 1024 and otherwise the same
+config.
+
+Start of 18:03:19 (1536 MiB)
+strata generate: expert cache auto: 13.62 GiB free, 1536 MiB reserved (+0 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6114 slots
+strata generate: layer split: CUDA1 runs layers 13-24, expert cache 6144 slots (11.45 GiB), 6144 of its 6144 profiled pairs; slot 0 verified
+strata generate: layer split: CUDA2 runs layers 25-37, expert cache 5962 slots (11.66 GiB), 5962 of its 6656 profiled pairs; slot 0 verified
+strata generate: layer split: CUDA3 runs layers 38-47, expert cache 4874 slots (10.21 GiB), 4874 of its 5120 profiled pairs; slot 0 verified
+strata serve: layer split: 96% of the experts resident, the prompt path's streamed ring 96 slots
+strata serve: 1766 MiB of VRAM free with everything loaded
+strata serve: CUDA1: 2104 MiB of VRAM free with everything loaded
+strata serve: CUDA2: 1780 MiB of VRAM free with everything loaded
+strata serve: CUDA3: 1652 MiB of VRAM free with everything loaded
+
+Start of 18:30:40 (1024 MiB)
+strata generate: expert cache auto: 13.62 GiB free, 1024 MiB reserved (+0 MiB for the draft head, +256 MiB for what is allocated after the cache) -> 6377 slots
+strata generate: layer split: CUDA1 runs layers 13-24, expert cache 6144 slots (11.45 GiB), 6144 of its 6144 profiled pairs; slot 0 verified
+strata generate: layer split: CUDA2 runs layers 25-37, expert cache 6217 slots (12.16 GiB), 6217 of its 6656 profiled pairs; slot 0 verified
+strata generate: layer split: CUDA3 runs layers 38-47, expert cache 5109 slots (10.71 GiB), 5109 of its 5120 profiled pairs; slot 0 verified
+strata serve: layer split: 98% of the experts resident, the prompt path's streamed ring 96 slots
+strata serve: 1768 MiB of VRAM free with everything loaded
+strata serve: CUDA1: 2106 MiB of VRAM free with everything loaded
+strata serve: CUDA2: 1270 MiB of VRAM free with everything loaded
+strata serve: CUDA3: 1144 MiB of VRAM free with everything loaded
+
+The whole log of the second start, read after the load test of reserve-20261227-load.jsonl:
+engine starts: 1
+lines that match the error pattern of bench/pipeline_check.py: 0
+lines that match, ignoring case, no VRAM|not enough VRAM|too little free VRAM|tight VRAM|VRAM (was |still )?short|short of (VRAM|GPU memory)|VRAM reserve was lowered|could not (take|give) its VRAM|could not map|not fit (in (its )?VRAM|next to)|out_of_memory|alloc(ation)? failed|failed to allocate|cannot allocate: 0
+'have experts out of VRAM' lines: 68
+'100% VRAM resident again' lines: 68
+'captured the batch window' lines: 106
+'dropped the batch window' lines: 74

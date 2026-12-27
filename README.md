@@ -2,7 +2,7 @@
 
 This repository holds the configuration, operations scripts and measurements of a production service built on [Strata](https://github.com/Niko1221/Strata), an LLM inference engine. The service runs ISTA-DASLab's GSQ-RCO IQ3_S quantization of Qwen3.8-Flash-Next, a mixture-of-experts (MoE) model, on four NVIDIA Tesla P100 16 GB GPUs (Pascal, sm_60). The machine is a VMware VM with a ZFS root file system. The service answers OpenAI-compatible and Anthropic-compatible APIs on `127.0.0.1:8080`, and the members of one lab reach it through their LLM gateway ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)).
 
-The engine splits the model's 48 layers over the four cards, and each token passes them in turn. The cards hold 97% of the experts on 0.2.28 with X3 (`results/v28c-x3-1-arm.txt`), and held 98% of the experts on 0.1.45 in the run the figure shows. The other experts, the per-layer embedding table and the conversations parked between turns are in RAM.
+The engine splits the model's 48 layers over the four cards, and each token passes them in turn. The cards hold 98% of the experts (`results/reserve-20261227-engine.txt`), as they did on 0.1.45 in the run the figure shows. The other experts, the per-layer embedding table and the conversations parked between turns are in RAM.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/deployment-dark.svg">
@@ -59,7 +59,7 @@ The engine ran until 2026-10-19, the model until 2026-10-20.
 | Access | `127.0.0.1:8080`, and `strata-gateway-proxy.socket` for the lab's LLM gateway, on the overlay network's interface only ([decision 0008](docs/decisions/0008-gateway-through-a-forwarder-on-the-overlay.md)) |
 | Engine | Strata 0.2.28 with [`patches/strata-0.2.28`](patches/README.md) (commit `25f6d3d2f`: `cache_salt` since 2026-12-24, [decision 0012](docs/decisions/0012-cache-salt-patch-on-0.2.28.md); two pipelined windows since 2026-12-27 for a request that is alone and has no penalty, [decision 0013](docs/decisions/0013-pipelined-windows-with-two-engine-patches.md)) in `~/dev/strata`, run from its `terminal/`, built with CUDA 12.9 for `sm_60` only, with X3 (`--batch-mtp`, `STRATA_PIPED_MTP=1`, `STRATA_BATCH_SELF_COMMIT=0`) and `STRATA_IO_PREFETCH=0` since 2026-12-20 ([decision 0011](docs/decisions/0011-strata-0.2.28-with-x3-again.md); also on 2026-12-09, [decision 0010](docs/decisions/0010-strata-0.2.28-with-batch-mtp-drafts.md)). It has the three fixes of [decision 0009](docs/decisions/0009-three-upstream-fixes-on-0.1.45.md); 0.1.45 with them is kept at `~/dev/strata-0.1.45-fixes` |
 | Model | ISTA-DASLab's Qwen3.8-Flash-Next GSQ-RCO IQ3_S (revision `ed59f92`), since 2026-10-20 ([decision 0004](docs/decisions/0004-iq3-s.md)); IQ3_XXS before |
-| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s`; without its `api_key` it matches `config/strata-iq3_xxs.deployed.json` (SHA-256 `9df9d5c6…`) |
+| Configuration | Output of `tools/configure_strata_q3.py --profile deployed --model iq3_s --reserve-mib 1024`; without its `api_key` it matches `config/strata-iq3_xxs.deployed.json` (SHA-256 `73171913…`) |
 | Upstream | ZFS read-ahead hint problem: on 2026-12-08, issue #2281 is closed ([follow-up comment](https://github.com/Niko1221/Strata/issues/2281#issuecomment-6216816902)), [PR #2918](https://github.com/Niko1221/Strata/pull/2918) is open, now for the hints of a table whose lock was refused, and upstream has stopped the hints for a locked table in `eae0e2f63` and `188b6b1f0`, first released in 0.2.29, after the 0.2.28 measured here |
 
 ## Repository layout
@@ -125,6 +125,7 @@ The records are in [`docs/decisions/`](docs/decisions/):
 - [0011](docs/decisions/0011-strata-0.2.28-with-x3-again.md): Strata 0.2.28 with X3 again, after the whole-benchmark TMMLU+ run
 - [0012](docs/decisions/0012-cache-salt-patch-on-0.2.28.md): a patch on 0.2.28 that keeps cached prompts apart by `cache_salt`
 - [0013](docs/decisions/0013-pipelined-windows-with-two-engine-patches.md): two pipelined windows for a request that is alone, with two engine patches
+- [0014](docs/decisions/0014-vram-reserve-1024.md): a VRAM reserve of 1024 MiB per card
 
 </details>
 
